@@ -126,4 +126,35 @@ public class SecurityTokenFilterAdminTest extends LuteceTestCase
         assertEquals( 0, response._nError );
         assertTrue( bChained [0] );
     }
+
+    /**
+     * The activation of a macro library (ManageAutoIncludes.jsp, action activate) is checked like any back office action, with the
+     * configuration of the application loaded (no exclusion of this controller): refused without token, accepted with the token its form
+     * carries
+     */
+    @Test
+    public void testActivateCommonsChecked( ) throws IOException, ServletException
+    {
+        _filter.init( null );
+        boolean [ ] bChained = {
+                false
+        };
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.setMethod( "POST" );
+        request.setServletPath( "/jsp/admin/templates/ManageAutoIncludes.jsp" );
+        request.setParameter( "action", "activate" );
+        ErrorResponse response = new ErrorResponse( );
+
+        _filter.doFilter( request, response, ( req, resp ) -> bChained [0] = true );
+
+        assertEquals( 403, response._nError, "without token" );
+        assertFalse( bChained [0] );
+
+        request.setParameter( SecurityTokenHandler.MARK_CSRF_TOKEN, _tokenService.getToken( request, "activate" ) );
+        ErrorResponse responseWithToken = new ErrorResponse( );
+        _filter.doFilter( request, responseWithToken, ( req, resp ) -> bChained [0] = true );
+
+        assertEquals( 0, responseWithToken._nError, "with the token of the form" );
+        assertTrue( bChained [0] );
+    }
 }
