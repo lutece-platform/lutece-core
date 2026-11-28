@@ -43,6 +43,7 @@ import java.util.GregorianCalendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -84,7 +85,6 @@ import fr.paris.lutece.portal.service.user.AdminUserResourceIdService;
 import fr.paris.lutece.portal.service.user.attribute.AttributeService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
-import fr.paris.lutece.portal.service.util.CryptoService;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.date.DateUtil;
@@ -200,7 +200,7 @@ public final class AdminUserService
     private static final String PROPERTY_MESSAGE_PASSWORD_FORMAT_SPECIAL_CHARACTERS = "portal.users.message.password.formatSpecialCharacters";
     private static final String PROPERTY_MESSAGE_PASSWORD_ALREADY_USED = "portal.users.message.password.passwordAlreadyUsed";
     private static final String PROPERTY_MESSAGE_MAX_PASSWORD_CHANGE = "portal.users.message.password.maxPasswordChange";
-    private static final String PROPERTY_ANONYMIZATION_ENCRYPT_ALGO = "security.anonymization.encryptAlgo";
+    private static final String CONSTANT_ANONYMIZED_PREFIX = "anonymized_";
     private static final String PROPERTY_DEFAULT_PASSWORD_MINIMAL_LENGTH = "security.defaultValues.passwordMinimalLength";
     private static final String PROPERTY_DEFAULT_MAXIMUM_NUMBER_PASSWORD_CHANGE = "security.defaultValues.maximumPasswordChange";
     private static final String PROPERTY_DEFAULT_TSW_SIZE_PASSWORD_CHANGE = "security.defaultValues.maximumPasswordChangeTSWSize";
@@ -208,7 +208,6 @@ public final class AdminUserService
     private static final String PROPERTY_DEFAULT_PASSWORD_DURATION = "security.defaultValues.passwordDuration";
 
     // CONSTANTS
-    private static final String CONSTANT_DEFAULT_ENCRYPT_ALGO = "SHA-256";
     private static final String COMMA = ",";
     private static final String ZERO = "0";
     private static final String CONSTANT_AT = "@";
@@ -1224,6 +1223,18 @@ public final class AdminUserService
     }
 
     /**
+     * Gives the value written in place of an anonymized field: a random value, linked to nothing. A digest of the former value (the
+     * previous behaviour) could be found again by a dictionary (first names, last names, addresses), and two accounts with the same first
+     * name had the same digest.
+     *
+     * @return a random value, unique (an access code stays unique)
+     */
+    private static String getAnonymizedValue( )
+    {
+        return CONSTANT_ANONYMIZED_PREFIX + UUID.randomUUID( );
+    }
+
+    /**
      * Anonymize user data from his id. His rights, roles and his passwords history are also deleted.
      * 
      * @param nAdminUserId
@@ -1235,28 +1246,26 @@ public final class AdminUserService
     {
         AdminUser user = AdminUserHome.findByPrimaryKey( nAdminUserId );
 
-        String strEncryptionAlgorithme = AppPropertiesService.getProperty( PROPERTY_ANONYMIZATION_ENCRYPT_ALGO, CONSTANT_DEFAULT_ENCRYPT_ALGO );
-
         Map<String, Boolean> anonymizationStatus = AdminUserHome.getAnonymizationStatusUserStaticField( );
 
         if ( Boolean.TRUE.equals( anonymizationStatus.get( PARAMETER_ACCESS_CODE ) ) )
         {
-            user.setAccessCode( CryptoService.encrypt( user.getAccessCode( ), strEncryptionAlgorithme ) );
+            user.setAccessCode( getAnonymizedValue( ) );
         }
 
         if ( Boolean.TRUE.equals( anonymizationStatus.get( PARAMETER_FIRST_NAME ) ) )
         {
-            user.setFirstName( CryptoService.encrypt( user.getFirstName( ), strEncryptionAlgorithme ) );
+            user.setFirstName( getAnonymizedValue( ) );
         }
 
         if ( Boolean.TRUE.equals( anonymizationStatus.get( PARAMETER_LAST_NAME ) ) )
         {
-            user.setLastName( CryptoService.encrypt( user.getLastName( ), strEncryptionAlgorithme ) );
+            user.setLastName( getAnonymizedValue( ) );
         }
 
         if ( Boolean.TRUE.equals( anonymizationStatus.get( PARAMETER_EMAIL ) ) )
         {
-            user.setEmail( CryptoService.encrypt( user.getEmail( ), strEncryptionAlgorithme ) );
+            user.setEmail( getAnonymizedValue( ) );
         }
 
         user.setStatus( AdminUser.ANONYMIZED_CODE );
@@ -1283,7 +1292,7 @@ public final class AdminUserService
 
             for ( AdminUserField adminUserField : listAdminUserField )
             {
-                adminUserField.setValue( CryptoService.encrypt( adminUserField.getValue( ), strEncryptionAlgorithme ) );
+                adminUserField.setValue( getAnonymizedValue( ) );
                 AdminUserFieldHome.update( adminUserField );
             }
         }
