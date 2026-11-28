@@ -433,6 +433,38 @@ public class AdminPageJspBeanTest extends LuteceTestCase
         }
     }
 
+    /**
+     * A page outside the perimeter of the user (no permission VIEW) is not shown by the site administration, and its name is not given by
+     * the confirmation of its removal (no permission MANAGE)
+     */
+    @Test
+    public void testPageOutsideThePerimeterNotShown( ) throws AccessDeniedException
+    {
+        AdminUser user = getUserWithPermissions( Page.RESOURCE_TYPE );
+        PageHome.updateAuthorizationNode( _page.getId( ), _page.getId( ) );
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            loginUser( request, user );
+            request.addParameter( Parameters.PAGE_ID, Integer.toString( _page.getId( ) ) );
+            String strHtml = _bean.getAdminPage( request );
+            assertFalse( strHtml.contains( _randomPageName ), "page outside the perimeter not shown" );
+
+            MockHttpServletRequest remove = new MockHttpServletRequest( );
+            loginUser( remove, user );
+            remove.addParameter( Parameters.PAGE_ID, Integer.toString( _page.getId( ) ) );
+            _bean.getRemovePage( remove );
+            AdminMessage message = AdminMessageService.getMessage( remove );
+            assertNotNull( message );
+            assertEquals( AdminMessage.TYPE_STOP, message.getType( ) );
+            assertFalse( message.getText( Locale.FRANCE ).contains( _randomPageName ), "name not given" );
+        }
+        finally
+        {
+            removeUser( user );
+        }
+    }
+
     @Test
     public void testDoRemovePageWithoutPermission( ) throws AccessDeniedException
     {
@@ -1006,6 +1038,19 @@ public class AdminPageJspBeanTest extends LuteceTestCase
         return user;
     }
 
+    /**
+     * Adds a permission on all the resources of a type to the role of a test user
+     */
+    private static void addPermission( AdminUser user, String strResourceType, String strPermission )
+    {
+        RBAC rbac = new RBAC( );
+        rbac.setResourceTypeKey( strResourceType );
+        rbac.setPermissionKey( strPermission );
+        rbac.setResourceId( RBAC.WILDCARD_RESOURCES_ID );
+        rbac.setRoleKey( user.getRoles( ).keySet( ).iterator( ).next( ) );
+        RBACHome.create( rbac );
+    }
+
     @Test
     public void testGetAdminPageManageTabs( ) throws AccessDeniedException
     {
@@ -1027,6 +1072,8 @@ public class AdminPageJspBeanTest extends LuteceTestCase
         // the properties
         AdminUser portletUser = getUserWithPermissions( PortletType.RESOURCE_TYPE, PortletResourceIdService.PERMISSION_MANAGE,
                 PortletResourceIdService.PERMISSION_CREATE );
+        // seeing the page requires the permission VIEW on it
+        addPermission( portletUser, Page.RESOURCE_TYPE, PageResourceIdService.PERMISSION_VIEW );
 
         try
         {

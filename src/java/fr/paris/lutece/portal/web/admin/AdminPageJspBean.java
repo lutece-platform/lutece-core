@@ -187,6 +187,17 @@ public class AdminPageJspBean extends AdminFeaturesPageJspBean
    
 
     /**
+     * @param nPageId
+     *            a page id
+     * @return true if the user may see the page in the site administration: permission VIEW or MANAGE on it
+     */
+    private boolean isPageVisible( int nPageId )
+    {
+        return _pageService.isAuthorizedAdminPage( nPageId, PageResourceIdService.PERMISSION_VIEW, getUser( ) )
+                || _pageService.isAuthorizedAdminPage( nPageId, PageResourceIdService.PERMISSION_MANAGE, getUser( ) );
+    }
+
+    /**
      * Displays the page which contains the management forms of a skin page whose identifier is specified in parameter
      *
      * @param request
@@ -199,6 +210,18 @@ public class AdminPageJspBean extends AdminFeaturesPageJspBean
 
         if ( ( strPageId == null ) || strPageId.equals( "" ) )
         {
+            strPageId = String.valueOf( PortalService.getRootPageId( ) );
+        }
+
+        // a page outside the perimeter of the user (permission VIEW) is not shown: the site tree hides it, the home page is shown instead,
+        // or nothing if the home page is outside the perimeter too
+        if ( StringUtils.isNumeric( strPageId ) && !isPageVisible( Integer.parseInt( strPageId ) ) )
+        {
+            if ( !isPageVisible( PortalService.getRootPageId( ) ) )
+            {
+                return StringUtils.EMPTY;
+            }
+
             strPageId = String.valueOf( PortalService.getRootPageId( ) );
         }
 
@@ -512,6 +535,11 @@ public class AdminPageJspBean extends AdminFeaturesPageJspBean
         if ( page == null || page.getId( ) == 0 || page.getId( ) != nPageId )
         {
             return AdminMessageService.getMessageUrl( request, MESSAGE_INVALID_PAGE_ID, JSP_PATH+JSP_ADMIN_SITE, AdminMessage.TYPE_ERROR );
+        }
+        // the name of a page is given only to a user who may remove it
+        if ( !_pageService.isAuthorizedAdminPage( nPageId, PageResourceIdService.PERMISSION_MANAGE, getUser( ) ) )
+        {
+            return AdminMessageService.getMessageUrl( request, Messages.USER_ACCESS_DENIED, JSP_PATH + JSP_ADMIN_SITE, AdminMessage.TYPE_STOP );
         }
         Map<String, Object> parameters = new HashMap<>( );
         parameters.put( Parameters.PAGE_ID, strPageId );
