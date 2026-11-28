@@ -101,8 +101,23 @@ public class AliasPortletJspBeanTest extends LuteceTestCase
 
     private MockHttpServletRequest newRequest( AliasPortlet target, String strName, int nPageId ) throws AccessDeniedException
     {
+        return newRequest( target, strName, nPageId, siteManager( ) );
+    }
+
+    /**
+     * @return a user holding the delivered role all_site_manager (PAGE and PORTLET_TYPE permissions)
+     */
+    private static AdminUser siteManager( )
+    {
+        AdminUser user = new AdminUser( );
+        user.setRoles( java.util.Map.of( "all_site_manager", new fr.paris.lutece.portal.business.rbac.RBACRole( "all_site_manager", "all_site_manager" ) ) );
+        return user;
+    }
+
+    private MockHttpServletRequest newRequest( AliasPortlet target, String strName, int nPageId, AdminUser user ) throws AccessDeniedException
+    {
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), AliasPortletJspBean.RIGHT_MANAGE_ADMIN_SITE );
+        AdminUserUtils.registerAdminUserWithRight( request, user, AliasPortletJspBean.RIGHT_MANAGE_ADMIN_SITE );
         _bean.init( request, AliasPortletJspBean.RIGHT_MANAGE_ADMIN_SITE );
         request.setParameter( "portlet_name", strName );
         request.setParameter( "order", "1" );
@@ -167,5 +182,74 @@ public class AliasPortletJspBeanTest extends LuteceTestCase
             AliasPortletHome.getInstance( ).remove( target );
             PageHome.remove( page.getId( ) );
         }
+    }
+
+    /**
+     * An alias portlet is created or moved only on a page in the perimeter of the user (PAGE VIEW on its authorization node), and with
+     * the permission on the alias portlet type
+     */
+    @Test
+    public void testCreateAndModifyNeedThePagePermission( ) throws AccessDeniedException
+    {
+        AliasPortlet target = createAlias( "junit alias target", 0 );
+        AliasPortlet alias = createAlias( "junit alias", target.getId( ) );
+        Page page = new Page( );
+        page.setParentPageId( PortalService.getRootPageId( ) );
+        page.setName( "junit alias protected page" );
+        // a page is read with its template (join): the template of the root page
+        page.setPageTemplateId( PageHome.findByPrimaryKey( PortalService.getRootPageId( ) ).getPageTemplateId( ) );
+        PageHome.create( page );
+        // the page is its own authorization node: the role all_site_manager covers it (PAGE *), a role without PAGE does not
+        PageHome.updateAuthorizationNode( page.getId( ), page.getId( ) );
+        String strRole = "junit_portlet_types_only";
+        fr.paris.lutece.portal.business.rbac.RBAC rbac = new fr.paris.lutece.portal.business.rbac.RBAC( );
+        rbac.setResourceTypeKey( fr.paris.lutece.portal.business.portlet.PortletType.RESOURCE_TYPE );
+        rbac.setResourceId( fr.paris.lutece.portal.business.rbac.RBAC.WILDCARD_RESOURCES_ID );
+        rbac.setPermissionKey( fr.paris.lutece.portal.business.rbac.RBAC.WILDCARD_PERMISSIONS_KEY );
+        rbac.setRoleKey( strRole );
+        fr.paris.lutece.portal.business.rbac.RBACHome.create( rbac );
+        AdminUser portletManager = new AdminUser( );
+        portletManager.setRoles( java.util.Map.of( strRole, new fr.paris.lutece.portal.business.rbac.RBACRole( strRole, strRole ) ) );
+
+        try
+        {
+            // creation on the protected page by a user holding the portlet types only: refused, nothing created
+            int nBefore = PortletHome.findByType( "ALIAS_PORTLET" ).size( );
+            MockHttpServletRequest request = newRequest( target, "junit alias denied", page.getId( ), portletManager );
+            request.setParameter( SecurityTokenHandler.MARK_CSRF_TOKEN, _securityTokenService.getToken( request, "admin/portlet/create_portlet.html" ) );
+            _bean.doCreate( request );
+            assertAccessDenied( request, "creation on a page out of the perimeter" );
+            assertEquals( nBefore, PortletHome.findByType( "ALIAS_PORTLET" ).size( ), "no alias created" );
+
+            // moving the alias to the protected page: refused, the alias stays on its page
+            request = newRequest( target, "junit alias moved", page.getId( ), portletManager );
+            request.setParameter( "portlet_id", Integer.toString( alias.getId( ) ) );
+            request.setParameter( SecurityTokenHandler.MARK_CSRF_TOKEN, _securityTokenService.getToken( request, "admin/portlet/modify_portlet.html" ) );
+            _bean.doModify( request );
+            assertAccessDenied( request, "move to a page out of the perimeter" );
+            assertEquals( PortalService.getRootPageId( ), PortletHome.findByPrimaryKey( alias.getId( ) ).getPageId( ), "alias not moved" );
+
+            // creation by a user holding the page but not the alias portlet type: refused
+            AdminUser pageManager = new AdminUser( );
+            request = newRequest( target, "junit alias denied", PortalService.getRootPageId( ), pageManager );
+            request.setParameter( SecurityTokenHandler.MARK_CSRF_TOKEN, _securityTokenService.getToken( request, "admin/portlet/create_portlet.html" ) );
+            _bean.doCreate( request );
+            assertAccessDenied( request, "creation without the alias portlet type" );
+            assertEquals( nBefore, PortletHome.findByType( "ALIAS_PORTLET" ).size( ), "no alias created" );
+        }
+        finally
+        {
+            fr.paris.lutece.portal.business.rbac.RBACHome.removeForRoleKey( strRole );
+            AliasPortletHome.getInstance( ).remove( alias );
+            AliasPortletHome.getInstance( ).remove( target );
+            PageHome.remove( page.getId( ) );
+        }
+    }
+
+    private static void assertAccessDenied( MockHttpServletRequest request, String strCase )
+    {
+        AdminMessage message = AdminMessageService.getMessage( request );
+        assertNotNull( message, strCase );
+        assertEquals( I18nService.getLocalizedString( Messages.USER_ACCESS_DENIED, Locale.FRENCH ), message.getText( Locale.FRENCH ), strCase );
     }
 }

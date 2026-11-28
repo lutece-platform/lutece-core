@@ -42,6 +42,13 @@ import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import fr.paris.lutece.api.user.User;
+import fr.paris.lutece.portal.business.user.AdminUser;
+import fr.paris.lutece.portal.service.admin.AccessDeniedException;
+import fr.paris.lutece.portal.service.page.IPageService;
+import fr.paris.lutece.portal.service.page.PageResourceIdService;
+import fr.paris.lutece.portal.service.rbac.RBACService;
+
 import fr.paris.lutece.portal.business.page.Page;
 import fr.paris.lutece.portal.business.page.PageHome;
 import fr.paris.lutece.portal.business.portlet.Portlet;
@@ -369,6 +376,84 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
         }
 
         return nDeviceDisplayFlags;
+    }
+
+    /**
+     * Initializes the page: the portlet and the page given by the request (portlet_id, page_id) must be in the perimeter of the user,
+     * for every portlet type of the core and of the plugins
+     *
+     * {@inheritDoc}
+     */
+    @Override
+    public void init( HttpServletRequest request, String strRight ) throws AccessDeniedException
+    {
+        super.init( request, strRight );
+
+        int nPortletId = NumberUtils.toInt( request.getParameter( PARAMETER_PORTLET_ID ), -1 );
+        Portlet portlet = ( nPortletId > 0 ) ? PortletHome.findByPrimaryKey( nPortletId ) : null;
+
+        if ( ( portlet != null ) && !isPageInPerimeter( portlet.getPageId( ), getUser( ) ) )
+        {
+            throw new AccessDeniedException( "User " + getUser( ) + " may not see the page of the portlet " + nPortletId );
+        }
+
+        int nPageId = NumberUtils.toInt( request.getParameter( PARAMETER_PAGE_ID ), -1 );
+
+        if ( ( nPageId >= 0 ) && !isPageInPerimeter( nPageId, getUser( ) ) )
+        {
+            throw new AccessDeniedException( "User " + getUser( ) + " may not see the page " + nPageId );
+        }
+    }
+
+    /**
+     * Tells whether a page is in the perimeter of an administrator: the PAGE VIEW permission on its authorization node. The page tree and
+     * the preview show these pages only; a page that does not exist is not checked here.
+     *
+     * @param nPageId
+     *            the page id
+     * @param user
+     *            the administrator
+     * @return true if the administrator may see the page
+     */
+    public static boolean isPageInPerimeter( int nPageId, AdminUser user )
+    {
+        return !PageHome.checkPageExist( nPageId )
+                || CDI.current( ).select( IPageService.class ).get( ).isAuthorizedAdminPage( nPageId, PageResourceIdService.PERMISSION_VIEW, user );
+    }
+
+    /**
+     * Checks that the current user may act on a portlet of the given type on the given pages: the permission on the portlet type, and the
+     * pages in his perimeter
+     *
+     * @param request
+     *            the HTTP request
+     * @param strPortletTypeId
+     *            the portlet type
+     * @param strPermission
+     *            the permission on the portlet type (PortletResourceIdService.PERMISSION_CREATE or PERMISSION_MANAGE)
+     * @param pageIds
+     *            the pages of the portlet (the current page and the posted one for a modification)
+     * @return the URL of the access denied message, or null if allowed
+     */
+    protected String checkPortletPermission( HttpServletRequest request, String strPortletTypeId, String strPermission, int... pageIds )
+    {
+        AdminUser user = getUser( );
+        boolean bAllowed = RBACService.isAuthorized( PortletType.RESOURCE_TYPE, strPortletTypeId, strPermission, (User) user );
+
+        for ( int nPageId : pageIds )
+        {
+            bAllowed = bAllowed && isPageInPerimeter( nPageId, user );
+        }
+
+        if ( !bAllowed )
+        {
+            AppLogService.info( "Portlet action refused: user {} may not {} a portlet of type {} on the pages {}", user, strPermission, strPortletTypeId,
+                    java.util.Arrays.toString( pageIds ) );
+
+            return AdminMessageService.getMessageUrl( request, Messages.USER_ACCESS_DENIED, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );
+        }
+
+        return null;
     }
 
     /**

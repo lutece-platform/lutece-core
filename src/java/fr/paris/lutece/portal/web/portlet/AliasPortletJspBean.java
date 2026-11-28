@@ -55,6 +55,8 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
+import fr.paris.lutece.portal.service.portlet.PortletResourceIdService;
+
 /**
  * This class provides the user interface to manage Alias Portlet
  */
@@ -146,6 +148,14 @@ public class AliasPortletJspBean extends PortletJspBean
 
         aliasPortlet.setStyleId( portlet.getStyleId( ) );
 
+        // the permission to create an alias portlet, on a page in the perimeter of the user
+        String strDenied = checkPortletPermission( request, aliasPortlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_CREATE, nPageId );
+
+        if ( strDenied != null )
+        {
+            return strDenied;
+        }
+
         // The common form carries the token of the creation: checked last, so that a form sent back after an error can be sent again
         String strTokenError = checkPortletToken( request, aliasPortlet );
 
@@ -214,6 +224,15 @@ public class AliasPortletJspBean extends PortletJspBean
         if ( rub == null )
         {
             return AdminMessageService.getMessageUrl( request, Messages.MANDATORY_FIELDS, JSP_PATH + JSP_ADMIN_SITE, AdminMessage.TYPE_STOP );
+        }
+
+        // the permission to manage the alias portlet, on its current page and on the page posted, both in the perimeter of the user
+        String strDenied = checkPortletPermission( request, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, portlet.getPageId( ),
+                nPageId );
+
+        if ( strDenied != null )
+        {
+            return strDenied;
         }
 
         // The common form carries the token of the modification: checked last, so that a form sent back after an error can be sent again
