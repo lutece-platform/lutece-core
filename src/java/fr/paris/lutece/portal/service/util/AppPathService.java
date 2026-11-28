@@ -428,7 +428,7 @@ public final class AppPathService
             strBase = AppPropertiesService.getProperty( PROPERTY_BASE_URL );
         }
 
-        if ( StringUtils.isEmpty( strBase ) && ( request != null ) && isAllowedHost( request.getServerName( ) ) )
+        if ( StringUtils.isEmpty( strBase ) && ( request != null ) && isAllowedHostAndPort( request ) )
         {
             strBase = getRequestBaseUrl( request );
         }
@@ -439,6 +439,31 @@ public final class AppPathService
         }
 
         return strBase.endsWith( SLASH ) ? strBase : ( strBase + SLASH );
+    }
+
+    /**
+     * Tells whether the host and the port of a request can be written in a link: the host and the port both come from the Host header. An
+     * entry 'host:port' of 'lutece.security.allowedHosts' allows that port; an entry 'host' allows the default port of the scheme (80, 443)
+     * or the port the request was really received on.
+     *
+     * @param request
+     *            the request
+     * @return true if the host and the port are allowed
+     */
+    private static boolean isAllowedHostAndPort( HttpServletRequest request )
+    {
+        String strHost = request.getServerName( );
+        int nPort = request.getServerPort( );
+
+        if ( isAllowedHost( strHost + DOUBLE_POINTS + nPort ) )
+        {
+            return true;
+        }
+
+        boolean bDefaultPort = ( nPort == PORT_NUMBER_HTTP && "http".equalsIgnoreCase( request.getScheme( ) ) )
+                || ( nPort == 443 && "https".equalsIgnoreCase( request.getScheme( ) ) ) || nPort == request.getLocalPort( );
+
+        return bDefaultPort && isAllowedHost( strHost );
     }
 
     /**
@@ -481,7 +506,10 @@ public final class AppPathService
 
         int nPort = request.getServerPort( );
 
-        if ( nPort != PORT_NUMBER_HTTP )
+        boolean bDefaultPort = ( nPort == PORT_NUMBER_HTTP && "http".equalsIgnoreCase( request.getScheme( ) ) )
+                || ( nPort == 443 && "https".equalsIgnoreCase( request.getScheme( ) ) );
+
+        if ( !bDefaultPort )
         {
             strBase += ( DOUBLE_POINTS + nPort );
         }

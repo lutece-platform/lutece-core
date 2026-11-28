@@ -228,4 +228,41 @@ public class AppPathServiceTest extends LuteceTestCase
             System.clearProperty( PROPERTY_BASE_URL );
         }
     }
+
+    /**
+     * The port of a mail link comes from the Host header too: a port other than the default one or the port the request was received on
+     * must be listed with the host
+     */
+    @Test
+    public void testGetTrustedBaseUrlPort( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( ) {
+            @Override
+            public int getServerPort( )
+            {
+                return 8444;
+            }
+
+            @Override
+            public int getLocalPort( )
+            {
+                return 8080;
+            }
+        };
+        request.addHeader( "Host", "www.example.test:8444" );
+
+        System.setProperty( "lutece.security.allowedHosts", "www.example.test" );
+        try
+        {
+            assertNull( AppPathService.getTrustedBaseUrl( request ), "host listed, port of the Host header not listed" );
+            System.setProperty( "lutece.security.allowedHosts", "www.example.test:8444" );
+            String strUrl = AppPathService.getTrustedBaseUrl( request );
+            assertNotNull( (Object) strUrl, "host and port listed" );
+            assertTrue( strUrl.contains( ":8444" ), strUrl );
+        }
+        finally
+        {
+            System.clearProperty( "lutece.security.allowedHosts" );
+        }
+    }
 }
