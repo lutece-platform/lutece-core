@@ -111,7 +111,8 @@ public class PortalJspBean
     private static final String PROPERTY_PAGE_TITLE_STARTUP_FAILURE = "portal.util.startup.failure.title";
     private static final String PROPERTY_PAGE_TITLE_ERROR500 = "portal.util.error500.title";
     private static final String PROPERTY_DEBUG = "error.page.debug";
-    private static final String PROPERTY_DEBUG_DEFAULT = "true";
+    // the stack trace is shown only when the property asks for it explicitly
+    private static final String PROPERTY_DEBUG_DEFAULT = "false";
     
     @Inject
     private ISiteMessageHandler _handler;
@@ -239,6 +240,14 @@ public class PortalJspBean
     }
 
     /**
+     * @return true if the error pages show the causes of the errors (property error.page.debug set to true, false by default)
+     */
+    private static boolean isDebugMode( )
+    {
+        return AppPropertiesService.getProperty( PROPERTY_DEBUG, PROPERTY_DEBUG_DEFAULT ).equalsIgnoreCase( "true" );
+    }
+
+    /**
      * Returns the code for the popup of the credits
      * 
      * @param request
@@ -249,8 +258,12 @@ public class PortalJspBean
     {
         HashMap<String, Object> model = new HashMap<>( );
         fillPageModel( request, model );
-        model.put( MARK_FAILURE_MESSAGE, AppInit.getLoadingFailureCause( ) );
-        model.put( MARK_FAILURE_DETAILS, AppInit.getLoadingFailureDetails( ) );
+        // the cause of the failure is in the log; it is shown to the visitors only in debug mode
+        if ( isDebugMode( ) )
+        {
+            model.put( MARK_FAILURE_MESSAGE, AppInit.getLoadingFailureCause( ) );
+            model.put( MARK_FAILURE_DETAILS, AppInit.getLoadingFailureDetails( ) );
+        }
         model.put( Markers.PAGE_TITLE, I18nService.getLocalizedString( PROPERTY_PAGE_TITLE_STARTUP_FAILURE, request.getLocale( ) ) );
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_STARTUP_FAILURE, request.getLocale( ), model );
@@ -410,7 +423,7 @@ public class PortalJspBean
 
         String strCause = null;
 
-        if ( AppPropertiesService.getProperty( PROPERTY_DEBUG, PROPERTY_DEBUG_DEFAULT ).equalsIgnoreCase( "true" ) )
+        if ( isDebugMode( ) )
         {
             strCause = exception.getMessage( );
 

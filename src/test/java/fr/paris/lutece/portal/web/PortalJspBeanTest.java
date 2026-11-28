@@ -89,6 +89,33 @@ public class PortalJspBeanTest extends LuteceTestCase
     }
 
     /**
+     * Without the property error.page.debug, the cause of an error 500 is not shown
+     */
+    @Test
+    public void testError500CauseHiddenByDefault( )
+    {
+        String strBefore = System.getProperty( "error.page.debug" );
+        System.setProperty( "error.page.debug", "" );
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            String strPage = new PortalJspBean( ).getError500Page( request, new Exception( "junit-secret-cause" ) );
+            assertFalse( strPage.contains( "junit-secret-cause" ), "cause hidden" );
+        }
+        finally
+        {
+            if ( strBefore == null )
+            {
+                System.getProperties( ).remove( "error.page.debug" );
+            }
+            else
+            {
+                System.setProperty( "error.page.debug", strBefore );
+            }
+        }
+    }
+
+    /**
      * Test of getError404Page method, of class fr.paris.lutece.portal.web.PortalJspBean.
      */
 	@Test

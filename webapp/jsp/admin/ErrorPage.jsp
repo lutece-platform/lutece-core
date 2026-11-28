@@ -22,7 +22,7 @@
 
     private final static String PROPERTY_ADMIN_HOME_LABEL = "portal.util.error.page.buttonAdminHomeLabel";
 	private final static String PROPERTY_DEBUG = "error.page.debug";
-	private final static String PROPERTY_DEBUG_DEFAULT = "true";
+	private final static String PROPERTY_DEBUG_DEFAULT = "false";
 	private final static String PROPERTY_MESSAGE = "portal.util.error.page.message";
 	private final static String PROPERTY_DETAIL = "portal.util.error.page.message.details";
 	private final static String PROPERTY_CONTACT_ADMIN = "portal.util.error.page.message.contact_admin";
