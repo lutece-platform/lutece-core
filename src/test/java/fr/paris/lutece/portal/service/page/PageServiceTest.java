@@ -229,6 +229,49 @@ public class PageServiceTest extends LuteceTestCase
     }
 
     /**
+     * The banner message of the site (a block of HTML set in the site properties) keeps its formatting, sanitized: no script, event
+     * attribute, script URL or CDATA section reaches the page
+     *
+     * @throws SiteMessageException
+     */
+    @Test
+    public void testBannerMessageIsSanitized( ) throws SiteMessageException
+    {
+        String strTitleKey = "portal.theme.site_property.bannerMessage.Title";
+        String strBlockKey = "portal.theme.site_property.bannerMessage.htmlblock";
+        String strOldTitle = fr.paris.lutece.portal.service.datastore.DatastoreService.getDataValue( strTitleKey, "" );
+        String strOldBlock = fr.paris.lutece.portal.service.datastore.DatastoreService.getDataValue( strBlockKey, "" );
+        try
+        {
+            fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( strTitleKey, "junit banner" );
+            fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( strBlockKey,
+                    "<p>Notice <b>junitbold</b></p><script>alert('t021')</script><img src=x onerror=\"alert('t022')\">"
+                            + "<a href=\"javascript:alert('t023')\">link</a><![CDATA[<script>alert('t024')</script>]]>" );
+            resetPageCache( );
+
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            LocalVariables.setLocal( null, request, new MockHttpServletResponse( ) );
+            request.addParameter( Parameters.PAGE_ID, "1" );
+            String strPage = pageService.getPage( request, 0 );
+
+            assertTrue( strPage.contains( "<b>junitbold</b>" ), "the formatting is kept" );
+            for ( String strProbe : new String [ ] { "t021", "t022", "t023" } )
+            {
+                assertFalse( strPage.contains( strProbe ), strProbe + " removed" );
+            }
+            // the content of a CDATA section is at most written as text
+            assertFalse( strPage.contains( "<script>alert('t024')" ), "CDATA script not written as markup" );
+            assertFalse( strPage.contains( "CDATA" ), "no CDATA section" );
+        }
+        finally
+        {
+            fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( strTitleKey, strOldTitle );
+            fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( strBlockKey, strOldBlock );
+            resetPageCache( );
+        }
+    }
+
+    /**
      * The columns of a page and its breadcrumb are HTML the core renders, handed to the page template as markup
      * (LUT-33153): with auto-escaping, a String would be written as text.
      *
