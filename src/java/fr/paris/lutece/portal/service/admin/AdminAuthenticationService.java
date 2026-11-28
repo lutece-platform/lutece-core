@@ -41,6 +41,9 @@ import java.util.stream.Collectors;
 import javax.security.auth.login.LoginException;
 
 import jakarta.enterprise.inject.spi.CDI;
+import fr.paris.lutece.portal.service.security.SecurityTokenService;
+import fr.paris.lutece.portal.service.security.SecurityTokenHandler;
+import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
@@ -67,6 +70,8 @@ public final class AdminAuthenticationService
      */
     private static final String ATTRIBUTE_ADMIN_USER = "lutece_admin_user";
     private static final String ATTRIBUTE_ADMIN_CREDENTIALS = "lutece_admin_credentials";
+    private static final String PROPERTY_LOGIN_NEXT_URL_MAX_LENGTH = "lutece.admin.loginNextUrl.maxLength";
+    private static final int DEFAULT_LOGIN_NEXT_URL_MAX_LENGTH = 2048;
     private static final String ATTRIBUTE_ADMIN_LOGIN_NEXT_URL = "luteceAdminLoginNextUrl";
 
     private static final String CONSTANT_ACTION_LOGIN_ADMINUSER = "user.loginAdminUser";
@@ -511,25 +516,43 @@ public final class AdminAuthenticationService
     }
 
     /**
-     * Set the admin login next url
+     * Set the admin login next url: the page asked before the login, opened again after it. Only a page read by GET is kept, with its
+     * parameters encoded and without its security tokens, and within a maximum length: the fields of a form posted (POST) are never copied in
+     * an URL, and an action is never replayed without the user submitting it again.
      * 
      * @param request
      *            the HTTP request
      */
     public void setLoginNextUrl( HttpServletRequest request )
     {
-        String strNextUrl = request.getRequestURI( );
-        UrlItem url = new UrlItem( strNextUrl );
-        Enumeration enumParams = request.getParameterNames( );
+        if ( !"GET".equalsIgnoreCase( request.getMethod( ) ) )
+        {
+            return;
+        }
+
+        UrlItem url = new UrlItem( request.getRequestURI( ) );
+        Enumeration<String> enumParams = request.getParameterNames( );
 
         while ( enumParams.hasMoreElements( ) )
         {
-            String strParamName = (String) enumParams.nextElement( );
-            url.addParameter( strParamName, request.getParameter( strParamName ) );
+            String strParamName = enumParams.nextElement( );
+
+            if ( !SecurityTokenService.PARAMETER_TOKEN.equals( strParamName ) && !SecurityTokenHandler.MARK_CSRF_TOKEN.equals( strParamName ) )
+            {
+                url.addParameter( java.net.URLEncoder.encode( strParamName, java.nio.charset.StandardCharsets.UTF_8 ),
+                        java.net.URLEncoder.encode( request.getParameter( strParamName ), java.nio.charset.StandardCharsets.UTF_8 ) );
+            }
+        }
+
+        String strNextUrl = url.getUrl( );
+
+        if ( strNextUrl.length( ) > AppPropertiesService.getPropertyInt( PROPERTY_LOGIN_NEXT_URL_MAX_LENGTH, DEFAULT_LOGIN_NEXT_URL_MAX_LENGTH ) )
+        {
+            strNextUrl = request.getRequestURI( );
         }
 
         HttpSession session = request.getSession( true );
-        session.setAttribute( ATTRIBUTE_ADMIN_LOGIN_NEXT_URL, url.getUrl( ) );
+        session.setAttribute( ATTRIBUTE_ADMIN_LOGIN_NEXT_URL, strNextUrl );
     }
 
     /**
