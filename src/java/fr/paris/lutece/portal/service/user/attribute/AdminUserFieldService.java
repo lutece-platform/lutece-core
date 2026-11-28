@@ -43,6 +43,8 @@ import java.util.Map.Entry;
 
 import javax.imageio.ImageIO;
 
+import fr.paris.lutece.portal.service.util.AppPropertiesService;
+
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -67,6 +69,9 @@ import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
  */
 public final class AdminUserFieldService
 {
+    private static final String PROPERTY_IMAGE_MAX_PIXELS = "lutece.admin.user.attribute.image.maxPixels";
+    private static final long DEFAULT_IMAGE_MAX_PIXELS = 25_000_000L;
+
     // CONSTANTS
     private static final String MESSAGE_NOT_AN_IMAGE = "portal.users.message.attributeImageNotAnImage";
     private static final String CONSTANT_EMPTY_STRING = "";
@@ -185,11 +190,13 @@ public final class AdminUserFieldService
     }
 
     /**
-     * Tells whether a content is an image that the JDK can read
+     * Tells whether a content is an image that the JDK can read, of reasonable dimensions. Only the header is read: a small file declaring
+     * huge dimensions is never decoded (it would take gigabytes of memory).
      * 
      * @param content
      *            the content
-     * @return true if the content is an image
+     * @return true if the content is an image whose number of pixels does not exceed the property
+     *         <code>lutece.admin.user.attribute.image.maxPixels</code> (default 25 000 000)
      */
     public static boolean isImage( byte [ ] content )
     {
@@ -198,11 +205,32 @@ public final class AdminUserFieldService
             return false;
         }
 
-        try
+        long lMaxPixels = AppPropertiesService.getPropertyLong( PROPERTY_IMAGE_MAX_PIXELS, DEFAULT_IMAGE_MAX_PIXELS );
+
+        try ( javax.imageio.stream.ImageInputStream input = ImageIO.createImageInputStream( new ByteArrayInputStream( content ) ) )
         {
-            return ImageIO.read( new ByteArrayInputStream( content ) ) != null;
+            java.util.Iterator<javax.imageio.ImageReader> readers = ( input != null ) ? ImageIO.getImageReaders( input ) : java.util.Collections.emptyIterator( );
+
+            if ( !readers.hasNext( ) )
+            {
+                return false;
+            }
+
+            javax.imageio.ImageReader reader = readers.next( );
+
+            try
+            {
+                reader.setInput( input, true, true );
+                long lPixels = (long) reader.getWidth( 0 ) * reader.getHeight( 0 );
+
+                return ( lPixels > 0 ) && ( lPixels <= lMaxPixels );
+            }
+            finally
+            {
+                reader.dispose( );
+            }
         }
-        catch( IOException e )
+        catch( IOException | RuntimeException e )
         {
             return false;
         }

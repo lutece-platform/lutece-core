@@ -61,4 +61,26 @@ public class AdminUserFieldServiceImageTest extends LuteceTestCase
         assertFalse( AdminUserFieldService.isImage( new byte [ 0 ] ) );
         assertFalse( AdminUserFieldService.isImage( null ) );
     }
+
+    /**
+     * A small PNG declaring 30 000 x 30 000 pixels is refused without being decoded
+     */
+    @Test
+    public void testHugeDimensionsRefused( ) throws IOException
+    {
+        ByteArrayOutputStream out = new ByteArrayOutputStream( );
+        ImageIO.write( new BufferedImage( 1, 1, BufferedImage.TYPE_INT_RGB ), "png", out );
+        byte [ ] png = out.toByteArray( );
+        // IHDR: chunk length (4) and type (4) after the signature (8), then width and height, then its CRC
+        java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap( png );
+        buffer.putInt( 16, 30000 );
+        buffer.putInt( 20, 30000 );
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32( );
+        crc.update( png, 12, 17 );
+        buffer.putInt( 29, (int) crc.getValue( ) );
+
+        long lFree = Runtime.getRuntime( ).freeMemory( );
+        assertFalse( AdminUserFieldService.isImage( png ), "huge dimensions refused" );
+        assertTrue( lFree - Runtime.getRuntime( ).freeMemory( ) < 100_000_000L, "not decoded" );
+    }
 }
