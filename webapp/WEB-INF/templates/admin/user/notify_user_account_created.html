@@ -12,8 +12,8 @@
 		 <br/>----------------------------------------------------------<br />    
 		&nbsp;&nbsp;&nbsp;#i18n{portal.users.notify_user.email.codeAcces} : ${user.accessCode}
 		<br />
-		&nbsp;&nbsp;&nbsp;#i18n{portal.users.notify_user.email.password} : ${password}
-		<br/>----------------------------------------------------------<br />
+		<#if lost_password_url?has_content>&nbsp;&nbsp;&nbsp;#i18n{portal.users.notify_user.email.passwordInfo} : <@link href='${lost_password_url}'>${lost_password_url}</@link>
+		<br/></#if>----------------------------------------------------------<br />
 		#i18n{portal.users.notify_user.email.textLoginUrl} : <@link href='${login_url}'>${login_url}</@link>
 	</body>
 </html>

@@ -159,6 +159,7 @@ public final class AdminUserService
     private static final String MARK_PLUGIN_REGULAREXPRESSION = "plugin_regularexpression";
     private static final String MARK_FORCE_CHANGE_PASSWORD_REINIT = "force_change_password_reinit";
     private static final String MARK_PASSWORD = "password";
+    private static final String MARK_LOST_PASSWORD_URL = "lost_password_url";
     private static final String MARK_PASSWORD_MINIMUM_LENGTH = "password_minimum_length";
     private static final String MARK_PASSWORD_FORMAT_UPPER_LOWER_CASE = "password_format_upper_lower_case";
     private static final String MARK_PASSWORD_FORMAT_NUMERO = "password_format_numero";
@@ -1398,7 +1399,7 @@ public final class AdminUserService
      * @param user
      *            The admin user to notify
      * @param strPassword
-     *            the user password in cleartext
+     *            not written in the mail any more (kept for the callers): the mail gives the forgotten password page instead
      * @param strPropertyEmailSubject
      *            the property of the subject email
      * @param strTemplate
@@ -1414,9 +1415,13 @@ public final class AdminUserService
         }, locale );
         Map<String, Object> model = new HashMap<>( );
         model.put( MARK_USER, user );
-        model.put( MARK_PASSWORD, strPassword );
+        // the password is never written in a mail: the user gets it from the administrator who created the account, or sets it from the
+        // forgotten password page (the mark stays, empty, for the templates of the sites that still write it)
+        model.put( MARK_PASSWORD, "" );
         model.put( MARK_SITE_NAME, strSiteName );
         model.put( MARK_LOGIN_URL, strBaseUrl + AdminAuthenticationService.getInstance( ).getLoginPageUrl( ) );
+        String strLostPasswordUrl = AdminAuthenticationService.getInstance( ).getLostPasswordPageUrl( );
+        model.put( MARK_LOST_PASSWORD_URL, StringUtils.isBlank( strLostPasswordUrl ) ? "" : strBaseUrl + strLostPasswordUrl );
         model.put( MARK_SITE_URL, MailService.getSiteUrl( strBaseUrl, false ) );
 
         HtmlTemplate template = AppTemplateService.getTemplate( strTemplate, locale, model );
