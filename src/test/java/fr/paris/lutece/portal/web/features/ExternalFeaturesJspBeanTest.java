@@ -45,6 +45,7 @@ import fr.paris.lutece.portal.business.right.FeatureGroup;
 import fr.paris.lutece.portal.business.right.FeatureGroupHome;
 import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.right.RightHome;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.admin.PasswordResetException;
@@ -215,6 +216,57 @@ public class ExternalFeaturesJspBeanTest extends LuteceTestCase
         assertEquals( strRandom, right.getIconUrl( ) );
         assertTrue( right.isExternalFeature( ) );
         assertEquals( strRandom, right.getDocumentationUrl( ) );
+    }
+
+    /**
+     * A script URL is refused for the link, the documentation and the icon of an external feature
+     *
+     * @throws AccessDeniedException
+     */
+    @Test
+    public void testDoModifyExternalFeatureScriptUrlRefused( ) throws AccessDeniedException
+    {
+        for ( String strField : new String [ ] { "url", "documentationUrl", "iconUrl" } )
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.addParameter( PARAMETER_ID_EXTERNAL_FEATURE, TEST_EXTERNAL_FEATURE_ID );
+            AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+            ExternalFeaturesJspBean instance = new ExternalFeaturesJspBean( );
+            instance.init( request, ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+            String strRandom = getRandomName( );
+            request.setParameter( "id", _right.getId( ) );
+            request.setParameter( "nameKey", strRandom );
+            request.setParameter( "descriptionKey", strRandom );
+            request.setParameter( "level_id", "0" );
+            request.setParameter( "url", "https://example.org/" + strRandom );
+            request.setParameter( "feature_group_id", FeatureGroupHome.getFeatureGroupsList( ).get( 0 ).getId( ) );
+            request.setParameter( "iconUrl", "images/" + strRandom + ".png" );
+            request.setParameter( "documentationUrl", "" );
+            request.setParameter( "external_feature_order", "100" );
+            request.setParameter( strField, " JaVa\tScRiPt:alert(1)" );
+            instance.getModifyExternalFeature( request );
+            request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( request, "admin/features/modify_external_feature.html" ) );
+            instance.doModifyExternalFeature( request );
+
+            assertNotNull( AdminMessageService.getMessage( request ), strField + ": refused" );
+            Right right = RightHome.findByPrimaryKey( _right.getId( ) );
+            assertNotEquals( strRandom, right.getNameKey( ), strField + ": not saved" );
+        }
+    }
+
+    @Test
+    public void testIsWebOrRelativeUrl( )
+    {
+        for ( String strOk : new String [ ] { "", null, "jsp/admin/plugins/x/Manage.jsp", "/lutece/x?a=b:c", "https://example.org/a", "HTTP://x", "#top",
+                "images/a.png" } )
+        {
+            assertTrue( ExternalFeaturesJspBean.isWebOrRelativeUrl( strOk ), String.valueOf( strOk ) );
+        }
+        for ( String strKo : new String [ ] { "javascript:alert(1)", " javascript:x", "java\nscript:x", "data:text/html,x", "vbscript:x", "JAVASCRIPT:x" } )
+        {
+            assertFalse( ExternalFeaturesJspBean.isWebOrRelativeUrl( strKo ), strKo );
+        }
     }
 
     @Test

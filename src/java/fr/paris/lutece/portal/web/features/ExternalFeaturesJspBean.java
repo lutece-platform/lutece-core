@@ -136,6 +136,13 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
         }
         Right externalFeature = new Right( );
         populate( externalFeature, request );
+
+        String strInvalidUrl = getInvalidUrlField( externalFeature );
+        if ( strInvalidUrl != null )
+        {
+            return getInvalidEntryUrl( request, strInvalidUrl );
+        }
+
         externalFeature.setFeatureGroup( FeatureGroupHome.findByPrimaryKey( request.getParameter( PARAMETER_ID_FEATURE_GROUP ) ).getId( ) );
         externalFeature.setExternalFeature( true );
         externalFeature.setLevel( Integer.parseInt( request.getParameter( PARAMETER_ID_LEVEL ) ) );
@@ -248,6 +255,12 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
         Right externalFeature = new Right( );
         populate( externalFeature, request );
 
+        String strInvalidUrl = getInvalidUrlField( externalFeature );
+        if ( strInvalidUrl != null )
+        {
+            return getInvalidEntryUrl( request, strInvalidUrl );
+        }
+
         externalFeature.setId( strIdExternalFeature );
         externalFeature.setFeatureGroup( FeatureGroupHome.findByPrimaryKey( request.getParameter( PARAMETER_ID_FEATURE_GROUP ) ).getId( ) );
         externalFeature.setExternalFeature( true );
@@ -275,9 +288,62 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
      */
     private String getInvalidExternalFeatureUrl( HttpServletRequest request )
     {
+        return getInvalidEntryUrl( request, PARAMETER_ID_EXTERNAL_FEATURE );
+    }
+
+    private static String getInvalidEntryUrl( HttpServletRequest request, String strField )
+    {
         return AdminMessageService.getMessageUrl( request, Messages.MESSAGE_INVALID_ENTRY, new Object [ ] {
-                PARAMETER_ID_EXTERNAL_FEATURE
+                strField
         }, AdminMessage.TYPE_STOP );
+    }
+
+    /**
+     * The URLs of an external feature are written in links of the back office menu and documentation: only web URLs (http, https) and
+     * relative URLs are accepted, never a script URL
+     *
+     * @param externalFeature
+     *            the external feature posted
+     * @return the name of the first invalid URL field, or null if they are all valid
+     */
+    static String getInvalidUrlField( Right externalFeature )
+    {
+        if ( !isWebOrRelativeUrl( externalFeature.getUrl( ) ) )
+        {
+            return "url";
+        }
+        if ( !isWebOrRelativeUrl( externalFeature.getDocumentationUrl( ) ) )
+        {
+            return "documentationUrl";
+        }
+        if ( !isWebOrRelativeUrl( externalFeature.getIconUrl( ) ) )
+        {
+            return "iconUrl";
+        }
+        return null;
+    }
+
+    /**
+     * @param strUrl
+     *            an URL, may be empty
+     * @return true if the URL is empty, relative, or uses the http or https scheme
+     */
+    static boolean isWebOrRelativeUrl( String strUrl )
+    {
+        if ( strUrl == null || strUrl.isBlank( ) )
+        {
+            return true;
+        }
+
+        // the browsers ignore the leading spaces and control characters, and the tabs and line breaks inside the scheme
+        String strCompact = strUrl.replaceAll( "[\\x00-\\x20]", "" ).toLowerCase( java.util.Locale.ROOT );
+        int nColon = strCompact.indexOf( ':' );
+        int nSlash = strCompact.indexOf( '/' );
+        int nQuery = strCompact.indexOf( '?' );
+        int nHash = strCompact.indexOf( '#' );
+        boolean bHasScheme = nColon >= 0 && ( nSlash < 0 || nColon < nSlash ) && ( nQuery < 0 || nColon < nQuery ) && ( nHash < 0 || nColon < nHash );
+
+        return !bHasScheme || strCompact.startsWith( "http:" ) || strCompact.startsWith( "https:" );
     }
 
     /**
