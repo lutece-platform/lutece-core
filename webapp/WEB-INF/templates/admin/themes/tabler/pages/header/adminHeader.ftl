@@ -269,7 +269,7 @@ In the vertical sidebar the site name gets the nav-link-title class so it collap
 <#macro adminHeaderLogo site_name logoSvg logoUrl logoWidth logoHeight showSiteName vertical=false>
 <a href="jsp/admin/AdminMenu.jsp" aria-label="${site_name}">
 	<#if logoSvg?trim != ''>
-	${logoSvg?no_esc}
+	${safeSvg(logoSvg)}
 	<#else>
 	<img src="${logoUrl}" class="me-1" height="${logoHeight}" width="${logoWidth}" alt="Logo ${site_name}" aria-hidden="true">
 	</#if>
@@ -283,7 +283,7 @@ Description: Avatar of the connected admin user. Internal helper of adminHeader,
 <#macro adminHeaderAvatar>
 <#local hasAdminAvatar=false />
 <#if hasAdminAvatar>
-<span class="avatar avatar-sm" style="background-image:url(<#if adminAvatar>servlet/plugins/adminavatar/avatar?id_user=${user.userId}<#else>#dskey{portal.site.site_property.avatar_default}</#if>); "></span>
+<span class="avatar avatar-sm" style="background-image:url('<#if adminAvatar>servlet/plugins/adminavatar/avatar?id_user=${user.userId}<#else>${cssUrl(dskey('portal.site.site_property.avatar_default'))}</#if>'); "></span>
 <#else>
 <span class="avatar avatar-sm user-initials" data-username="${user.firstName!} ${user.lastName!}"></span>
 </#if>

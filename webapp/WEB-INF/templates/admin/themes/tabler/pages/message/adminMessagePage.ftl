@@ -60,7 +60,7 @@ Snippet:
 		<@div class="text-center mb-4">
 			<@link href=".">
 				<#if !logoUrl?has_content>
-						${logoSvg?no_esc}
+						${safeSvg(logoSvg)}
 					<#else>
             			<img src="${logoUrl}" width="32" height="32" alt="Logo du site" aria-hidden="true">
 					</#if>

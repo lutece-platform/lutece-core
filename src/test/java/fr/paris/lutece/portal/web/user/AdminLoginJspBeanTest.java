@@ -801,4 +801,47 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
     {
         AlternativeMockMailQueue.clearSentMails( );
     }
+
+    /**
+     * The site properties written in the login page are escaped for their context: a JavaScript string, and the SVG logo sanitized
+     */
+    @Test
+    public void testGetLoginEscapesTheSiteProperties( ) throws Exception
+    {
+        String [ ] keys = {
+                "portal.site.site_property.layout.login.image", "portal.site.site_property.back_images", "portal.site.site_property.logo_svg.textblock",
+                "portal.site.site_property.logo_url"
+        };
+        java.util.Map<String, String> previous = new java.util.HashMap<>( );
+        for ( String strKey : keys )
+        {
+            previous.put( strKey, fr.paris.lutece.portal.service.datastore.DatastoreService.getDataValue( strKey, "" ) );
+        }
+        try
+        {
+            fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( keys [0], "a.png';window.bhsecImage=1;//" );
+            fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( keys [1], "b.png';window.bhsecBack=1;//" );
+            fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( keys [2],
+                    "<svg viewBox=\"0 0 10 10\" width=\"60\"><path d=\"M0 0h10v10z\" fill=\"#3c67ff\" onclick=\"window.bhsecClick=1\"/>"
+                            + "<script>window.bhsecSvg=1</script><foreignObject><iframe src=\"javascript:1\"></iframe></foreignObject></svg>" );
+            fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( keys [3], "" );
+
+            String strHtml = bean.getLogin( new MockHttpServletRequest( ), new fr.paris.lutece.test.mocks.MockHttpServletResponse( ) );
+
+            assertFalse( strHtml.contains( "a.png';window" ), "login image left the JavaScript string" );
+            assertTrue( strHtml.contains( "a.png\\';window.bhsecImage" ), "login image escaped as a JavaScript string" );
+            assertFalse( strHtml.contains( "b.png';window" ), "background image left the JavaScript string" );
+            assertFalse( strHtml.contains( "bhsecSvg" ), "script of the SVG logo removed" );
+            assertFalse( strHtml.contains( "bhsecClick" ), "event attribute of the SVG logo removed" );
+            assertFalse( strHtml.contains( "<iframe" ), "foreign content of the SVG logo removed" );
+            assertTrue( strHtml.contains( "M0 0h10v10z" ) && strHtml.contains( "#3c67ff" ), "drawing of the SVG logo kept" );
+        }
+        finally
+        {
+            for ( String strKey : keys )
+            {
+                fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( strKey, previous.get( strKey ) );
+            }
+        }
+    }
 }

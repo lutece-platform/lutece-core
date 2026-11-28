@@ -76,7 +76,7 @@ Snippet:
 							<@img url='${logoUrl}' alt='${site_name!}' class='logo' params={"aria-hidden": "true", "height": "24", "width": "24"} />
 							<span class="ms-1 fs-2 d-inline-block">${site_name!''}</span>
 							<#else>
-							${logoSvg?no_esc}
+							${safeSvg(logoSvg)}
 							</#if>
 						</a>
 						<!-- END NAVBAR LOGO -->
@@ -126,8 +126,8 @@ const password = new LutecePassword();
 
 document.addEventListener( "DOMContentLoaded", function(){
 	/* backGround image random */
-	const aImages = '#dskey{portal.site.site_property.layout.login.image}'.split(',');
-	const backImages = '#dskey{portal.site.site_property.back_images}'.split(',');
+	const aImages = '${dskey('portal.site.site_property.layout.login.image')?js_string?no_esc}'.split(',');
+	const backImages = '${dskey('portal.site.site_property.back_images')?js_string?no_esc}'.split(',');
 	login.randomImages = aImages;
 	login.randomBgImages = backImages;
 	<#if loginLayoutImg?has_content >login.element = '.bg-cover';</#if>	

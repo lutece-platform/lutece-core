@@ -35,6 +35,7 @@ package fr.paris.lutece.portal.service.template;
 
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.editor.RichTextContentMethod;
+import fr.paris.lutece.portal.service.html.SafeSvgMethod;
 import fr.paris.lutece.portal.service.editor.RichTextEditorBackOfficeMethod;
 import fr.paris.lutece.portal.service.editor.RichTextEditorFrontOfficeMethod;
 import fr.paris.lutece.portal.service.editor.RichTextEditorProfileMethod;
@@ -95,6 +96,7 @@ public final class AppTemplateService
         getFreeMarkerTemplateService(  ).setSharedVariable( SHARED_VARIABLE_RICH_TEXT_EDITOR_FO, new RichTextEditorFrontOfficeMethod( ) );
         getFreeMarkerTemplateService(  ).setSharedVariable( SHARED_VARIABLE_RICH_TEXT_EDITOR_PROFILE, new RichTextEditorProfileMethod( ) );
         getFreeMarkerTemplateService(  ).setSharedVariable( SHARED_VARIABLE_RICH_TEXT, new RichTextContentMethod( ) );
+        getFreeMarkerTemplateService(  ).setSharedVariable( "safeSvg", new SafeSvgMethod( ) );
         getFreeMarkerTemplateService(  ).setSharedVariable( SHARED_VARIABLE_HTML_ATTRIBUTES,
                 new HtmlAttributesMethod( AppPropertiesService.getPropertyBoolean( PROPERTY_PARAMS_STRICT, false ) ) );
     }
