@@ -59,6 +59,7 @@ import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.user.attribute.AttributeService;
 import fr.paris.lutece.portal.service.user.attribute.AttributeTypeService;
 import fr.paris.lutece.test.AdminUserUtils;
+import fr.paris.lutece.portal.business.rbac.RBACRole;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.inject.Inject;
@@ -220,7 +221,7 @@ public class AttributeFieldJspBeanTest extends LuteceTestCase
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.setParameter( "id_attribute", Integer.toString( attribute.getIdAttribute( ) ) );
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
         assertNotNull( instance.getCreateAttributeField( request ) );
@@ -334,7 +335,7 @@ public class AttributeFieldJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.setParameter( "id_attribute", Integer.toString( attribute.getIdAttribute( ) ) );
         request.setParameter( "id_field", Integer.toString( attribute.getListAttributeFields( ).get( 0 ).getIdField( ) ) );
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
         assertNotNull( instance.getModifyAttributeField( request ) );
@@ -669,5 +670,28 @@ public class AttributeFieldJspBeanTest extends LuteceTestCase
         assertTrue( message.getBackUrl( ).endsWith(
                 "jsp/admin/user/attribute/ModifyAttributeField.jsp?id_attribute=" + attribute.getIdAttribute( ) + "&id_field=12" ),
                 message.getBackUrl( ) );
+    }
+
+    /**
+     * The user attributes are part of the advanced parameters: the right to manage the users is not enough
+     */
+    @Test
+    public void testInitWithoutAdvancedParametersPermission( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUser manager = new AdminUser( );
+        AdminUserUtils.registerAdminUserWithRight( request, manager, "CORE_USERS_MANAGEMENT" );
+
+        assertThrows( AccessDeniedException.class, ( ) -> instance.init( request, "CORE_USERS_MANAGEMENT" ) );
+    }
+
+    /**
+     * @return a user holding the role that gives the permission to manage the advanced parameters of the users
+     */
+    private static AdminUser getAttributesManager( )
+    {
+        AdminUser user = new AdminUser( );
+        user.setRoles( Map.of( "all_site_manager", new RBACRole( "all_site_manager", "all_site_manager" ) ) );
+        return user;
     }
 }

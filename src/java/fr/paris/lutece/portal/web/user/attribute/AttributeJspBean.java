@@ -49,6 +49,11 @@ import org.apache.commons.lang3.math.NumberUtils;
 
 import fr.paris.lutece.portal.business.user.attribute.IAttribute;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
+import fr.paris.lutece.api.user.User;
+import fr.paris.lutece.portal.business.rbac.RBAC;
+import fr.paris.lutece.portal.business.user.AdminUser;
+import fr.paris.lutece.portal.service.rbac.RBACService;
+import fr.paris.lutece.portal.service.user.AdminUserResourceIdService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
@@ -76,6 +81,7 @@ public class AttributeJspBean extends AdminFeaturesPageJspBean
      * Generated serial version UID
      */
     private static final long serialVersionUID = 183073111112521149L;
+    private static final String MESSAGE_NOT_AUTHORIZED = "Not authorized to manage the user attributes";
 
     // CONSTANTS
     private static final String QUESTION_MARK = "?";
@@ -136,6 +142,24 @@ public class AttributeJspBean extends AdminFeaturesPageJspBean
         return null;
     }
     
+
+    /**
+     * Initialize the page: the user attributes are advanced parameters of the users, managed with the
+     * MANAGE_ADVANCED_PARAMETERS permission in addition to the right of the feature
+     *
+     * {@inheritDoc}
+     */
+    @Override
+    public void init( HttpServletRequest request, String strRight ) throws AccessDeniedException
+    {
+        super.init( request, strRight );
+
+        if ( !RBACService.isAuthorized( AdminUser.RESOURCE_TYPE, RBAC.WILDCARD_RESOURCES_ID, AdminUserResourceIdService.PERMISSION_MANAGE_ADVANCED_PARAMETERS,
+                (User) getUser( ) ) )
+        {
+            throw new AccessDeniedException( MESSAGE_NOT_AUTHORIZED );
+        }
+    }
     /**
      * Get user attribute creation interface
      * 

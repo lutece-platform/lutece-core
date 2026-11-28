@@ -62,6 +62,7 @@ import fr.paris.lutece.portal.service.user.attribute.AttributeService;
 import fr.paris.lutece.portal.service.user.attribute.AttributeTypeService;
 import fr.paris.lutece.test.AdminUserUtils;
 import fr.paris.lutece.portal.web.dashboard.AdminDashboardJspBean;
+import fr.paris.lutece.portal.business.rbac.RBACRole;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.inject.Inject;
@@ -117,7 +118,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.setParameter( "attribute_type_class_name", type.getClassName( ) );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -129,7 +130,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.setParameter( "attribute_type_class_name", "java.util.ArrayList" );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
 
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -161,7 +162,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, attribute.getTemplateCreateAttribute( ) ) );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -200,7 +201,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, attribute.getTemplateCreateAttribute( ) ) + "b" );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -240,7 +241,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         request.setParameter( "title", strTitle );
         request.setParameter( "width", "5" );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -277,7 +278,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         assertNotNull( attribute );
         request.setParameter( "id_attribute", Integer.toString( attribute.getIdAttribute( ) ) );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -293,7 +294,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         {
             MockHttpServletRequest request = new MockHttpServletRequest( );
             request.setParameter( "id_attribute", strId );
-            AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+            AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
             instance.init( request, "CORE_USERS_MANAGEMENT" );
 
             DefaultPluginActionResult result = instance.getModifyAttribute( request );
@@ -326,7 +327,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, attribute.getTemplateModifyAttribute( ) ) );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -360,7 +361,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, attribute.getTemplateModifyAttribute( ) ) + "b" );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -398,7 +399,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         request.setParameter( "title", strTitle );
         request.setParameter( "width", "5" );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -493,7 +494,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -517,7 +518,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -547,7 +548,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -575,7 +576,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -599,7 +600,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -629,7 +630,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
 
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
@@ -664,7 +665,7 @@ public class AttributeJspBeanTest extends LuteceTestCase
         IAttribute attribute = _attributes.values( ).stream( ).findFirst( ).orElseThrow( IllegalStateException::new );
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.setParameter( "id_attribute", Integer.toString( attribute.getIdAttribute( ) ) );
-        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_USERS_MANAGEMENT" );
+        AdminUserUtils.registerAdminUserWithRight( request, getAttributesManager( ), "CORE_USERS_MANAGEMENT" );
         instance.init( request, "CORE_USERS_MANAGEMENT" );
 
         instance.doModifyAttribute( request );
@@ -673,5 +674,28 @@ public class AttributeJspBeanTest extends LuteceTestCase
         assertNotNull( message );
         assertTrue( message.getBackUrl( ).endsWith( "jsp/admin/user/attribute/ModifyAttribute.jsp?id_attribute=" + attribute.getIdAttribute( ) ),
                 message.getBackUrl( ) );
+    }
+
+    /**
+     * The user attributes are part of the advanced parameters: the right to manage the users is not enough
+     */
+    @Test
+    public void testInitWithoutAdvancedParametersPermission( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUser manager = new AdminUser( );
+        AdminUserUtils.registerAdminUserWithRight( request, manager, "CORE_USERS_MANAGEMENT" );
+
+        assertThrows( AccessDeniedException.class, ( ) -> instance.init( request, "CORE_USERS_MANAGEMENT" ) );
+    }
+
+    /**
+     * @return a user holding the role that gives the permission to manage the advanced parameters of the users
+     */
+    private static AdminUser getAttributesManager( )
+    {
+        AdminUser user = new AdminUser( );
+        user.setRoles( Map.of( "all_site_manager", new RBACRole( "all_site_manager", "all_site_manager" ) ) );
+        return user;
     }
 }
