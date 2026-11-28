@@ -187,7 +187,7 @@ public class DatastoreServiceTest extends LuteceTestCase
     }
 
     /**
-     * A value containing the group reference and escape characters of a regular expression replacement is written as is.
+     * A value containing the group reference and escape characters of a regular expression replacement is not interpreted.
      */
     @Test
     public void testReplaceKeysValueWrittenAsIs( )
@@ -197,11 +197,55 @@ public class DatastoreServiceTest extends LuteceTestCase
         DatastoreService.setDataValue( strKey, strValue );
         try
         {
-            assertEquals( "[" + strValue + "]", DatastoreService.replaceKeys( "[#dskey{" + strKey + "}]" ) );
+            // the replacement characters stay literal; the backslash is escaped (a marker may sit in a script string)
+            assertEquals( "[cost $1 &#92; $]", DatastoreService.replaceKeys( "[#dskey{" + strKey + "}]" ) );
         }
         finally
         {
             DatastoreService.removeData( strKey );
+        }
+    }
+
+    private static String replaced( String strKey, String strValue )
+    {
+        DatastoreService.setDataValue( strKey, strValue );
+        try
+        {
+            return DatastoreService.replaceKeys( "#dskey{" + strKey + "}" );
+        }
+        finally
+        {
+            DatastoreService.removeData( strKey );
+        }
+    }
+
+    /**
+     * The values replaced after the rendering are escaped whatever the context: text, attribute, script string
+     */
+    @Test
+    public void testReplaceKeysEscapesTheValues( )
+    {
+        String strKey = "test.site_property.replaceKeysEscaped";
+        assertEquals( "&lt;b id=&quot;x&quot;&gt;l&#39;a&amp;b&lt;/b&gt;", replaced( strKey, "<b id=\"x\">l'a&b</b>" ) );
+        assertEquals( "https://site/images/a.png,https://site/images/b.png", replaced( strKey, "https://site/images/a.png,https://site/images/b.png" ) );
+        assertEquals( "data:image/png;base64,AAAA", replaced( strKey, "data:image/png;base64,AAAA" ) );
+        assertEquals( "", replaced( strKey, "javascript:alert(1)" ), "script URL dropped" );
+        assertEquals( "", replaced( strKey, " \tJaVaScRiPt :alert(1)" ), "script URL dropped, case and spaces ignored" );
+        assertEquals( "", replaced( strKey, "data:text/html,<script>alert(1)</script>" ), "data URL other than an image dropped" );
+    }
+
+    /**
+     * The blocks of HTML (.textblock, .htmlblock) keep their markup, sanitized
+     */
+    @Test
+    public void testReplaceKeysSanitizesTheBlocks( )
+    {
+        for ( String strKey : new String [ ] { "test.site_property.popup.textblock", "test.site_property.popup.htmlblock" } )
+        {
+            String strHtml = replaced( strKey, "<p>Mentions <b>légales</b></p><script>alert(1)</script><img src=x onerror=alert(2)>" );
+            assertTrue( strHtml.contains( "<b>légales</b>" ) || strHtml.contains( "<b>l&eacute;gales</b>" ), strHtml );
+            assertFalse( strHtml.contains( "<script" ), strHtml );
+            assertFalse( strHtml.contains( "onerror" ), strHtml );
         }
     }
 

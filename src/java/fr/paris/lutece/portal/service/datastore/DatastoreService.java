@@ -64,6 +64,11 @@ public final class DatastoreService
     public static final String VALUE_FALSE = "false";
     private static final String DATASTORE_KEY = "dskey";
     private static final Pattern PATTERN_DATASTORE_KEY = Pattern.compile( "#" + DATASTORE_KEY + "\\{(.*?)\\}" );
+    private static final String SUFFIX_TEXT_BLOCK = ".textblock";
+    private static final String SUFFIX_HTML_BLOCK = ".htmlblock";
+    // a script URL, ignoring the leading spaces and control characters the browsers ignore
+    private static final Pattern PATTERN_SCRIPT_URL = Pattern.compile( "[\\x00-\\x20]*((javascript|vbscript)[\\x00-\\x20]*:|data[\\x00-\\x20]*:(?!image/))",
+            Pattern.CASE_INSENSITIVE );
     static final String VALUE_MISSING = "DS Value Missing";
     private static final String TEMPLATE_KEY_PART = ".site_property.";
     private static final List<String> TEMPLATE_KEY_PREFIXES = Arrays.asList( "theme.globalTheme", "mylutece.security.public_url.", "library.insert_service_" );
@@ -449,6 +454,11 @@ public final class DatastoreService
                         strValue = matcher.group( );
                     }
 
+                    if ( isTemplateKey( strKey ) )
+                    {
+                        strValue = getMarkerValue( strKey, strValue );
+                    }
+
                     matcher.appendReplacement( sb, Matcher.quoteReplacement( strValue ) );
                 }
                 while ( matcher.find( ) );
@@ -459,6 +469,47 @@ public final class DatastoreService
         }
 
         return result;
+    }
+
+    /**
+     * Gives the value written in place of a <code>#dskey{key}</code> marker. The marker is replaced after the rendering, outside the
+     * auto-escaping of the templates, in any context (text, attribute, script string, style): the blocks of HTML (keys ending with
+     * <code>.textblock</code> or <code>.htmlblock</code>) are sanitized as a rich text; the other values are escaped (HTML special
+     * characters, quote and backslash), and a value starting with a script URL (javascript:, vbscript:, data: other than an image) is dropped.
+     *
+     * @param strKey
+     *            the key
+     * @param strValue
+     *            the stored value
+     * @return the value to write
+     */
+    static String getMarkerValue( String strKey, String strValue )
+    {
+        if ( strKey.endsWith( SUFFIX_TEXT_BLOCK ) || strKey.endsWith( SUFFIX_HTML_BLOCK ) )
+        {
+            try
+            {
+                return fr.paris.lutece.portal.service.editor.RichTextContentService.getContent( strValue );
+            }
+            catch( fr.paris.lutece.portal.service.editor.RichTextParsingException | RuntimeException e )
+            {
+                AppLogService.error( "Datastore key {} written as text: its value could not be sanitized", strKey, e );
+                return escapeMarkerValue( strValue );
+            }
+        }
+
+        if ( PATTERN_SCRIPT_URL.matcher( strValue ).lookingAt( ) )
+        {
+            AppLogService.error( "Datastore key {} not written: its value is a script URL", strKey );
+            return "";
+        }
+
+        return escapeMarkerValue( strValue );
+    }
+
+    private static String escapeMarkerValue( String strValue )
+    {
+        return org.apache.commons.text.StringEscapeUtils.escapeHtml4( strValue ).replace( "'", "&#39;" ).replace( "\\", "&#92;" );
     }
 
     /**
