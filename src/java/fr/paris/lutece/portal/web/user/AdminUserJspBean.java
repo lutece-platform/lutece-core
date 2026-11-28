@@ -1431,7 +1431,10 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         boolean bExportRights = StringUtils.isNotEmpty( strExportRights );
         boolean bExportWorkgroups = StringUtils.isNotEmpty( strExportWorkgroups );
 
-        Collection<AdminUser> listUsers = AdminUserHome.findUserList( );
+        // the users of the list: visible by their workgroup and modifiable by the current user
+        AdminUser adminUser = getUser( );
+        Collection<AdminUser> listUsers = AdminWorkgroupService.getAuthorizedCollection( AdminUserHome.findUserList( ), (User) adminUser ).stream( )
+                .filter( user -> isUserAuthorizedToModifyUser( adminUser, user ) ).collect( Collectors.toList( ) );
 
         List<IAttribute> listAttributes = _attributeService.getAllAttributesWithFields( LocaleService.getDefault( ) );
         List<IAttribute> listAttributesFiltered = new ArrayList<>( );

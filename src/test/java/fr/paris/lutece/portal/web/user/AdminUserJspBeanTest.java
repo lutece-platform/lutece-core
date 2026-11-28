@@ -3300,4 +3300,40 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             disposeOfUser( manager );
         }
     }
+
+    /**
+     * The users export holds the users the manager sees in the list, not the others
+     */
+    @Test
+    public void testDoExportUsersOnlyTheUsersOfTheList( ) throws Exception
+    {
+        AdminWorkgroup workgroup = createWorkgroup( );
+        AdminUser manager = createManagedUser( 1, null, "all_site_manager" );
+        AdminUser visible = createManagedUser( 2, null );
+        AdminUser hidden = createManagedUser( 2, workgroup.getKey( ) );
+        AdminUser higher = createManagedUser( 0, null );
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            AdminAuthenticationService.getInstance( ).registerUser( request, manager );
+            bean.init( request, RIGHT_CORE_USERS_MANAGEMENT );
+            fr.paris.lutece.test.mocks.MockHttpServletResponse response = new fr.paris.lutece.test.mocks.MockHttpServletResponse( );
+
+            bean.doExportUsers( request, response );
+
+            String strCsv = response.getContentAsString( );
+            assertTrue( strCsv.contains( visible.getAccessCode( ) ), "user of the list exported" );
+            assertFalse( strCsv.contains( hidden.getAccessCode( ) ), "user hidden by its workgroup not exported" );
+            assertFalse( strCsv.contains( higher.getAccessCode( ) ), "user of a higher level not exported" );
+            assertFalse( strCsv.contains( manager.getAccessCode( ) ), "the manager himself, absent from the list, not exported" );
+        }
+        finally
+        {
+            disposeOfWorkgroup( workgroup );
+            disposeOfUser( higher );
+            disposeOfUser( hidden );
+            disposeOfUser( visible );
+            disposeOfUser( manager );
+        }
+    }
 }
