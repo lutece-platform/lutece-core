@@ -124,6 +124,12 @@ public class DashboardWidgetsPreferencesServlet extends HttpServlet
             return;
         }
 
+        if ( !isSameOriginJsonRequest( request ) )
+        {
+            response.sendError( HttpServletResponse.SC_FORBIDDEN );
+            return;
+        }
+
         String strBody = readBody( request );
 
         if ( strBody.isEmpty( ) || strBody.length( ) > MAX_PAYLOAD_LENGTH || !isJsonObject( strBody ) )
@@ -192,6 +198,41 @@ public class DashboardWidgetsPreferencesServlet extends HttpServlet
         catch( IOException e )
         {
             AppLogService.debug( "DashboardWidgetsPreferencesServlet : rejected malformed layout payload : {}", e.getMessage( ) );
+            return false;
+        }
+    }
+
+    /**
+     * Protection against the cross-site requests: the body must be declared as JSON (a cross-site form cannot send this content type, and
+     * a cross-site script needs a CORS preflight the server never grants), and an Origin header, when sent, must be the host of the request.
+     *
+     * @param request
+     *            the request
+     * @return true if the request comes from a page of the back office
+     */
+    static boolean isSameOriginJsonRequest( HttpServletRequest request )
+    {
+        String strContentType = request.getContentType( );
+
+        if ( strContentType == null || !strContentType.toLowerCase( java.util.Locale.ROOT ).startsWith( CONTENT_TYPE_JSON ) )
+        {
+            return false;
+        }
+
+        String strOrigin = request.getHeader( "Origin" );
+
+        if ( strOrigin == null )
+        {
+            return true;
+        }
+
+        try
+        {
+            java.net.URI origin = new java.net.URI( strOrigin );
+            return request.getServerName( ).equalsIgnoreCase( origin.getHost( ) );
+        }
+        catch( java.net.URISyntaxException e )
+        {
             return false;
         }
     }
