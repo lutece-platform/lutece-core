@@ -48,6 +48,9 @@ import jakarta.servlet.FilterConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+import fr.paris.lutece.util.http.SecurityUtil;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.collections.CollectionUtils;
 
@@ -64,6 +67,9 @@ public class DosGuardFilter implements Filter
     // constants
     private static int CONSTANT_DEFAULT_DOSGUARDFILTER_MINCONTENTLENGTH = 10240 ;
     private static int CONSTANT_DEFAULT_DOSGUARDFILTER_MININTERVAL = 2000 ;
+
+    private static final String HEADER_TRANSFER_ENCODING = "Transfer-Encoding";
+    private static final int SC_TOO_MANY_REQUESTS = 429;
 
     // Initial capacity of the HashMap
     private static final int INITIAL_CAPACITY = 100;
@@ -112,15 +118,41 @@ public class DosGuardFilter implements Filter
     @Override
     public void doFilter( ServletRequest request, ServletResponse response, FilterChain chain ) throws IOException, ServletException
     {
-        // DOS check
-        if ( this.isAllowed( request.getRemoteAddr( ), request.getContentLength( ) ) )
+        // DOS check: the client address is the real one (X-Forwarded-For only from a declared proxy, lutece.security.trustedProxies),
+        // so that the clients behind a front end are told apart; a body without length (chunked transfer) counts as a large one
+        String strRemoteAddr = ( request instanceof HttpServletRequest ) ? SecurityUtil.getRealIp( (HttpServletRequest) request ) : request.getRemoteAddr( );
+        long lContentLength = request.getContentLengthLong( );
+        boolean bBodyWithoutLength = ( lContentLength < 0 ) && ( request instanceof HttpServletRequest )
+                && ( ( (HttpServletRequest) request ).getHeader( HEADER_TRANSFER_ENCODING ) != null );
+
+        if ( this.isAllowed( strRemoteAddr, bBodyWithoutLength ? Long.MAX_VALUE : lContentLength ) )
         {
             chain.doFilter( request, response );
         }
         else
-        {
-            throw new ServletException( "DOS Guard : Too many upload from the same IP !" );
-        }
+            if ( response instanceof HttpServletResponse )
+            {
+                AppLogService.info( "DOS Guard: too many large requests from {}", SecurityUtil.logForgingProtect( strRemoteAddr ) );
+                ( (HttpServletResponse) response ).sendError( SC_TOO_MANY_REQUESTS );
+            }
+            else
+            {
+                throw new ServletException( "DOS Guard : Too many upload from the same IP !" );
+            }
+    }
+
+    /**
+     * Checks if a client is allowed to make a request of the given size at the present time.
+     *
+     * @param strRemoteAddr
+     *            the address of the client
+     * @param iContentLength
+     *            the size of the request
+     * @return true if the request is allowed
+     */
+    public boolean isAllowed( String strRemoteAddr, int iContentLength )
+    {
+        return isAllowed( strRemoteAddr, (long) iContentLength );
     }
 
     /**
@@ -132,7 +164,7 @@ public class DosGuardFilter implements Filter
      *            the size of the request
      * @return true if allowed, false otherwize
      */
-    public synchronized boolean isAllowed( String strRemoteAddr, int iContentLength )
+    private synchronized boolean isAllowed( String strRemoteAddr, long iContentLength )
     {
         AppLogService.debug( "DosGuard : isAllowed({}, {})", strRemoteAddr, iContentLength );
 
