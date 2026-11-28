@@ -86,6 +86,8 @@
     <filter-mapping>
         <filter-name>pageSecurityHeaderFilter</filter-name>
         <url-pattern>/jsp/*</url-pattern>
+        <!-- the error pages (/jsp/site/Error*.jsp) get the security headers whatever the URL that failed -->
+        <dispatcher>ERROR</dispatcher>
         <dispatcher>FORWARD</dispatcher>
         <dispatcher>REQUEST</dispatcher>
     </filter-mapping>
@@ -112,6 +114,8 @@
     <filter-mapping>
         <filter-name>dosFilter</filter-name>
         <url-pattern>/jsp/*</url-pattern>
+        <!-- the root URL forwards to Portal.jsp (index.jsp): checked once per request -->
+        <dispatcher>FORWARD</dispatcher>
         <dispatcher>REQUEST</dispatcher>
     </filter-mapping>
     <filter-mapping>
@@ -124,11 +128,15 @@
     <filter-mapping>
         <filter-name>safeRequestFilterSite</filter-name>
         <url-pattern>/jsp/site/*</url-pattern>
+        <!-- the root URL forwards to Portal.jsp (index.jsp) -->
+        <dispatcher>FORWARD</dispatcher>
         <dispatcher>REQUEST</dispatcher>
     </filter-mapping>
     <filter-mapping>
         <filter-name>safeRequestFilterAdmin</filter-name>
         <url-pattern>/jsp/admin/*</url-pattern>
+        <!-- a multipart form is forwarded back to its JSP with its parameters read -->
+        <dispatcher>FORWARD</dispatcher>
         <dispatcher>REQUEST</dispatcher>
     </filter-mapping>
 

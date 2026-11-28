@@ -60,6 +60,8 @@ import org.apache.commons.collections.CollectionUtils;
  */
 public class DosGuardFilter implements Filter
 {
+    private static final String ATTRIBUTE_CHECKED = "lutece.dosGuardFilter.checked";
+
     // properties
     private static String PROPERTY_DOSGUARDFILTER_MINCONTENTLENGTH = "lutece.upload.dosguard.minContentLength";
     private static String PROPERTY_DOSGUARDFILTER_MININTERVAL    = "lutece.upload.dosguard.minInterval";
@@ -118,6 +120,15 @@ public class DosGuardFilter implements Filter
     @Override
     public void doFilter( ServletRequest request, ServletResponse response, FilterChain chain ) throws IOException, ServletException
     {
+        // mapped on REQUEST and FORWARD (the root URL forwards to Portal.jsp): a request is checked and counted once
+        if ( request.getAttribute( ATTRIBUTE_CHECKED ) != null )
+        {
+            chain.doFilter( request, response );
+            return;
+        }
+
+        request.setAttribute( ATTRIBUTE_CHECKED, Boolean.TRUE );
+
         // DOS check: the client address is the real one (X-Forwarded-For only from a declared proxy, lutece.security.trustedProxies),
         // so that the clients behind a front end are told apart; a body without length (chunked transfer) counts as a large one
         String strRemoteAddr = ( request instanceof HttpServletRequest ) ? SecurityUtil.getRealIp( (HttpServletRequest) request ) : request.getRemoteAddr( );

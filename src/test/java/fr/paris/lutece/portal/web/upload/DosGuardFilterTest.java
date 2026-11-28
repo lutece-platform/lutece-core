@@ -129,6 +129,17 @@ public class DosGuardFilterTest extends LuteceTestCase
     }
 
     /**
+     * A request forwarded (root URL to Portal.jsp) passes the filter twice but is counted once
+     */
+    @Test
+    public void testForwardedRequestCountedOnce( ) throws IOException, ServletException
+    {
+        MockHttpServletRequest request = upload( randomIp( ), false );
+        assertEquals( 0, pass( request ), "request" );
+        assertEquals( 0, pass( request ), "forward of the same request" );
+    }
+
+    /**
      * A request without length (chunked transfer) is counted as a large one
      */
     @Test
