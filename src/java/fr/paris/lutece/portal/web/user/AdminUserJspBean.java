@@ -1946,7 +1946,6 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
      */
     public String getModifyAdminUserRoles( HttpServletRequest request ) throws AccessDeniedException
     {
-        boolean bDelegateRoles = Boolean.parseBoolean( request.getParameter( PARAMETER_DELEGATE_RIGHTS ) );
         setPageTitleProperty( PROPERTY_MODIFY_USER_ROLES_PAGETITLE );
 
         String strUserId = request.getParameter( PARAMETER_USER_ID );
@@ -1966,28 +1965,11 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         }
 
         Collection<RBACRole> roleList = AdminUserHome.getRolesListForUser( nUserId ).values( );
-        Collection<RBACRole> assignableRoleList;
 
-        if ( bDelegateRoles )
-        {
-            // assign connected user roles
-            assignableRoleList = new ArrayList<>( );
-
-            AdminUser currentUser = getUser( );
-
-            for ( RBACRole role : RBACRoleHome.findAll( ) )
-            {
-                if ( currentUser.isAdmin( ) || RBACService.isUserInRole( ( User ) currentUser, role.getKey( ) ) )
-                {
-                    assignableRoleList.add( role );
-                }
-            }
-        }
-        else
-        {
-            // assign all available roles
-            assignableRoleList = RBACRoleHome.findAll( );
-        }
+        // in both modes, a user who is not an administrator gives only the roles he holds
+        Set<String> assignableRoleKeys = getAssignableRoleKeys( userCurrent );
+        Collection<RBACRole> assignableRoleList = RBACRoleHome.findAll( ).stream( ).filter( role -> assignableRoleKeys.contains( role.getKey( ) ) )
+                .collect( Collectors.toList( ) );
 
         // ITEM NAVIGATION
         setItemNavigator( nUserId, AppPathService.getBaseUrl( request ) + JSP_URL_MANAGE_USER_ROLES );
@@ -2032,18 +2014,38 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
 
         String [ ] arrayRoles = request.getParameterValues( PARAMETER_ROLE );
 
-        AdminUserHome.removeAllRolesForUser( nUserId );
+        // the user gives or takes away only the roles he may assign; the other roles of the modified user are kept
+        Set<String> assignableRoleKeys = getAssignableRoleKeys( currentUser );
+        Set<String> newRoleKeys = new java.util.LinkedHashSet<>( );
+
+        for ( String strRole : AdminUserHome.getRolesListForUser( nUserId ).keySet( ) )
+        {
+            if ( !assignableRoleKeys.contains( strRole ) )
+            {
+                newRoleKeys.add( strRole );
+            }
+        }
 
         if ( arrayRoles != null )
         {
             for ( String strRole : arrayRoles )
             {
-                AdminUserHome.createRoleForUser( nUserId, strRole );
+                if ( assignableRoleKeys.contains( strRole ) )
+                {
+                    newRoleKeys.add( strRole );
+                }
             }
         }
 
+        AdminUserHome.removeAllRolesForUser( nUserId );
+
+        for ( String strRole : newRoleKeys )
+        {
+            AdminUserHome.createRoleForUser( nUserId, strRole );
+        }
+
         HashMap<String, String [ ]> mapData = new HashMap<>( );
-        mapData.put( selectedUser.getAccessCode( ), arrayRoles );
+        mapData.put( selectedUser.getAccessCode( ), newRoleKeys.toArray( new String [ 0] ) );
         _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_RIGHTS, CONSTANT_MODIFY_ADMINUSER_ROLES, currentUser, mapData, CONSTANT_BO );
 
         return JSP_MANAGE_USER_ROLES + "?" + PARAMETER_USER_ID + "=" + nUserId;
@@ -2095,6 +2097,19 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_RIGHTS, CONSTANT_MODIFY_ADMINUSER_GROUPS, currentUser, mapData, CONSTANT_BO );
 
         return JSP_MANAGE_USER_WORKGROUPS + "?" + PARAMETER_USER_ID + "=" + nUserId;
+    }
+
+    /**
+     * Return the keys of the RBAC roles a user may give or take away: every role for an administrator, the roles he holds otherwise
+     *
+     * @param user
+     *            the user who modifies the roles of another user
+     * @return the keys of the assignable roles
+     */
+    private static Set<String> getAssignableRoleKeys( AdminUser user )
+    {
+        return RBACRoleHome.findAll( ).stream( ).map( RBACRole::getKey )
+                .filter( strKey -> user.isAdmin( ) || RBACService.isUserInRole( (User) user, strKey ) ).collect( Collectors.toSet( ) );
     }
 
     /**

@@ -47,6 +47,8 @@ import java.util.Map.Entry;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.rbac.RBACRole;
+import fr.paris.lutece.portal.business.rbac.RBACRoleHome;
 import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.right.RightHome;
 import fr.paris.lutece.portal.business.role.Role;
@@ -1185,25 +1187,22 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         AdminUser user = getUserToModify( );
         try
         {
-            for ( Role role : RoleHome.findAll( ) )
-            {
-                assertFalse( AdminUserHome.hasRole( user, role.getRole( ) ) );
-            }
+            AdminUserHome.removeAllRolesForUser( user.getUserId( ) );
             AdminAuthenticationService.getInstance( ).registerUser( request, user );
             request.setParameter( "id_user", Integer.toString( user.getUserId( ) ) );
-            assertFalse( RoleHome.findAll( ).isEmpty( ) );
-            for ( Role role : RoleHome.findAll( ) )
+            assertFalse( RBACRoleHome.findAll( ).isEmpty( ) );
+            for ( RBACRole role : RBACRoleHome.findAll( ) )
             {
-                request.addParameter( "roles", role.getRole( ) );
+                request.addParameter( "roles", role.getKey( ) );
             }
             request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
                     _securityTokenService.getToken( request, "jsp/admin/user/ManageUserRoles.jsp" ) );
             bean.doModifyAdminUserRoles( request );
             assertNull( AdminMessageService.getMessage( request ) );
             AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
-            for ( Role role : RoleHome.findAll( ) )
+            for ( RBACRole role : RBACRoleHome.findAll( ) )
             {
-                assertTrue( AdminUserHome.hasRole( stored, role.getRole( ) ) );
+                assertTrue( AdminUserHome.hasRole( stored, role.getKey( ) ) );
             }
         }
         finally
@@ -3152,6 +3151,80 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         {
             AdminUserHome.removeAllOwnRightsForUser( user );
             AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
+
+    /**
+     * Create an admin user in the database, with the right to manage the users and the given RBAC roles, as loaded at login
+     */
+    private AdminUser createManagedUser( int nLevel, String strWorkgroupKey, String... roles )
+    {
+        String randomName = "User_" + new SecureRandom( ).nextLong( );
+        LuteceDefaultAdminUser user = new LuteceDefaultAdminUser( );
+        user.setAccessCode( randomName );
+        user.setFirstName( randomName );
+        user.setLastName( randomName );
+        user.setEmail( randomName + "@lutece.fr" );
+        user.setUserLevel( nLevel );
+        user.setStatus( AdminUser.ACTIVE_CODE );
+        user.setWorkgroupKey( strWorkgroupKey );
+        user.setPassword( passwordFactory.getPasswordFromCleartext( "PASSWORD" ) );
+        AdminUserHome.create( user );
+        AdminUserHome.createRightForUser( user.getUserId( ), RIGHT_CORE_USERS_MANAGEMENT );
+        for ( String strRole : roles )
+        {
+            AdminUserHome.createRoleForUser( user.getUserId( ), strRole );
+        }
+        AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
+        stored.setRoles( AdminUserHome.getRolesListForUser( user.getUserId( ) ) );
+        stored.setRights( AdminUserHome.getRightsListForUser( user.getUserId( ) ) );
+        return stored;
+    }
+
+    private AdminWorkgroup createWorkgroup( )
+    {
+        AdminWorkgroup workgroup = new AdminWorkgroup( );
+        workgroup.setKey( "wg" + Long.toHexString( new SecureRandom( ).nextLong( ) ) );
+        workgroup.setDescription( workgroup.getKey( ) );
+        AdminWorkgroupHome.create( workgroup );
+        return workgroup;
+    }
+
+    private void disposeOfWorkgroup( AdminWorkgroup workgroup )
+    {
+        AdminWorkgroupHome.removeAllUsersForWorkgroup( workgroup.getKey( ) );
+        AdminWorkgroupHome.remove( workgroup.getKey( ) );
+    }
+
+    /**
+     * A user manager who is not an administrator gives or takes away only the roles he holds; the other roles of the user are kept
+     */
+    @Test
+    public void testDoModifyAdminUserRolesGivesOnlyTheRolesOfTheManager( ) throws AccessDeniedException, UserNotSignedException
+    {
+        AdminUser manager = createManagedUser( 1, null, "all_site_manager" );
+        AdminUser user = createManagedUser( 2, null, "theme_manager" );
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            AdminAuthenticationService.getInstance( ).registerUser( request, manager );
+            request.setParameter( "id_user", Integer.toString( user.getUserId( ) ) );
+            request.addParameter( "roles", "all_site_manager" );
+            request.addParameter( "roles", "super_admin" );
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( request, "jsp/admin/user/ManageUserRoles.jsp" ) );
+
+            bean.doModifyAdminUserRoles( request );
+
+            AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
+            assertTrue( AdminUserHome.hasRole( stored, "all_site_manager" ), "role of the manager given" );
+            assertFalse( AdminUserHome.hasRole( stored, "super_admin" ), "role the manager does not hold refused" );
+            assertTrue( AdminUserHome.hasRole( stored, "theme_manager" ), "role the manager does not hold kept" );
+        }
+        finally
+        {
+            disposeOfUser( user );
+            disposeOfUser( manager );
         }
     }
 }
