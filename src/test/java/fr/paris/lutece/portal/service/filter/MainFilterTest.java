@@ -35,7 +35,16 @@ package fr.paris.lutece.portal.service.filter;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
+
+import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.test.LuteceTestCase;
+import fr.paris.lutece.test.mocks.MockHttpServletRequest;
+import fr.paris.lutece.test.mocks.MockHttpServletResponse;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 
 /**
  * MainFilter Test
@@ -59,5 +68,63 @@ public class MainFilterTest extends LuteceTestCase
         assertFalse( instance.matchFilterUrl( "/jsp/*", "/images/test.png" ) );
         assertTrue( instance.matchFilterUrl( "*.jsp", "/jsp/site/Portal.jsp" ) );
         assertFalse( instance.matchFilterUrl( "/jsp/site/*.jsp", "/jsp/site/Portal.png" ) );
+    }
+
+    private static MockHttpServletRequest request( String strServletPath, String strPathInfo )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( ) {
+            @Override
+            public String getPathInfo( )
+            {
+                return strPathInfo;
+            }
+        };
+        request.setServletPath( strServletPath );
+        return request;
+    }
+
+    /**
+     * A filter declared on a path below a servlet mapped on a path (/servlet/plugins/*, /rest/*) matches the requests of that path
+     */
+    @Test
+    public void testMatchMappingWithPathInfo( )
+    {
+        MainFilter instance = new MainFilter( );
+        LuteceFilter filter = new LuteceFilter( "junit", null, "/servlet/plugins/myplugin/*", PluginService.getCore( ), new HashMap<>( ) );
+
+        assertTrue( instance.matchMapping( filter, request( "/servlet/plugins", "/myplugin/upload" ) ) );
+        assertFalse( instance.matchMapping( filter, request( "/servlet/plugins", "/other/upload" ) ) );
+        assertTrue( instance.matchMapping( new LuteceFilter( "junit", null, "/jsp/site/*", PluginService.getCore( ), new HashMap<>( ) ),
+                request( "/jsp/site/Portal.jsp", null ) ) );
+    }
+
+    /**
+     * A plugin filter that fails stops the request: the next filters and the resource are not run
+     */
+    @Test
+    public void testFailingFilterStopsTheRequest( ) throws Exception
+    {
+        Filter failing = new Filter( ) {
+            @Override
+            public void doFilter( ServletRequest request, ServletResponse response, FilterChain chain )
+            {
+                throw new IllegalStateException( "junit failing filter" );
+            }
+        };
+        LuteceFilter filter = new LuteceFilter( "junitFailing", failing, "/jsp/site/*", PluginService.getCore( ), new HashMap<>( ) );
+        FilterService.getInstance( ).getFilters( ).add( 0, filter );
+        try
+        {
+            boolean [ ] reached = {
+                    false
+            };
+            assertThrows( IllegalStateException.class, ( ) -> new MainFilter( ).doFilter( request( "/jsp/site/Portal.jsp", null ),
+                    new MockHttpServletResponse( ), ( req, resp ) -> reached [0] = true ) );
+            assertFalse( reached [0], "the resource is not reached" );
+        }
+        finally
+        {
+            FilterService.getInstance( ).getFilters( ).remove( filter );
+        }
     }
 }

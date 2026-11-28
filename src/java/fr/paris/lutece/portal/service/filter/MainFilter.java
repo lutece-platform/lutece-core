@@ -79,7 +79,8 @@ public class MainFilter implements Filter
         {
             AppLogService.debug( "PluginFilter : {} - url pattern : {}", filter.getName( ), filter.getMappingUrlPattern( ) );
 
-            // Catch exception for each filter to execute all chain
+            // A filter that fails stops the request (error 500, as the container would do): a protection (authentication, signature, token)
+            // must never be skipped because it failed
             try
             {
                 // Checks mapping and plugin status
@@ -100,9 +101,10 @@ public class MainFilter implements Filter
                     response = (HttpServletResponse) chainPluginsFilters.getResponse( );
                 }
             }
-            catch( Exception e )
+            catch( IOException | ServletException | RuntimeException e )
             {
-                AppLogService.error( "Error execution doFilter method - Filter {}", filter.getName( ), e );
+                AppLogService.error( "Error execution doFilter method - Filter {}: the request is stopped", filter.getName( ), e );
+                throw e;
             }
         }       
         // Follow the standard filters chain
@@ -149,12 +151,16 @@ public class MainFilter implements Filter
      */
     boolean matchMapping( LuteceFilter filter, HttpServletRequest request )
     {
-        String strRequestUrl = request.getServletPath( );
-        if (null == strRequestUrl || strRequestUrl.isEmpty( ))
+        String strServletPath = request.getServletPath( );
+        String strPathInfo = request.getPathInfo( );
+        if (null == strServletPath || strServletPath.isEmpty( ))
         {
-            strRequestUrl = request.getPathInfo( );
+            return matchFilterUrl( filter.getMappingUrlPattern( ), strPathInfo );
         }
-        return matchFilterUrl( filter.getMappingUrlPattern( ), strRequestUrl);
+        // a servlet mapped on a path (/servlet/plugins/*, /rest/*) has the rest of the url in the path info: a filter declared on
+        // /servlet/plugins/myplugin/* must match it
+        return matchFilterUrl( filter.getMappingUrlPattern( ), strServletPath )
+                || ( strPathInfo != null && matchFilterUrl( filter.getMappingUrlPattern( ), strServletPath + strPathInfo ) );
     }
 
     /**
