@@ -280,7 +280,7 @@ public final class MVCUtils
      */
     public static void addDownloadHeaderToResponse( HttpServletResponse response, String strFilename, String strContentType )
     {
-        response.setHeader( "Content-Disposition", "attachment; filename=\"" + strFilename + "\";" );
+        response.setHeader( "Content-Disposition", fr.paris.lutece.util.http.ContentDisposition.attachment( strFilename ) );
         response.setHeader( "Content-type", strContentType );
         response.addHeader( "Content-Encoding", "UTF-8" );
         response.addHeader( "Expires", "0" );

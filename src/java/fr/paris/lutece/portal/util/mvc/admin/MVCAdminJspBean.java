@@ -798,7 +798,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
     protected void download( String strData, String strFilename, String strContentType )
     {
         HttpServletResponse response = _response;
-        response.setHeader( "Content-Disposition", "attachment; filename=\"" + strFilename + "\";" );
+        response.setHeader( "Content-Disposition", fr.paris.lutece.util.http.ContentDisposition.attachment( strFilename ) );
         MVCUtils.addDownloadHeaderToResponse( response, strFilename, strContentType );
 
         try

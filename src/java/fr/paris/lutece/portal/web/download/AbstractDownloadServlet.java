@@ -120,7 +120,7 @@ public abstract class AbstractDownloadServlet extends HttpServlet
         {
             // send the file
             response.setContentType( file.getMimeType( ) );
-            response.setHeader( "Content-Disposition", "attachment; filename=\"" + file.getTitle( ) + "\";" );
+            response.setHeader( "Content-Disposition", fr.paris.lutece.util.http.ContentDisposition.attachment( file.getTitle( ) ) );
             OutputStream outputStream = response.getOutputStream( );
             outputStream.write( file.getPhysicalFile( ).getValue( ) );
         }

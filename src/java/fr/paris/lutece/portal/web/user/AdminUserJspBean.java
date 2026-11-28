@@ -355,8 +355,6 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
     private static final String CONSTANT_MIME_TYPE_TEXT_CSV = "text/csv";
     private static final String CONSTANT_MIME_TYPE_OCTETSTREAM = "application/octet-stream";
     private static final String CONSTANT_EXPORT_USERS_FILE_NAME = "users";
-    private static final String CONSTANT_QUOTE = "\"";
-    private static final String CONSTANT_ATTACHEMENT_FILE_NAME = "attachement; filename=\"";
     private static final String CONSTANT_ATTACHEMENT_DISPOSITION = "Content-Disposition";
     private static final String CONSTANT_CREATE_ADMINUSER = "lutece.admin.createAdminUser";
     private static final String CONSTANT_REMOVE_ADMINUSER = "lutece.admin.removeAdminUser";
@@ -1464,7 +1462,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         response.setContentType( CONSTANT_MIME_TYPE_CSV );
 
         String strFileName = CONSTANT_EXPORT_USERS_FILE_NAME + CONSTANT_EXTENSION_CSV_FILE;
-        response.setHeader( CONSTANT_ATTACHEMENT_DISPOSITION, CONSTANT_ATTACHEMENT_FILE_NAME + strFileName + CONSTANT_QUOTE );
+        response.setHeader( CONSTANT_ATTACHEMENT_DISPOSITION, fr.paris.lutece.util.http.ContentDisposition.attachment( strFileName ) );
 
         PrintWriter out = response.getWriter( );
         out.write( StringUtils.trim(strExportedUsers) );
