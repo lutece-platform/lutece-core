@@ -681,6 +681,20 @@ public class PageService implements IPageService, ImageResourceProvider
     @Override
     public ImageResource getImageResource( int nIdResource )
     {
+        // The thumbnail of a page reserved to a role is sent only to a visitor holding the role, or to an administrator (back office)
+        HttpServletRequest request = LocalVariables.getRequest( );
+
+        if ( request != null && SecurityService.isAuthenticationEnable( ) && fr.paris.lutece.portal.service.admin.AdminUserService.getAdminUser( request ) == null )
+        {
+            Page page = PageHome.findByPrimaryKey( nIdResource );
+
+            if ( page != null && page.getRole( ) != null && !Page.ROLE_NONE.equals( page.getRole( ) )
+                    && !SecurityService.getInstance( ).isUserInRole( request, page.getRole( ) ) )
+            {
+                return null;
+            }
+        }
+
         return PageHome.getImageResource( nIdResource );
     }
 
