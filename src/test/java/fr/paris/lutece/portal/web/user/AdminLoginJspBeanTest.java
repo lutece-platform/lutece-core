@@ -293,7 +293,7 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
         }
         AdminMessage message = AdminMessageService.getMessage( request );
         assertNotNull( message );
-        assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_forgot_password.sendingSuccess", Locale.FRENCH ),
+        assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_forgot_password.notFound", Locale.FRENCH ),
                 message.getText( Locale.FRENCH ) );
         LuteceDefaultAdminUser storedUser = adminUserDAO.loadDefaultAdminUser( user.getUserId( ) );
         assertNotNull( storedUser );
@@ -927,5 +927,85 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
         bean.doFormContact( other );
         assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_form_contact.sendingSuccess", Locale.FRENCH ),
                 AdminMessageService.getMessage( other ).getText( Locale.FRENCH ) );
+    }
+
+    private MockHttpServletRequest forgottenRequest( String strIp, String strParameter, String strValue )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.setRemoteAddr( strIp );
+        request.addHeader( "Host", "lutece.example.test" );
+        request.addParameter( strParameter, strValue );
+        return request;
+    }
+
+    private interface Forgotten
+    {
+        String call( MockHttpServletRequest request ) throws Exception;
+    }
+
+    private String [ ] answer( Forgotten forgotten, MockHttpServletRequest request ) throws Exception
+    {
+        System.setProperty( PROPERTY_ALLOWED_HOSTS, "lutece.example.test" );
+        try
+        {
+            String strUrl = forgotten.call( request );
+            AdminMessage message = AdminMessageService.getMessage( request );
+            return new String [ ] {
+                    strUrl, message == null ? null : message.getText( Locale.FRENCH ), message == null ? null : message.getUrl( )
+            };
+        }
+        finally
+        {
+            System.clearProperty( PROPERTY_ALLOWED_HOSTS );
+        }
+    }
+
+    /**
+     * "Forgotten password" answers the same for an unknown access code, an account without e-mail and an account with an e-mail
+     */
+    @Test
+    public void testDoForgotPasswordSameAnswerWhetherTheAccountExists( ) throws Exception
+    {
+        String strIp = randomIp( );
+        String [ ] known = answer( bean::doForgotPassword, forgottenRequest( strIp, Parameters.ACCESS_CODE, user.getAccessCode( ) ) );
+        String [ ] unknown = answer( bean::doForgotPassword, forgottenRequest( strIp, Parameters.ACCESS_CODE, "DOES_NOT_EXIST" ) );
+        assertArrayEquals( known, unknown, "unknown access code" );
+        user.setEmail( null );
+        adminUserDAO.store( user );
+        assertArrayEquals( known, answer( bean::doForgotPassword, forgottenRequest( strIp, Parameters.ACCESS_CODE, user.getAccessCode( ) ) ),
+                "account without e-mail" );
+    }
+
+    /**
+     * "Forgotten access code" answers the same for an unknown e-mail address and the address of an account
+     */
+    @Test
+    public void testDoForgotLoginSameAnswerWhetherTheAddressExists( ) throws Exception
+    {
+        String strIp = randomIp( );
+        String [ ] known = answer( bean::doForgotLogin, forgottenRequest( strIp, Parameters.EMAIL, user.getEmail( ) ) );
+        String [ ] unknown = answer( bean::doForgotLogin, forgottenRequest( strIp, Parameters.EMAIL, "nobody" + new SecureRandom( ).nextLong( ) + "@lutece.fr" ) );
+        assertArrayEquals( known, unknown );
+    }
+
+    /**
+     * The forgotten password and access code requests are limited per client address (default 5 within 60 minutes, both forms together)
+     */
+    @Test
+    public void testForgottenRequestsLimitedPerAddress( ) throws Exception
+    {
+        String strIp = randomIp( );
+        for ( int i = 0; i < 5; i++ )
+        {
+            answer( ( i % 2 == 0 ) ? bean::doForgotPassword : bean::doForgotLogin,
+                    forgottenRequest( strIp, ( i % 2 == 0 ) ? Parameters.ACCESS_CODE : Parameters.EMAIL, ( i % 2 == 0 ) ? "DOES_NOT_EXIST" : "x@lutece.fr" ) );
+        }
+        drainMailQueue( );
+        String [ ] limited = answer( bean::doForgotPassword, forgottenRequest( strIp, Parameters.ACCESS_CODE, user.getAccessCode( ) ) );
+        assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_forgot_password.tooManyRequests", Locale.FRENCH ), limited [1] );
+        assertTrue( AlternativeMockMailQueue.getSentMails( ).isEmpty( ), "no mail sent" );
+        String [ ] other = answer( bean::doForgotPassword, forgottenRequest( randomIp( ), Parameters.ACCESS_CODE, user.getAccessCode( ) ) );
+        assertFalse( limited [1].equals( other [1] ), "another address is not limited" );
+        assertEquals( 1, AlternativeMockMailQueue.getSentMails( ).size( ) );
     }
 }

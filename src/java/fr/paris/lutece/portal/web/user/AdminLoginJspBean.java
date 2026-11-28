@@ -147,9 +147,14 @@ public class AdminLoginJspBean implements Serializable
     private static final String MARK_MESSAGE = "message";
     private static final String MESSAGE_FORM_CONTACT_TOO_MANY = "portal.admin.message.admin_form_contact.tooManyMessages";
     private static final String PROPERTY_FORM_CONTACT_MAX_MESSAGES = "lutece.admin.formContact.maxMessages";
+    private static final String PROPERTY_FORGOTTEN_MAX_REQUESTS = "lutece.admin.forgotten.maxRequests";
+    private static final String PROPERTY_FORGOTTEN_INTERVAL_MINUTES = "lutece.admin.forgotten.intervalMinutes";
+    private static final String MESSAGE_FORGOTTEN_TOO_MANY = "portal.admin.message.admin_forgot_password.tooManyRequests";
+    private static final String LIMIT_FORM_CONTACT = "formContact:";
+    private static final String LIMIT_FORGOTTEN = "forgotten:";
     private static final String PROPERTY_FORM_CONTACT_INTERVAL_MINUTES = "lutece.admin.formContact.intervalMinutes";
-    // dates of the messages sent by the contact form, per client address (this instance only)
-    private static final Map<String, Deque<Long>> _mapFormContactSendings = new ConcurrentHashMap<>( );
+    // dates of the requests limited per client address (contact form, forgotten password and access code), this instance only
+    private static final Map<String, Deque<Long>> _mapLimitedRequests = new ConcurrentHashMap<>( );
     private static final String TEMPLATE_ADMIN_EMAIL_FORGOT_PASSWORD = "admin/admin_email_forgot_password.html";
     private static final String TEMPLATE_ADMIN_EMAIL_FORGOT_LOGIN = "admin/admin_email_forgot_login.html";
 
@@ -176,7 +181,6 @@ public class AdminLoginJspBean implements Serializable
     private static final String PARAMETER_TIMESTAMP = "ts";
 
     // I18n message keys
-    private static final String MESSAGE_SENDING_SUCCESS = "portal.admin.message.admin_forgot_password.sendingSuccess";
     private static final String MESSAGE_ADMIN_SENDING_SUCCESS = "portal.admin.message.admin_form_contact.sendingSuccess";
     private static final String MESSAGE_EMAIL_SUBJECT = "portal.admin.admin_forgot_password.email.subject";
     private static final String MESSAGE_FORGOT_LOGIN_EMAIL_SUBJECT = "portal.admin.admin_forgot_login.email.subject";
@@ -537,12 +541,17 @@ public class AdminLoginJspBean implements Serializable
             return AdminMessageService.getMessageUrl( request, MESSAGE_FORGOT_PASSWORD_UNAVAILABLE, JSP_URL_ADMIN_LOGIN, AdminMessage.TYPE_STOP );
         }
 
+        if ( !registerForgottenRequest( request ) )
+        {
+            return AdminMessageService.getMessageUrl( request, MESSAGE_FORGOTTEN_TOO_MANY, JSP_URL_ADMIN_LOGIN, AdminMessage.TYPE_STOP );
+        }
+
         if ( locale == null )
         {
             locale = LocaleService.getDefault( );
         }
 
-        // if user or mail not found, send admin message
+        // the answer does not tell whether the access code exists or has an e-mail address
         AdminUser user = AdminUserHome.findUserByLogin( strAccessCode );
 
         if ( ( user == null ) || StringUtils.isEmpty( user.getEmail( ) ) )
@@ -574,7 +583,7 @@ public class AdminLoginJspBean implements Serializable
 
         _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_CONNECT, CONSTANT_ACTION_DOFORGOTPASSWORD, user, null, CONSTANT_BO );
 
-        return AdminMessageService.getMessageUrl( request, MESSAGE_SENDING_SUCCESS, JSP_URL_ADMIN_LOGIN, AdminMessage.TYPE_INFO );
+        return AdminMessageService.getMessageUrl( request, MESSAGE_FORGOT_PASSWORD_NOT_FOUND, JSP_URL_ADMIN_LOGIN, AdminMessage.TYPE_INFO );
     }
 
     public String doResetPassword( HttpServletRequest request )
@@ -697,17 +706,23 @@ public class AdminLoginJspBean implements Serializable
             return AdminMessageService.getMessageUrl( request, MESSAGE_FORGOT_LOGIN_UNAVAILABLE, JSP_URL_ADMIN_LOGIN, AdminMessage.TYPE_STOP );
         }
 
+        if ( !registerForgottenRequest( request ) )
+        {
+            return AdminMessageService.getMessageUrl( request, MESSAGE_FORGOTTEN_TOO_MANY, JSP_URL_ADMIN_LOGIN, AdminMessage.TYPE_STOP );
+        }
+
         if ( locale == null )
         {
             locale = LocaleService.getDefault( );
         }
 
-        // if access code not found, send admin message
+        // the answer does not tell whether the address belongs to an account
         String strAccessCode = AdminUserHome.findUserByEmail( strEmail );
 
         if ( StringUtils.isEmpty( strAccessCode ) )
         {
-            return JSP_URL_FORM_CONTACT;
+            return AdminMessageService.getMessageUrlReturningTo( request, MESSAGE_FORGOT_LOGIN_SENDING_SUCCESS, AdminMessage.TYPE_INFO,
+                    AppPathService.getBaseUrl( request ) + JSP_URL_ADMIN_LOGIN );
         }
 
         // send access code by e-mail
@@ -764,7 +779,9 @@ public class AdminLoginJspBean implements Serializable
                     AppPathService.getBaseUrl( request ) + JSP_PATH_ADMIN + JSP_URL_FORM_CONTACT );
         }
 
-        if ( !registerFormContactSending( SecurityUtil.getRealIp( request ) ) )
+        if ( !registerLimitedRequest( LIMIT_FORM_CONTACT + SecurityUtil.getRealIp( request ),
+                AppPropertiesService.getPropertyInt( PROPERTY_FORM_CONTACT_MAX_MESSAGES, 3 ),
+                AppPropertiesService.getPropertyInt( PROPERTY_FORM_CONTACT_INTERVAL_MINUTES, 60 ) ) )
         {
             return AdminMessageService.getMessageUrl( request, MESSAGE_FORM_CONTACT_TOO_MANY, AdminAuthenticationService.getInstance( ).getLoginPageUrl( ),
                     AdminMessage.TYPE_STOP );
@@ -807,21 +824,23 @@ public class AdminLoginJspBean implements Serializable
     }
 
     /**
-     * Records a message of the contact form sent from an address, unless this address already sent the maximum number of messages within the
-     * interval (properties lutece.admin.formContact.maxMessages, default 3, and lutece.admin.formContact.intervalMinutes, default 60)
+     * Records a request limited per client address, unless the maximum number of requests within the interval is reached
      *
-     * @param strAddress
-     *            the client address
-     * @return true if the message may be sent, false if the limit is reached
+     * @param strKey
+     *            the kind of request and the client address
+     * @param nMax
+     *            the maximum number of requests within the interval
+     * @param nIntervalMinutes
+     *            the interval, in minutes
+     * @return true if the request may be processed, false if the limit is reached
      */
-    private static boolean registerFormContactSending( String strAddress )
+    private static boolean registerLimitedRequest( String strKey, int nMax, int nIntervalMinutes )
     {
-        int nMax = AppPropertiesService.getPropertyInt( PROPERTY_FORM_CONTACT_MAX_MESSAGES, 3 );
-        long lInterval = 60_000L * AppPropertiesService.getPropertyInt( PROPERTY_FORM_CONTACT_INTERVAL_MINUTES, 60 );
+        long lInterval = 60_000L * nIntervalMinutes;
         long lNow = System.currentTimeMillis( );
         boolean [ ] accepted = new boolean [ 1];
 
-        _mapFormContactSendings.compute( String.valueOf( strAddress ), ( strKey, dates ) -> {
+        _mapLimitedRequests.compute( strKey, ( k, dates ) -> {
             Deque<Long> deque = ( dates == null ) ? new ArrayDeque<>( ) : dates;
             while ( !deque.isEmpty( ) && ( deque.peekFirst( ) <= lNow - lInterval ) )
             {
@@ -834,13 +853,27 @@ public class AdminLoginJspBean implements Serializable
             }
             return deque.isEmpty( ) ? null : deque;
         } );
-        // forget the addresses whose messages are all older than the interval (atomic per address)
-        for ( String strKey : _mapFormContactSendings.keySet( ) )
+        // forget the keys whose requests are all older than the interval (atomic per key)
+        for ( String strOtherKey : _mapLimitedRequests.keySet( ) )
         {
-            _mapFormContactSendings.computeIfPresent( strKey, ( k, deque ) -> ( deque.peekLast( ) <= lNow - lInterval ) ? null : deque );
+            _mapLimitedRequests.computeIfPresent( strOtherKey, ( k, deque ) -> ( deque.peekLast( ) <= lNow - lInterval ) ? null : deque );
         }
 
         return accepted [0];
+    }
+
+    /**
+     * Records a forgotten password or access code request (lutece.admin.forgotten.maxRequests, default 5, within
+     * lutece.admin.forgotten.intervalMinutes, default 60, per client address, both forms together)
+     *
+     * @param request
+     *            the HTTP request
+     * @return true if the request may be processed
+     */
+    private static boolean registerForgottenRequest( HttpServletRequest request )
+    {
+        return registerLimitedRequest( LIMIT_FORGOTTEN + SecurityUtil.getRealIp( request ), AppPropertiesService.getPropertyInt( PROPERTY_FORGOTTEN_MAX_REQUESTS, 5 ),
+                AppPropertiesService.getPropertyInt( PROPERTY_FORGOTTEN_INTERVAL_MINUTES, 60 ) );
     }
 
     /**
