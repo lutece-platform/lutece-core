@@ -58,6 +58,8 @@ import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.message.MessageHtml;
 import fr.paris.lutece.portal.service.portlet.PortletResourceIdService;
 import fr.paris.lutece.portal.service.rbac.RBACService;
+import fr.paris.lutece.portal.web.portlet.PortletJspBean;
+import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -210,7 +212,9 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
             }, AdminMessage.TYPE_ERROR, getAdminSiteUrl( request ) );
         }
         User user = AdminUserService.getAdminUser( request );
-        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user ) )
+        // the permission on the portlet type, and the page of the portlet in the perimeter of the user
+        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user )
+                || !PortletJspBean.isPageInPerimeter( portlet.getPageId( ), (AdminUser) user ) )
         {
             throw new AccessDeniedException( getMessageErrorAuthorization( user, PortletResourceIdService.PERMISSION_MANAGE, nPortletId ) );
         }
@@ -282,7 +286,9 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
             throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
         User user = AdminUserService.getAdminUser( request );
-        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user ) )
+        // the permission on the portlet type, and the page of the portlet in the perimeter of the user
+        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user )
+                || !PortletJspBean.isPageInPerimeter( portlet.getPageId( ), (AdminUser) user ) )
         {
             throw new AccessDeniedException( getMessageErrorAuthorization( user, PortletResourceIdService.PERMISSION_MANAGE, nPortletId ) );
         }
@@ -339,7 +345,9 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
             }, AdminMessage.TYPE_ERROR, getAdminSiteUrl( request ) + "?" + Parameters.PAGE_ID + "=" + portlet.getPageId( ) );
         }
         User user = AdminUserService.getAdminUser( request );
-        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user ) )
+        // the permission on the portlet type, and the page of the portlet in the perimeter of the user
+        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user )
+                || !PortletJspBean.isPageInPerimeter( portlet.getPageId( ), (AdminUser) user ) )
         {
             throw new AccessDeniedException( getMessageErrorAuthorization( user, PortletResourceIdService.PERMISSION_MANAGE, nPortletId ) );
         }
@@ -399,7 +407,9 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
             }, JSP_PATH+JSP_ADMIN_SITE, AdminMessage.TYPE_ERROR );
         }
         User user = AdminUserService.getAdminUser( request );
-        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user ) )
+        // the permission on the portlet type, and the page of the portlet in the perimeter of the user
+        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user )
+                || !PortletJspBean.isPageInPerimeter( portlet.getPageId( ), (AdminUser) user ) )
         {
             throw new AccessDeniedException( getMessageErrorAuthorization( user, PortletResourceIdService.PERMISSION_MANAGE, nPortletId ) );
         }
@@ -461,7 +471,9 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
             }, JSP_PATH+JSP_ADMIN_SITE, AdminMessage.TYPE_ERROR );
         }
         User user = AdminUserService.getAdminUser( request );
-        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user ) )
+        // the permission on the portlet type, and the page of the portlet in the perimeter of the user
+        if ( !RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, user )
+                || !PortletJspBean.isPageInPerimeter( portlet.getPageId( ), (AdminUser) user ) )
         {
             throw new AccessDeniedException( getMessageErrorAuthorization( user, PortletResourceIdService.PERMISSION_MANAGE, nPortletId ) );
         }

@@ -1201,6 +1201,11 @@ public class AdminPagePortletJspBeanTest extends LuteceTestCase
      */
     private Portlet getPortlet( )
     {
+        return getPortlet( 0 );
+    }
+
+    private Portlet getPortlet( int nPageId )
+    {
         PortletType portletType = new PortletType( );
         String strPortletTypeID = "TEST_" + new BigInteger( 40, new SecureRandom( ) ).toString( 32 );
         portletType.setId( strPortletTypeID );
@@ -1210,6 +1215,7 @@ public class AdminPagePortletJspBeanTest extends LuteceTestCase
         portlet.setStatus( Portlet.STATUS_UNPUBLISHED );
         portlet.setName( strPortletTypeID );
         portlet.setAcceptAlias( 1 );
+        portlet.setPageId( nPageId );
         PortletHome portletHome = new TestPortletHome( );
         portletHome.create( portlet );
         return portlet;
@@ -1330,5 +1336,61 @@ public class AdminPagePortletJspBeanTest extends LuteceTestCase
         AdminMessage message = AdminMessageService.getMessage( request );
         assertNotNull( message );
         assertTrue( message.getBackUrl( ).endsWith( "jsp/admin/site/AdminSite.jsp" ), message.getBackUrl( ) );
+    }
+
+    /**
+     * The actions on a portlet (removal, status, position) need the page of the portlet in the perimeter of the user (PAGE VIEW on its
+     * authorization node), not only the permission on the portlet type
+     */
+    @Test
+    public void testPortletActionsNeedThePagePermission( ) throws AccessDeniedException
+    {
+        fr.paris.lutece.portal.business.page.Page page = new fr.paris.lutece.portal.business.page.Page( );
+        page.setParentPageId( fr.paris.lutece.portal.service.portal.PortalService.getRootPageId( ) );
+        page.setName( "junit protected page" );
+        // a page is read with its template (join): the template of the root page
+        page.setPageTemplateId( fr.paris.lutece.portal.business.page.PageHome.findByPrimaryKey( fr.paris.lutece.portal.service.portal.PortalService.getRootPageId( ) ).getPageTemplateId( ) );
+        fr.paris.lutece.portal.business.page.PageHome.create( page );
+        fr.paris.lutece.portal.business.page.PageHome.updateAuthorizationNode( page.getId( ), page.getId( ) );
+        Portlet portlet = getPortlet( page.getId( ) );
+        // permission on every portlet type, nothing on the page
+        AdminUser user = getAdminUser( );
+        try
+        {
+            assertEquals( page.getId( ), fr.paris.lutece.portal.business.page.PageHome.findByPrimaryKey( page.getId( ) ).getIdAuthorizationNode( ), "node stored" );
+            assertEquals( page.getId( ), PortletHome.findByPrimaryKey( portlet.getId( ) ).getPageId( ), "portlet on the protected page" );
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            AdminUserUtils.registerAdminUser( request, user );
+            request.addParameter( Parameters.PORTLET_ID, Integer.toString( portlet.getId( ) ) );
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "jsp/admin/site/DoRemovePortlet.jsp" ) );
+            assertThrows( AccessDeniedException.class, ( ) -> bean.doRemovePortlet( request ), "removal" );
+            assertNotNull( PortletHome.findByPrimaryKey( portlet.getId( ) ), "portlet not removed" );
+
+            int nStatusBefore = PortletHome.findByPrimaryKey( portlet.getId( ) ).getStatus( );
+            MockHttpServletRequest statusRequest = new MockHttpServletRequest( );
+            AdminUserUtils.registerAdminUser( statusRequest, user );
+            statusRequest.addParameter( Parameters.PORTLET_ID, Integer.toString( portlet.getId( ) ) );
+            statusRequest.addParameter( PORTLET_STATUS, Integer.toString( nStatusBefore == Portlet.STATUS_PUBLISHED ? Portlet.STATUS_UNPUBLISHED : Portlet.STATUS_PUBLISHED ) );
+            statusRequest.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( statusRequest, "jsp/admin/site/DoModifyPortletStatus.jsp" ) );
+            assertThrows( AccessDeniedException.class, ( ) -> bean.doModifyPortletStatus( statusRequest ), "status" );
+            assertEquals( nStatusBefore, PortletHome.findByPrimaryKey( portlet.getId( ) ).getStatus( ), "status unchanged" );
+
+            MockHttpServletRequest positionRequest = new MockHttpServletRequest( );
+            AdminUserUtils.registerAdminUser( positionRequest, user );
+            positionRequest.addParameter( Parameters.PORTLET_ID, Integer.toString( portlet.getId( ) ) );
+            positionRequest.addParameter( Parameters.COLUMN, Integer.toString( portlet.getColumn( ) + 1 ) );
+            positionRequest.addParameter( Parameters.ORDER, "1" );
+            positionRequest.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( positionRequest, "jsp/admin/site/DoModifyPortletPosition.jsp" ) );
+            assertThrows( AccessDeniedException.class, ( ) -> bean.doUpdatePortletPosition( positionRequest ), "position" );
+            assertEquals( portlet.getColumn( ), PortletHome.findByPrimaryKey( portlet.getId( ) ).getColumn( ), "column unchanged" );
+        }
+        finally
+        {
+            removePortlet( portlet );
+            removeUser( user );
+            fr.paris.lutece.portal.business.page.PageHome.remove( page.getId( ) );
+        }
     }
 }
