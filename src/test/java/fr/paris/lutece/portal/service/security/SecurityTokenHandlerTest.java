@@ -68,6 +68,9 @@ public class SecurityTokenHandlerTest extends LuteceTestCase
     private static final String ACTION_OWN_TOKEN = "doOwnToken";
     private static final String SHARED_TOKEN_KEY = "formResponse";
     private static final String TOKEN = "token-value";
+    private static final String ACTION_HOMONYM = "doCreateAccount";
+    private static final String XPAGE_HOMONYM = "homonymxpage";
+    private static final String XPAGE_NON_MVC = "nonmvcxpage";
     private static final String TOKEN_FIELD = "<input type=\"hidden\" name=\"_csrftoken\" value=\"" + TOKEN + "\" >";
 
     @Inject
@@ -437,6 +440,69 @@ public class SecurityTokenHandlerTest extends LuteceTestCase
 
         @Action( value = ACTION_DISABLED, securityTokenDisabled = true )
         private String doDisabled( )
+        {
+            return null;
+        }
+    }
+
+    /**
+     * In an MVC controller, an action whose value is also the name of a method without annotation is checked: only a controller that does
+     * not use the MVC model has its 'do' methods handled without token
+     */
+    @Test
+    public void testMvcActionNamedLikeAMethodIsChecked( )
+    {
+        String strAdmin = "jsp/admin/test/ManageHomonym.jsp";
+        _handler.registerMvcController( strAdmin, HomonymController.class.getDeclaredMethods( ) );
+        _handler.registerActions( strAdmin, HomonymController.class.getDeclaredMethods( ) );
+        assertFalse( _handler.shouldNotFilter( post( "/" + strAdmin, ACTION_HOMONYM ) ), "back office" );
+
+        _handler.registerMvcController( XPAGE_HOMONYM, HomonymController.class.getDeclaredMethods( ) );
+        _handler.registerActions( XPAGE_HOMONYM, HomonymController.class.getDeclaredMethods( ) );
+        assertFalse( _handler.shouldNotFilter( xpagePost( XPAGE_HOMONYM, ACTION_HOMONYM ) ), "front office" );
+    }
+
+    /**
+     * An XPage that does not use the MVC model keeps its 'do' methods handled without token
+     */
+    @Test
+    public void testNonMvcXPageActionNotChecked( )
+    {
+        _handler.registerMvcController( XPAGE_NON_MVC, NonMvcXPage.class.getDeclaredMethods( ) );
+        _handler.registerActions( XPAGE_NON_MVC, NonMvcXPage.class.getDeclaredMethods( ) );
+        assertTrue( _handler.shouldNotFilter( xpagePost( XPAGE_NON_MVC, "doSomething" ) ) );
+    }
+
+    private MockHttpServletRequest xpagePost( String strPage, String strAction )
+    {
+        MockHttpServletRequest request = post( "/jsp/site/Portal.jsp", strAction );
+        request.setParameter( "page", strPage );
+        return request;
+    }
+
+    /**
+     * MVC controller with an action whose value is the name of another method, without annotation
+     */
+    private static final class HomonymController
+    {
+        @Action( ACTION_HOMONYM )
+        private String createAccount( )
+        {
+            return doCreateAccount( );
+        }
+
+        private String doCreateAccount( )
+        {
+            return null;
+        }
+    }
+
+    /**
+     * XPage reading its own action parameter, without MVC annotation
+     */
+    private static final class NonMvcXPage
+    {
+        public String doSomething( )
         {
             return null;
         }

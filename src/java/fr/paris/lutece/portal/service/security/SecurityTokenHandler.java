@@ -357,6 +357,8 @@ public class SecurityTokenHandler
         _mapDisabledActionMethods.computeIfAbsent( strName, name -> {
             Set<String> dis = new HashSet<>( );
             Map<String, String> tokenKeys = new HashMap<>( );
+            // a controller using the MVC model has its actions declared by @Action: a method without annotation is never an action
+            boolean bMvcController = Arrays.stream( methods ).anyMatch( m -> m.isAnnotationPresent( Action.class ) || m.isAnnotationPresent( View.class ) );
             for ( Method m : methods )
             {
                 if ( m.isAnnotationPresent( Action.class ) )
@@ -373,7 +375,7 @@ public class SecurityTokenHandler
                         tokenKeys.put( strActionMethod, strTokenKey );
                     }
                 }
-                else if ( m.getName( ).startsWith( ACTION_METHOD_PREFIX ) && !m.isAnnotationPresent( Action.class ) && !m.isAnnotationPresent( View.class ) )
+                else if ( !bMvcController && m.getName( ).startsWith( ACTION_METHOD_PREFIX ) )
                 {
                     // This XPage is not using the MVC model, so every 'do' action should be handled without token validation
                     dis.add( m.getName( ) );
