@@ -87,19 +87,44 @@ public class PathCacheService extends AbstractCacheableService<String,String>
         if ( request != null )
         {
             builder.append( "[locale:" ).append( request.getLocale( ) ).append( ']' );
-            String strPageId = request.getParameter( Parameters.PAGE_ID );
-            if ( StringUtils.isNotBlank( strPageId ) )
-            {
-                builder.append( '[' ).append( Parameters.PAGE_ID ).append( ':' ).append( strPageId ).append( ']' );
-            }
-            String strPortletId = request.getParameter( Parameters.PORTLET_ID );
-            if ( StringUtils.isNotBlank( strPortletId ) )
-            {
-                builder.append( '[' ).append( Parameters.PORTLET_ID ).append( ':' ).append( strPortletId ).append( ']' );
-            }
+            // The key holds the page whose path is rendered, as PortalService.getXPagePathContent finds it, never the raw values of the
+            // request: each distinct value would add an entry (0005, unknown ids, any text)
+            builder.append( "[path_page:" ).append( getPathPageKey( request ) ).append( ']' );
         }
         return builder.toString( );
     }
+    /**
+     * Gives the page whose path an XPage renders: the page_id parameter when it is a number (the page, or "unknown"), otherwise the page of
+     * the portlet_id parameter when it is a number (its page, or "unknown"), otherwise none
+     *
+     * @param request
+     *            the request
+     * @return the part of the key
+     */
+    private static String getPathPageKey( HttpServletRequest request )
+    {
+        String strPageId = request.getParameter( Parameters.PAGE_ID );
+
+        if ( StringUtils.isNotBlank( strPageId ) && StringUtils.isNumeric( strPageId ) )
+        {
+            int nPageId = org.apache.commons.lang3.math.NumberUtils.toInt( strPageId, -1 );
+            return ( nPageId >= 0 && fr.paris.lutece.portal.business.page.PageHome.checkPageExist( nPageId ) ) ? String.valueOf( nPageId ) : "unknown";
+        }
+
+        String strPortletId = request.getParameter( Parameters.PORTLET_ID );
+
+        if ( StringUtils.isNotBlank( strPortletId ) && StringUtils.isNumeric( strPortletId ) )
+        {
+            int nPortletId = org.apache.commons.lang3.math.NumberUtils.toInt( strPortletId, -1 );
+            fr.paris.lutece.portal.business.portlet.Portlet portlet = ( nPortletId >= 0 )
+                    ? fr.paris.lutece.portal.business.portlet.PortletHome.findByPrimaryKey( nPortletId )
+                    : null;
+            return ( portlet != null ) ? String.valueOf( portlet.getPageId( ) ) : "unknown";
+        }
+
+        return "none";
+    }
+
     /**
      * Process a page event
      *

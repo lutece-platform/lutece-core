@@ -101,19 +101,34 @@ public class PathCacheServiceEnabledTest extends LuteceTestCase
                 key = service.getKey( xpageName, mode, request );
                 checkKey( keys, key );
                 request = new MockHttpServletRequest( );
-                request.addParameter( Parameters.PAGE_ID, "2" );
-                key = service.getKey( xpageName, mode, request );
-                checkKey( keys, key );
-                request = new MockHttpServletRequest( );
-                request.addParameter( Parameters.PORTLET_ID, "1" );
-                key = service.getKey( xpageName, mode, request );
-                checkKey( keys, key );
-                request = new MockHttpServletRequest( );
-                request.addParameter( Parameters.PORTLET_ID, "2" );
+                request.addParameter( Parameters.PAGE_ID, "987654321" );
                 key = service.getKey( xpageName, mode, request );
                 checkKey( keys, key );
             }
         }
+    }
+
+    /**
+     * The key holds the page whose path is rendered: the equivalent writings of a page id and the unknown ids share a key
+     */
+    @Test
+    public void testGetKeyNormalized( )
+    {
+        String strKey = keyFor( Parameters.PAGE_ID, "1" );
+        assertEquals( strKey, keyFor( Parameters.PAGE_ID, "0001" ) );
+        assertEquals( keyFor( Parameters.PAGE_ID, "987654321" ), keyFor( Parameters.PAGE_ID, "987654322" ), "unknown pages" );
+        assertEquals( keyFor( Parameters.PORTLET_ID, "987654321" ), keyFor( Parameters.PORTLET_ID, "987654322" ), "unknown portlets" );
+        assertEquals( keyFor( null, null ), keyFor( Parameters.PAGE_ID, "not a number" ), "a text is no page" );
+    }
+
+    private String keyFor( String strParameter, String strValue )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        if ( strParameter != null )
+        {
+            request.addParameter( strParameter, strValue );
+        }
+        return service.getKey( "name", 0, request );
     }
 
     @Test
@@ -147,15 +162,7 @@ public class PathCacheServiceEnabledTest extends LuteceTestCase
                     key = service.getKey( xpageName, mode, titleUrls, request );
                     checkKey( keys, key );
                     request = new MockHttpServletRequest( );
-                    request.addParameter( Parameters.PAGE_ID, "2" );
-                    key = service.getKey( xpageName, mode, titleUrls, request );
-                    checkKey( keys, key );
-                    request = new MockHttpServletRequest( );
-                    request.addParameter( Parameters.PORTLET_ID, "1" );
-                    key = service.getKey( xpageName, mode, titleUrls, request );
-                    checkKey( keys, key );
-                    request = new MockHttpServletRequest( );
-                    request.addParameter( Parameters.PORTLET_ID, "2" );
+                    request.addParameter( Parameters.PAGE_ID, "987654321" );
                     key = service.getKey( xpageName, mode, titleUrls, request );
                     checkKey( keys, key );
                 }
