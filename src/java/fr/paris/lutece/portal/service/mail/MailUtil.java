@@ -103,6 +103,13 @@ final class MailUtil
     private static final String MAIL_HOST = "mail.host";
     private static final String MAIL_TRANSPORT_PROTOCOL = "mail.transport.protocol";
     private static final String MAIL_SMTP_AUTH = "mail.smtp.auth";
+    // optional encryption of the SMTP connection (off by default: nothing changes until a site sets them)
+    private static final String PROPERTY_MAIL_STARTTLS_ENABLE = "mail.server.starttls.enable";
+    private static final String PROPERTY_MAIL_STARTTLS_REQUIRED = "mail.server.starttls.required";
+    private static final String PROPERTY_MAIL_CHECK_SERVER_IDENTITY = "mail.server.ssl.checkserveridentity";
+    private static final String MAIL_SMTP_STARTTLS_ENABLE = "mail.smtp.starttls.enable";
+    private static final String MAIL_SMTP_STARTTLS_REQUIRED = "mail.smtp.starttls.required";
+    private static final String MAIL_SMTP_CHECK_SERVER_IDENTITY = "mail.smtp.ssl.checkserveridentity";
     private static final String MAIL_PROPTOCOL_HOST = MAIL + SMTP + ".host";
     private static final String MAIL_PROPTOCOL_PORT = MAIL + SMTP + ".port";
 
@@ -509,6 +516,31 @@ final class MailUtil
     }
 
     /**
+     * Sets a JavaMail property to true when the matching Lutece property is true; leaves it untouched otherwise
+     *
+     * @param props
+     *            the properties of the mail session
+     * @param strLuteceProperty
+     *            the Lutece property
+     * @param strMailProperty
+     *            the JavaMail property
+     */
+    static void applyTlsProperties( Properties props )
+    {
+        putIfEnabled( props, PROPERTY_MAIL_STARTTLS_ENABLE, MAIL_SMTP_STARTTLS_ENABLE );
+        putIfEnabled( props, PROPERTY_MAIL_STARTTLS_REQUIRED, MAIL_SMTP_STARTTLS_REQUIRED );
+        putIfEnabled( props, PROPERTY_MAIL_CHECK_SERVER_IDENTITY, MAIL_SMTP_CHECK_SERVER_IDENTITY );
+    }
+
+    private static void putIfEnabled( Properties props, String strLuteceProperty, String strMailProperty )
+    {
+        if ( AppPropertiesService.getPropertyBoolean( strLuteceProperty, false ) )
+        {
+            props.put( strMailProperty, TRUE );
+        }
+    }
+
+    /**
      * Open mail session with the SMTP server using the given credentials. Will use no authentication if strUsername is null or blank.
      *
      * @param strHost
@@ -532,6 +564,7 @@ final class MailUtil
         props.put( MAIL_TRANSPORT_PROTOCOL, SMTP );
         props.put( MAIL_PROPTOCOL_HOST, strHost );
         props.put( MAIL_PROPTOCOL_PORT, nPort );
+        applyTlsProperties( props );
 
         Authenticator auth;
 
