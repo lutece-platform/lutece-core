@@ -41,6 +41,7 @@ import java.util.regex.Pattern;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Attribute;
+import org.jsoup.nodes.CDataNode;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.Entities;
@@ -125,6 +126,11 @@ public final class SvgSanitizer
             if ( child instanceof Element && ELEMENTS.contains( ( (Element) child ).tagName( ).toLowerCase( Locale.ROOT ) ) )
             {
                 clean( (Element) child );
+            }
+            else if ( child instanceof CDataNode )
+            {
+                // a CDATA section is a TextNode written raw: its content becomes plain text, escaped when written
+                child.replaceWith( new TextNode( ( (CDataNode) child ).text( ) ) );
             }
             else if ( !( child instanceof TextNode ) )
             {

@@ -82,4 +82,21 @@ public class SvgSanitizerTest
     {
         assertEquals( "", SvgSanitizer.sanitize( null ) );
     }
+
+    /**
+     * A CDATA section is written as escaped text: its markup never reaches the page
+     */
+    @Test
+    public void testCdataWrittenAsText( )
+    {
+        String strSvg = "<svg viewBox=\"0 0 10 10\"><title><g><![CDATA[><img src=\"data:,\" onerror=\"alert(1)\">]]></g></title>"
+                + "<text><![CDATA[<script>alert(2)</script>]]></text></svg>";
+
+        String strResult = SvgSanitizer.sanitize( strSvg );
+
+        assertFalse( strResult.contains( "<img" ), strResult );
+        assertFalse( strResult.contains( "<script" ), strResult );
+        assertFalse( strResult.contains( "CDATA" ), strResult );
+        assertTrue( strResult.contains( "&lt;script&gt;" ), strResult );
+    }
 }
