@@ -359,11 +359,9 @@ public class AuthenticationFilter implements Filter
         }
         else
         {
-            if ( AdminAuthenticationService.getInstance( ).getRegisteredUser( request ) == null )
-            {
-                // Authentication is required to access to the admin
-                throw new UserNotSignedException( );
-            }
+            // Authentication is required to access to the admin: getRemoteUser refuses a session without user, and a session opened before
+            // a password change or the removal of the account (credentials checked on each request)
+            AdminAuthenticationService.getInstance( ).getRemoteUser( request );
 
             if ( AdminUserService.getAdminUser( request ).isPasswordReset( ) )
             {

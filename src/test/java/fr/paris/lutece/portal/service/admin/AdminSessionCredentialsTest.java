@@ -125,4 +125,39 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             AdminUserHome.remove( user.getUserId( ) );
         }
     }
+
+    /**
+     * Through the authentication filter (default module), a back office page asked by a session opened before the password change is not
+     * served
+     */
+    @Test
+    public void testFilterRefusesTheSessionAfterAPasswordChange( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.setServletPath( "/jsp/admin/AdminMenu.jsp" );
+            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findByPrimaryKey( user.getUserId( ) ) );
+            fr.paris.lutece.portal.web.user.AuthenticationFilter filter = new fr.paris.lutece.portal.web.user.AuthenticationFilter( );
+            boolean [ ] chained = {
+                    false
+            };
+            filter.doFilter( request, new fr.paris.lutece.test.mocks.MockHttpServletResponse( ), ( req, resp ) -> chained [0] = true );
+            assertTrue( chained [0], "page served before the change" );
+
+            LuteceDefaultAdminUser stored = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( user.getUserId( ) );
+            stored.setPassword( _passwordFactory.getPasswordFromCleartext( "Pa55word!_new" ) );
+            AdminUserHome.update( stored, PasswordUpdateMode.UPDATE );
+
+            chained [0] = false;
+            // next page of the same session
+            filter.doFilter( request, new fr.paris.lutece.test.mocks.MockHttpServletResponse( ), ( req, resp ) -> chained [0] = true );
+            assertFalse( chained [0], "page not served after the change" );
+        }
+        finally
+        {
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
 }
