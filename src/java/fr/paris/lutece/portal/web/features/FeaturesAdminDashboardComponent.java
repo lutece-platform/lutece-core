@@ -81,6 +81,12 @@ public class FeaturesAdminDashboardComponent extends AdminDashboardComponent
     @Override
     public String getDashboardData( AdminUser user, HttpServletRequest request )
     {
+        // the panel lists every right of the instance and carries the token of its actions: only for the users who may run them
+        if ( !user.checkRight( FeaturesGroupJspBean.RIGHT_FEATURES_MANAGEMENT ) )
+        {
+            return "";
+        }
+
         List<FeatureGroup> listGroups = FeatureGroupHome.getFeatureGroupsList( );
         ISecurityTokenService securityTokenService = CDI.current( ).select( ISecurityTokenService.class ).get( );
 

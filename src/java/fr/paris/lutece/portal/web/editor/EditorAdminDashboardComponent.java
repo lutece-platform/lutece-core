@@ -86,6 +86,12 @@ public class EditorAdminDashboardComponent extends AdminDashboardComponent
     @Override
     public String getDashboardData( AdminUser user, HttpServletRequest request )
     {
+        // the default editors and the token of their actions: only for the users who may change them
+        if ( !user.checkRight( EditorChoiceLutecePanelJspBean.RIGHT_EDITORS_MANAGEMENT ) )
+        {
+            return "";
+        }
+
         ISecurityTokenService securityTokenService = CDI.current( ).select( ISecurityTokenService.class ).get( );    	
     	
         Map<String, Object> model = new HashMap<>( );

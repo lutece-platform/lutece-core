@@ -80,6 +80,12 @@ public class AdminHomePageManagementComponent extends AdminDashboardComponent
     @Override
     public String getDashboardData( AdminUser user, HttpServletRequest request )
     {
+        // the layout of the dashboards and the token of its actions: only for the users who may change it
+        if ( !user.checkRight( DashboardJspBean.RIGHT_MANAGE_DASHBOARD ) )
+        {
+            return "";
+        }
+
         Map<String, Object> model = new HashMap<>( );
         ISecurityTokenService securityTokenService = CDI.current( ).select( ISecurityTokenService.class ).get( );        
 
