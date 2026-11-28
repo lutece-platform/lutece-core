@@ -91,4 +91,42 @@ public final class UserLogHome
     {
         return _dao.selectLoginErrorsByAccessCode( userLog, nIntervalMinutes );
     }
+
+    /**
+     * Counts the failures of an access code from an address during the last minutes
+     *
+     * @param userLog
+     *            the access code and the address
+     * @param nIntervalMinutes
+     *            the interval
+     * @return the number of failures
+     */
+    public static int getLoginErrorsByAccessCodeAndIp( UserLog userLog, int nIntervalMinutes )
+    {
+        return _dao.selectLoginErrorsByAccessCodeAndIp( userLog, nIntervalMinutes );
+    }
+
+    /**
+     * Removes a log line
+     *
+     * @param userLog
+     *            the log line: access code, address, date and status
+     */
+    public static void removeUserLog( UserLog userLog )
+    {
+        _dao.deleteLog( userLog );
+    }
+
+    /**
+     * Changes the status of a log line
+     *
+     * @param userLog
+     *            the log line: access code, address, date and current status
+     * @param nNewStatus
+     *            the new status
+     */
+    public static void updateUserLogStatus( UserLog userLog, int nNewStatus )
+    {
+        _dao.updateLogStatus( userLog, nNewStatus );
+    }
 }

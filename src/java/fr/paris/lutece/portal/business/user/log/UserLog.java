@@ -44,6 +44,17 @@ public class UserLog
     // Constants
     public static final int LOGIN_OK = 1;
     public static final int LOGIN_DENIED = 0;
+
+    /**
+     * The negative statuses mark an attempt in progress (password being checked); each attempt has its own value, so that it is told from
+     * the simultaneous attempts of the same access code and address. It counts as a failure.
+     */
+    public static final int LOGIN_IN_PROGRESS_MAX = -1;
+
+    /**
+     * Request attribute set when the authentication module already logged the failure of the attempt (the caller must not log it again)
+     */
+    public static final String ATTRIBUTE_FAILURE_LOGGED = "lutece.admin.login.failureLogged";
     private static final String PROPERTY_PASSWORD_LENGHT_MAX = "password.lenght.max";
     private String _strAccessCode;
     private String _strIpAddress;

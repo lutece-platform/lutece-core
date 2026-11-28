@@ -68,4 +68,33 @@ public interface IUserLogDAO
      * @return the number of failed connections
      */
     int selectLoginErrorsByAccessCode( UserLog userLog, int nIntervalMinutes );
+
+    /**
+     * Counts the failures of an access code from an address during the last minutes
+     *
+     * @param userLog
+     *            the access code and the address
+     * @param nIntervalMinutes
+     *            the interval
+     * @return the number of failures
+     */
+    int selectLoginErrorsByAccessCodeAndIp( UserLog userLog, int nIntervalMinutes );
+
+    /**
+     * Deletes a log line (an attempt recorded before the check of the password, which finally succeeded or was refused by the lock)
+     *
+     * @param userLog
+     *            the log line: access code, address, date and status
+     */
+    void deleteLog( UserLog userLog );
+
+    /**
+     * Changes the status of a log line
+     *
+     * @param userLog
+     *            the log line: access code, address, date and current status
+     * @param nNewStatus
+     *            the new status
+     */
+    void updateLogStatus( UserLog userLog, int nNewStatus );
 }

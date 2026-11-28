@@ -139,20 +139,21 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
         {
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, "3" );
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, "10" );
+            MockHttpServletRequest request = new MockHttpServletRequest( );
             UserLog userLog = new UserLog( );
             userLog.setAccessCode( user.getAccessCode( ) );
             for ( int i = 0; i < 3; i++ )
             {
                 UserLog failure = new UserLog( );
                 failure.setAccessCode( user.getAccessCode( ) );
-                failure.setIpAddress( "10.0.0." + i );
+                // the failures of the access code from the address of the request lock this pair
+                failure.setIpAddress( fr.paris.lutece.util.http.SecurityUtil.getRealIp( request ) );
                 failure.setDateLogin( new java.sql.Timestamp( System.currentTimeMillis( ) - 60000L ) );
                 failure.setLoginStatus( UserLog.LOGIN_DENIED );
                 UserLogHome.addUserLog( failure );
             }
             assertEquals( 3, UserLogHome.getLoginErrorsByAccessCode( userLog, 10 ) );
 
-            MockHttpServletRequest request = new MockHttpServletRequest( );
             request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
             request.addParameter( Parameters.ACCESS_CODE, user.getAccessCode( ) );
             request.addParameter( Parameters.PASSWORD, PASSWORD );

@@ -39,6 +39,7 @@ import fr.paris.lutece.portal.business.user.log.UserLog;
 import fr.paris.lutece.portal.business.user.log.UserLogHome;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.util.http.SecurityUtil;
+import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
 
@@ -61,6 +62,10 @@ import jakarta.servlet.http.HttpServletRequest;
 @Named ("adminAuthenticationModule")
 public class LuteceDefaultAdminAuthentication implements AdminAuthentication
 {
+    // failures of an access code from several addresses reported in the log, as a multiple of the threshold of a pair
+    private static final int GLOBAL_WARNING_FACTOR = 10;
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom( );
+
     private static final String CONSTANT_LOST_PASSWORD_URL = "jsp/admin/AdminForgotPassword.jsp";
     private static final String CONSTANT_LOST_LOGIN_URL = "jsp/admin/AdminForgotLogin.jsp";
     @Inject
@@ -99,6 +104,53 @@ public class LuteceDefaultAdminAuthentication implements AdminAuthentication
     }
 
     /**
+     * Logs the attempt as a failure before the check of the password, then counts the failures: concurrent attempts each see the others,
+     * so that a burst of simultaneous attempts cannot try more passwords than the threshold, on one instance or several.
+     * <ul>
+     * <li>The failures of an access code from an address lock this pair only: an anonymous visitor cannot lock the account of an
+     * administrator signing in from another address, and the other administrators signing in from the same address (proxy, NAT) are not
+     * refused.</li>
+     * <li>A separate threshold of failures from one address, whatever the access codes, off by default, locks the address.</li>
+     * <li>Many failures of an access code from several addresses are reported in the log.</li>
+     * </ul>
+     * The locks last until the failures are older than the interval; the refusals of the lock are not logged as failures (they do not
+     * extend it).
+     *
+     * @return the attempt logged, removed again by the caller if the password is right
+     * @throws AccountLockedException
+     *             if the pair or the address is locked
+     */
+    private static UserLog reserveAttempt( String strAccessCode, HttpServletRequest request, int nMaxFailed, int nMaxFailedIp, int nIntervalMinutes )
+            throws AccountLockedException
+    {
+        UserLog attempt = new UserLog( );
+        attempt.setAccessCode( strAccessCode );
+        attempt.setIpAddress( SecurityUtil.getRealIp( request ) );
+        // whole seconds: the date is the key of the line removed afterwards, whatever the precision of the column
+        attempt.setDateLogin( new java.sql.Timestamp( ( System.currentTimeMillis( ) / 1000L ) * 1000L ) );
+        attempt.setLoginStatus( UserLog.LOGIN_IN_PROGRESS_MAX - RANDOM.nextInt( Integer.MAX_VALUE - 1 ) );
+        UserLogHome.addUserLog( attempt );
+        request.setAttribute( UserLog.ATTRIBUTE_FAILURE_LOGGED, Boolean.TRUE );
+
+        // the counts include this attempt
+        if ( ( ( nMaxFailed > 0 ) && ( UserLogHome.getLoginErrorsByAccessCodeAndIp( attempt, nIntervalMinutes ) > nMaxFailed ) )
+                || ( ( nMaxFailedIp > 0 ) && ( UserLogHome.getLoginErrors( attempt, nIntervalMinutes ) > nMaxFailedIp ) ) )
+        {
+            UserLogHome.removeUserLog( attempt );
+            request.removeAttribute( UserLog.ATTRIBUTE_FAILURE_LOGGED );
+            throw new AccountLockedException( );
+        }
+
+        if ( ( nMaxFailed > 0 ) && ( UserLogHome.getLoginErrorsByAccessCode( attempt, nIntervalMinutes ) == ( nMaxFailed * GLOBAL_WARNING_FACTOR ) + 1 ) )
+        {
+            AppLogService.error( "Back office login: more than {} failures in {} minutes for the access code {} from several addresses",
+                    nMaxFailed * GLOBAL_WARNING_FACTOR, nIntervalMinutes, SecurityUtil.logForgingProtect( strAccessCode ) );
+        }
+
+        return attempt;
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override
@@ -109,30 +161,31 @@ public class LuteceDefaultAdminAuthentication implements AdminAuthentication
         int nMaxFailedIp = AdminUserService.getIntegerSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX_IP );
         int nIntervalMinutes = AdminUserService.getIntegerSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL );
 
+        UserLog attempt = null;
+
         if ( ( ( nMaxFailed > 0 ) || ( nMaxFailedIp > 0 ) ) && ( nIntervalMinutes > 0 ) )
         {
-            // Creating a record of connections log
-            UserLog userLog = new UserLog( );
-            userLog.setAccessCode( strAccessCode );
-            userLog.setIpAddress( SecurityUtil.getRealIp( request ) );
-            userLog.setDateLogin( new java.sql.Timestamp( new java.util.Date( ).getTime( ) ) );
-
-            // The failures of an access code lock this access code only, whatever the address: the other administrators signing in from the
-            // same address (proxy, NAT) are not refused. A separate threshold of failures from one address, whatever the access codes, off
-            // by default, locks the address. Both last until the failures are older than the interval (the refusals of the lock are not
-            // logged as failures: they do not extend it)
-            if ( ( ( nMaxFailed > 0 ) && ( UserLogHome.getLoginErrorsByAccessCode( userLog, nIntervalMinutes ) >= nMaxFailed ) )
-                    || ( ( nMaxFailedIp > 0 ) && ( UserLogHome.getLoginErrors( userLog, nIntervalMinutes ) >= nMaxFailedIp ) ) )
-            {
-                throw new AccountLockedException( );
-            }
+            attempt = reserveAttempt( strAccessCode, request, nMaxFailed, nMaxFailedIp, nIntervalMinutes );
         }
 
         IPassword pasword = _dao.loadPassword( strAccessCode );
 
         if ( !pasword.check( strUserPassword ) )
         {
+            if ( attempt != null )
+            {
+                // the attempt stays logged, as a failure
+                UserLogHome.updateUserLogStatus( attempt, UserLog.LOGIN_DENIED );
+            }
+
             throw new FailedLoginException( );
+        }
+
+        if ( attempt != null )
+        {
+            // a successful attempt is not a failure
+            UserLogHome.removeUserLog( attempt );
+            request.removeAttribute( UserLog.ATTRIBUTE_FAILURE_LOGGED );
         }
 
         if ( pasword.isLegacy( ) )

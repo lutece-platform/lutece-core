@@ -36,6 +36,7 @@ package fr.paris.lutece.portal.business.user.authentication;
 import java.security.SecureRandom;
 
 import javax.security.auth.login.AccountLockedException;
+import javax.security.auth.login.FailedLoginException;
 import javax.security.auth.login.LoginException;
 
 import org.junit.jupiter.api.Test;
@@ -193,11 +194,11 @@ public class LuteceDefaultAdminAuthenticationTest extends LuteceTestCase
             assertThrows( AccountLockedException.class, ( ) -> adminAuth.login( randomUsername, PASSWORD, request ),
                     "3 failures out of 3: the login is refused" );
 
-            // the failures of the access code lock it from any address
+            // the failures of the access code from an address lock this pair only: the administrator signs in from another address
             MockHttpServletRequest otherRequest = new MockHttpServletRequest( );
             otherRequest.setRemoteAddr( strIp + "1" );
-            assertThrows( AccountLockedException.class, ( ) -> adminAuth.login( randomUsername, PASSWORD, otherRequest ),
-                    "3 failures of the access code: the login is refused from another address" );
+            assertNotNull( adminAuth.login( randomUsername, PASSWORD, otherRequest ),
+                    "3 failures of the access code from another address: the login is accepted" );
         }
         finally
         {
@@ -245,6 +246,85 @@ public class LuteceDefaultAdminAuthenticationTest extends LuteceTestCase
             MockHttpServletRequest otherRequest = new MockHttpServletRequest( );
             otherRequest.setRemoteAddr( strIp + "1" );
             assertNotNull( adminAuth.login( strOther, PASSWORD, otherRequest ), "the same access code from another address signs in" );
+        } );
+    }
+
+    /**
+     * Simultaneous wrong passwords on one access code from one address: no more passwords are checked than the threshold
+     */
+    @Test
+    public void testSimultaneousAttemptsDoNotExceedTheThreshold( ) throws Exception
+    {
+        withLockParameters( "3", "0", ( strIp, strLocked, strOther ) -> {
+            int nAttempts = 12;
+            java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool( nAttempts );
+            java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch( 1 );
+            java.util.List<java.util.concurrent.Future<Class<?>>> results = new java.util.ArrayList<>( );
+            try
+            {
+                for ( int i = 0; i < nAttempts; i++ )
+                {
+                    results.add( executor.submit( ( ) -> {
+                        MockHttpServletRequest request = new MockHttpServletRequest( );
+                        request.setRemoteAddr( strIp );
+                        start.await( );
+                        try
+                        {
+                            adminAuth.login( strLocked, "wrong" + PASSWORD, request );
+                            return null;
+                        }
+                        catch( LoginException e )
+                        {
+                            return e.getClass( );
+                        }
+                    } ) );
+                }
+                start.countDown( );
+                int nChecked = 0;
+                for ( java.util.concurrent.Future<Class<?>> result : results )
+                {
+                    Class<?> outcome = result.get( );
+                    assertTrue( outcome == FailedLoginException.class || outcome == AccountLockedException.class, "refused: " + outcome );
+                    nChecked += ( outcome == FailedLoginException.class ) ? 1 : 0;
+                }
+                assertTrue( nChecked <= 3, nChecked + " passwords checked, threshold 3" );
+                // all the attempts may be refused when they are all logged before any count: the burst only locks its own pair
+                UserLog log = new UserLog( );
+                log.setAccessCode( strLocked );
+                log.setIpAddress( strIp );
+                assertEquals( nChecked, UserLogHome.getLoginErrorsByAccessCodeAndIp( log, 10 ), "one failure logged per password checked" );
+            }
+            catch( InterruptedException | java.util.concurrent.ExecutionException e )
+            {
+                throw new IllegalStateException( e );
+            }
+            finally
+            {
+                executor.shutdownNow( );
+            }
+        } );
+    }
+
+    /**
+     * A successful login is not counted as a failure, a wrong password is counted once
+     */
+    @Test
+    public void testOnlyTheFailuresAreLogged( ) throws LoginException
+    {
+        withLockParameters( "3", "0", ( strIp, strLocked, strOther ) -> {
+            UserLog log = new UserLog( );
+            log.setAccessCode( strOther );
+            log.setIpAddress( strIp );
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.setRemoteAddr( strIp );
+            assertNotNull( adminAuth.login( strOther, PASSWORD, request ) );
+            assertEquals( 0, UserLogHome.getLoginErrorsByAccessCodeAndIp( log, 10 ), "success not logged" );
+            assertNull( request.getAttribute( UserLog.ATTRIBUTE_FAILURE_LOGGED ) );
+            MockHttpServletRequest failed = new MockHttpServletRequest( );
+            failed.setRemoteAddr( strIp );
+            assertThrows( FailedLoginException.class, ( ) -> adminAuth.login( strOther, "wrong", failed ) );
+            assertEquals( 1, UserLogHome.getLoginErrorsByAccessCodeAndIp( log, 10 ), "failure logged once" );
+            assertNotNull( failed.getAttribute( UserLog.ATTRIBUTE_FAILURE_LOGGED ), "the caller is told the failure is logged" );
         } );
     }
 

@@ -466,6 +466,12 @@ public class AdminLoginJspBean implements Serializable
         }
         catch( FailedLoginException ex )
         {
+            if ( request.getAttribute( UserLog.ATTRIBUTE_FAILURE_LOGGED ) != null )
+            {
+                // already logged by the authentication module, before the check of the password
+                return AdminMessageService.getMessageUrl( request, Messages.MESSAGE_AUTH_FAILURE, strLoginUrl, AdminMessage.TYPE_STOP );
+            }
+
             // Creating a record of connections log
             UserLog userLog = new UserLog( );
             userLog.setAccessCode( strAccessCode );
