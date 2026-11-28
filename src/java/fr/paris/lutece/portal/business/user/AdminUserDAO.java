@@ -165,6 +165,9 @@ public class AdminUserDAO implements IAdminUserDAO
                 {
                     user.setAccountMaxValidDate( new Timestamp( accountTime ) );
                 }
+
+                // read by the workgroup checks: without it, a user attached to a workgroup is seen as visible to all
+                user.setWorkgroupKey( daoUtil.getString( 14 ) );
             }
 
         }

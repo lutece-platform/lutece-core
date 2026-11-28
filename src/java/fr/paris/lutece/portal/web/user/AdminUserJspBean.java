@@ -2929,7 +2929,8 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         {
             return false;
         }
-        return currentUser.isAdmin( ) || ( currentUser.isParent( userToModify )
+        // a user the list hides by the workgroup of its record is not modifiable by its id either
+        return currentUser.isAdmin( ) || ( currentUser.isParent( userToModify ) && AdminWorkgroupService.isAuthorized( userToModify, (User) currentUser )
                 && ( ( haveCommonWorkgroups( currentUser, userToModify ) ) || ( !AdminWorkgroupHome.checkUserHasWorkgroup( userToModify.getUserId( ) ) ) ) );
     }
 

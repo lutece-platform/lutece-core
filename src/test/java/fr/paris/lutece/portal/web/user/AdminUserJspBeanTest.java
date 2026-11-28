@@ -3267,4 +3267,37 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             disposeOfUser( manager );
         }
     }
+
+    /**
+     * A user hidden from the manager by its workgroup is not modifiable by its id either
+     */
+    @Test
+    public void testDoModifyAdminUserPasswordOfAUserHiddenByItsWorkgroup( ) throws AccessDeniedException, UserNotSignedException
+    {
+        AdminWorkgroup workgroup = createWorkgroup( );
+        AdminUser manager = createManagedUser( 1, null );
+        AdminUser user = createManagedUser( 2, workgroup.getKey( ) );
+        try
+        {
+            assertEquals( workgroup.getKey( ), AdminUserHome.findByPrimaryKey( user.getUserId( ) ).getWorkgroupKey( ), "user attached to the workgroup" );
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            AdminAuthenticationService.getInstance( ).registerUser( request, manager );
+            request.setParameter( "id_user", Integer.toString( user.getUserId( ) ) );
+            request.setParameter( "first_password", "CHANGEDCHANGED" );
+            request.setParameter( "second_password", "CHANGEDCHANGED" );
+            request.setParameter( "token", _securityTokenService.getToken( request, "portal.users.modify_user_password.pageTitle" ) );
+
+            assertThrows( AccessDeniedException.class, ( ) -> {
+                bean.init( request, RIGHT_CORE_USERS_MANAGEMENT );
+                bean.doModifyAdminUserPassword( request );
+            } );
+            assertFalse( AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( user.getUserId( ) ).getPassword( ).check( "CHANGEDCHANGED" ) );
+        }
+        finally
+        {
+            disposeOfWorkgroup( workgroup );
+            disposeOfUser( user );
+            disposeOfUser( manager );
+        }
+    }
 }
