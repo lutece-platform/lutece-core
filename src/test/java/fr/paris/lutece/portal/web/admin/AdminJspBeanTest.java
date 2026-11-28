@@ -74,7 +74,12 @@ public class AdminJspBeanTest extends LuteceTestCase
     {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addParameter(PARAMETER_PAGE_ID, TEST_PAGE_ID);
-        AdminUserUtils.registerAdminUserWithRight(request, new AdminUser(), AdminPageJspBean.RIGHT_MANAGE_ADMIN_SITE);
+        // the site administration shows a page to a user who may view it (shipped role all_site_manager: VIEW on all the pages)
+        AdminUser user = new AdminUser();
+        java.util.Map<String, fr.paris.lutece.portal.business.rbac.RBACRole> roles = new java.util.HashMap<>();
+        roles.put("all_site_manager", fr.paris.lutece.portal.business.rbac.RBACRoleHome.findByPrimaryKey("all_site_manager"));
+        user.setRoles(roles);
+        AdminUserUtils.registerAdminUserWithRight(request, user, AdminPageJspBean.RIGHT_MANAGE_ADMIN_SITE);
 
         _instance.init(request, AdminPageJspBean.RIGHT_MANAGE_ADMIN_SITE);
 
