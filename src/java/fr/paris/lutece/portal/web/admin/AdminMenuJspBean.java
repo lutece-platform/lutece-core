@@ -66,6 +66,10 @@ import fr.paris.lutece.portal.business.user.menu.LanguageAdminUserMenuItemProvid
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
+import jakarta.servlet.http.HttpSession;
+import fr.paris.lutece.util.http.SecurityUtil;
+import fr.paris.lutece.portal.business.user.log.UserLogHome;
+import fr.paris.lutece.portal.business.user.log.UserLog;
 import fr.paris.lutece.portal.service.admin.HomeShortcutService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.dashboard.DashboardService;
@@ -573,6 +577,31 @@ public class AdminMenuJspBean implements Serializable
     }
 
     /**
+     * Records a wrong current password as a login failure of the account and tells whether the account has reached the maximum number of
+     * failures within the interval (advanced security parameters access_failures_max and access_failures_interval)
+     *
+     * @param request
+     *            the HTTP request
+     * @param user
+     *            the signed in administrator
+     * @return true if the account is now locked
+     */
+    private static boolean isLockedAfterFailure( HttpServletRequest request, AdminUser user )
+    {
+        UserLog userLog = new UserLog( );
+        userLog.setAccessCode( user.getAccessCode( ) );
+        userLog.setIpAddress( SecurityUtil.getRealIp( request ) );
+        userLog.setDateLogin( new java.sql.Timestamp( System.currentTimeMillis( ) ) );
+        userLog.setLoginStatus( UserLog.LOGIN_DENIED );
+        UserLogHome.addUserLog( userLog );
+
+        int nMaxFailed = AdminUserService.getIntegerSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX );
+        int nIntervalMinutes = AdminUserService.getIntegerSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL );
+
+        return ( nMaxFailed > 0 ) && ( nIntervalMinutes > 0 ) && ( UserLogHome.getLoginErrorsByAccessCode( userLog, nIntervalMinutes ) >= nMaxFailed );
+    }
+
+    /**
      * Perform the user password modification. This is used only by the default module. For other modules, custom implementation should be provided.
      * 
      * @param request
@@ -589,6 +618,12 @@ public class AdminMenuJspBean implements Serializable
         {
             // public URL (reached during a forced password change): without a signed in administrator, back to the login page
             return AdminAuthenticationService.getInstance( ).getLoginPageUrl( );
+        }
+
+        // the token first: without it, no answer tells a right current password from a wrong one
+        if ( !_securityTokenService.validate( request, TEMPLATE_MODIFY_PASSWORD_DEFAULT_MODULE ) )
+        {
+            throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
 
         String strCurrentPassword = request.getParameter( Parameters.PASSWORD_CURRENT );
@@ -624,9 +659,23 @@ public class AdminMenuJspBean implements Serializable
             return strUrl;
         }
 
-        // Test of the value of the current password
+        // Test of the value of the current password: a wrong one counts as a login failure of the account; once the maximum of failures
+        // is reached, the session is signed out (the login is then locked as after failed logins)
         if ( !password.check( strCurrentPassword ) )
         {
+            if ( isLockedAfterFailure( request, user ) )
+            {
+                AdminAuthenticationService.getInstance( ).logoutUser( request );
+                HttpSession session = request.getSession( false );
+                if ( session != null )
+                {
+                    session.invalidate( );
+                }
+
+                return AdminMessageService.getMessageUrl( request, Messages.MESSAGE_AUTH_FAILURE, AdminAuthenticationService.getInstance( ).getLoginPageUrl( ),
+                        AdminMessage.TYPE_STOP );
+            }
+
             return AdminMessageService.getMessageUrl( request, PASSWORD_ERROR, JSP_URL_MODIFY_DEFAULT_USER_PASSWORD, AdminMessage.TYPE_STOP );
         }
 
@@ -635,11 +684,6 @@ public class AdminMenuJspBean implements Serializable
         {
             return AdminMessageService.getMessageUrl( request, PASSWORD_CURRENT_ERROR, JSP_URL_MODIFY_DEFAULT_USER_PASSWORD, AdminMessage.TYPE_STOP );
         }
-        if ( !_securityTokenService.validate( request, TEMPLATE_MODIFY_PASSWORD_DEFAULT_MODULE ) )
-        {
-            throw new AccessDeniedException( ERROR_INVALID_TOKEN );
-        }
-
         // Successful tests
         IPasswordFactory passwordFactory = CDI.current().select( IPasswordFactory.class ).get( );
         userStored.setPassword( passwordFactory.getPasswordFromCleartext( strNewPassword ) );

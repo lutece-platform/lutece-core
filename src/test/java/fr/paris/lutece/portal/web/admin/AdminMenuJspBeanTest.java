@@ -70,6 +70,8 @@ import fr.paris.lutece.portal.web.constants.Parameters;
 import fr.paris.lutece.test.AdminUserUtils;
 import fr.paris.lutece.portal.business.dashboard.DashboardHome;
 import fr.paris.lutece.portal.service.dashboard.IDashboardComponent;
+import fr.paris.lutece.portal.business.user.log.UserLog;
+import fr.paris.lutece.portal.business.user.log.UserLogHome;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.util.password.IPassword;
@@ -82,6 +84,7 @@ import jakarta.inject.Inject;
  */
 public class AdminMenuJspBeanTest extends LuteceTestCase
 {
+    private static final String TEMPLATE_PASSWORD = "admin/user/modify_password_default_module.html";
     private static final String PARAMETER_LANGUAGE = "language";
     private static final String TEST_USER_ACCESS_CODE = "admin";
     private static final String TEST_USER_PASSWORD = "admin";
@@ -248,6 +251,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
             // no args
             MockHttpServletRequest request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             instance.doModifyDefaultAdminUserPassword( request );
             AdminMessage message = AdminMessageService.getMessage( request );
             assertNotNull( message );
@@ -255,6 +259,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.PASSWORD_CURRENT, password );
             instance.doModifyDefaultAdminUserPassword( request );
             message = AdminMessageService.getMessage( request );
@@ -263,6 +268,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.PASSWORD_CURRENT, password );
             request.addParameter( Parameters.NEW_PASSWORD, password + "_mod" );
             instance.doModifyDefaultAdminUserPassword( request );
@@ -272,6 +278,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.PASSWORD_CURRENT, password );
             request.addParameter( Parameters.CONFIRM_NEW_PASSWORD, password + "_mod" );
             instance.doModifyDefaultAdminUserPassword( request );
@@ -281,6 +288,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.NEW_PASSWORD, password );
             instance.doModifyDefaultAdminUserPassword( request );
             message = AdminMessageService.getMessage( request );
@@ -289,6 +297,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.NEW_PASSWORD, password );
             request.addParameter( Parameters.CONFIRM_NEW_PASSWORD, password + "_mod" );
             instance.doModifyDefaultAdminUserPassword( request );
@@ -298,6 +307,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.CONFIRM_NEW_PASSWORD, password + "_mod" );
             instance.doModifyDefaultAdminUserPassword( request );
             message = AdminMessageService.getMessage( request );
@@ -306,6 +316,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.PASSWORD_CURRENT, password );
             request.addParameter( Parameters.NEW_PASSWORD, password );
             request.addParameter( Parameters.CONFIRM_NEW_PASSWORD, password + "_mod" );
@@ -316,6 +327,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.PASSWORD_CURRENT, "BOGUS" );
             request.addParameter( Parameters.NEW_PASSWORD, password + "_mod" );
             request.addParameter( Parameters.CONFIRM_NEW_PASSWORD, password + "_mod" );
@@ -326,6 +338,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.PASSWORD_CURRENT, password );
             request.addParameter( Parameters.NEW_PASSWORD, password );
             request.addParameter( Parameters.CONFIRM_NEW_PASSWORD, password );
@@ -337,6 +350,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
             request = new MockHttpServletRequest( );
             request.getSession( true ).setAttribute( "lutece_admin_user", user );
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
             request.addParameter( Parameters.PASSWORD_CURRENT, password );
             request.addParameter( Parameters.NEW_PASSWORD, password + "_mod" );
             request.addParameter( Parameters.CONFIRM_NEW_PASSWORD, password + "_mod" );
@@ -718,5 +732,87 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         String strUrl = instance.doModifyDefaultAdminUserPassword( request );
 
         assertEquals( AdminAuthenticationService.getInstance( ).getLoginPageUrl( ), strUrl );
+    }
+
+    private LuteceDefaultAdminUser insertPasswordUser( String strPassword )
+    {
+        String randomUsername = "user" + new SecureRandom( ).nextLong( );
+        LuteceDefaultAdminUser user = new LuteceDefaultAdminUser( randomUsername, new LuteceDefaultAdminAuthentication( ) );
+        user.setPassword( passwordFactory.getPasswordFromCleartext( strPassword ) );
+        user.setFirstName( randomUsername );
+        user.setLastName( randomUsername );
+        user.setEmail( randomUsername + "@lutece.fr" );
+        adminUserDAO.insert( user );
+        return user;
+    }
+
+    private MockHttpServletRequest passwordRequest( LuteceDefaultAdminUser user, String strCurrent, boolean bToken )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.getSession( true ).setAttribute( "lutece_admin_user", user );
+        request.setRemoteAddr( "10.1." + new SecureRandom( ).nextInt( 250 ) + ".9" );
+        request.addParameter( Parameters.PASSWORD_CURRENT, strCurrent );
+        request.addParameter( Parameters.NEW_PASSWORD, "Pa55word!_new" );
+        request.addParameter( Parameters.CONFIRM_NEW_PASSWORD, "Pa55word!_new" );
+        if ( bToken )
+        {
+            request.addParameter( "token", _securityTokenService.getToken( request, TEMPLATE_PASSWORD ) );
+        }
+        return request;
+    }
+
+    /**
+     * The security token is checked before the current password: without it, a right and a wrong current password get the same refusal
+     */
+    @Test
+    public void testDoModifyDefaultAdminUserPasswordChecksTheTokenFirst( )
+    {
+        LuteceDefaultAdminUser user = insertPasswordUser( "Pa55word!" );
+        try
+        {
+            assertThrows( AccessDeniedException.class, ( ) -> instance.doModifyDefaultAdminUserPassword( passwordRequest( user, "BOGUS", false ) ) );
+            assertThrows( AccessDeniedException.class, ( ) -> instance.doModifyDefaultAdminUserPassword( passwordRequest( user, "Pa55word!", false ) ) );
+        }
+        finally
+        {
+            adminUserDAO.delete( user.getUserId( ) );
+        }
+    }
+
+    /**
+     * A wrong current password counts as a login failure of the account: once the maximum is reached, the session is signed out
+     */
+    @Test
+    public void testWrongCurrentPasswordCountsAsALoginFailure( ) throws AccessDeniedException
+    {
+        String strMax = AdminUserService.getSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX );
+        String strInterval = AdminUserService.getSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL );
+        LuteceDefaultAdminUser user = insertPasswordUser( "Pa55word!" );
+        try
+        {
+            AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, "3" );
+            AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, "10" );
+            for ( int i = 0; i < 2; i++ )
+            {
+                MockHttpServletRequest request = passwordRequest( user, "BOGUS", true );
+                instance.doModifyDefaultAdminUserPassword( request );
+                assertNotNull( AdminUserService.getAdminUser( request ), "still signed in after failure " + ( i + 1 ) );
+            }
+            MockHttpServletRequest request = passwordRequest( user, "BOGUS", true );
+
+            String strUrl = instance.doModifyDefaultAdminUserPassword( request );
+
+            assertNull( AdminUserService.getAdminUser( request ), "signed out after 3 failures" );
+            assertTrue( strUrl.contains( "AdminMessage.jsp" ), strUrl );
+            UserLog userLog = new UserLog( );
+            userLog.setAccessCode( user.getAccessCode( ) );
+            assertEquals( 3, UserLogHome.getLoginErrorsByAccessCode( userLog, 10 ), "failures logged for the account" );
+        }
+        finally
+        {
+            AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, strMax );
+            AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, strInterval );
+            adminUserDAO.delete( user.getUserId( ) );
+        }
     }
 }
