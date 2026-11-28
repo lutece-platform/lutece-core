@@ -92,6 +92,7 @@ public final class RBACRoleHome
     public static void remove( String strRoleKey )
     {
         _dao.delete( strRoleKey );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidateAll( );
     }
 
     // /////////////////////////////////////////////////////////////////////////

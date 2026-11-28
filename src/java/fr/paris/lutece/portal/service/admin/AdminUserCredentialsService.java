@@ -38,16 +38,23 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
+import java.util.TreeSet;
+import java.util.Set;
+
+import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
+import fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome;
+import fr.paris.lutece.util.ReferenceItem;
 import fr.paris.lutece.portal.service.cache.AbstractCacheableService;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.CDI;
 
 /**
- * Fingerprint of the credentials of each administrator, compared on each back office request with the one taken at the login: a session
- * ends when the password changed or the account was removed after its login. The cache only spares the database: a missing entry (cache
- * disabled, evicted, another instance) is read again from the database.
+ * Fingerprint of the credentials and of the authorizations of each administrator, compared on each back office request with the one taken
+ * at the login: a session ends when, after its login, the account was removed or its password, status, level, rights, roles or workgroups
+ * changed. The cache only spares the database: a missing entry (cache disabled, evicted, another instance) is read again from the database,
+ * and every change of these values through the Home classes invalidates the entry.
  */
 @ApplicationScoped
 public class AdminUserCredentialsService extends AbstractCacheableService<String, String>
@@ -77,8 +84,8 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     }
 
     /**
-     * Gives the fingerprint of the credentials of an administrator: a hash of the stored password with the default authentication module, a
-     * constant for the other modules
+     * Gives the fingerprint of an administrator: a hash of the stored password (with the default authentication module only), the status,
+     * the level, the rights, the roles and the workgroups
      *
      * @param nUserId
      *            the user id
@@ -103,7 +110,15 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     }
 
     /**
-     * Forgets the fingerprint of an administrator whose password changed or whose account was removed
+     * Forgets the fingerprints of all the administrators (a right, a role or a workgroup was removed or renamed)
+     */
+    public void invalidateAll( )
+    {
+        resetCache( );
+    }
+
+    /**
+     * Forgets the fingerprint of an administrator whose account, password, status, level, rights, roles or workgroups changed
      *
      * @param nUserId
      *            the user id
@@ -122,14 +137,32 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
             return null;
         }
 
-        if ( !AdminAuthenticationService.getInstance( ).isDefaultModuleUsed( ) || strStored.isEmpty( ) )
+        AdminUser user = AdminUserHome.findByPrimaryKey( nUserId );
+
+        if ( user == null )
         {
-            return ACCOUNT_WITHOUT_PASSWORD;
+            return null;
         }
+
+        StringBuilder sbValues = new StringBuilder( );
+        boolean bPassword = AdminAuthenticationService.getInstance( ).isDefaultModuleUsed( ) && !strStored.isEmpty( );
+        sbValues.append( bPassword ? strStored : ACCOUNT_WITHOUT_PASSWORD );
+        sbValues.append( "\nstatus=" ).append( user.getStatus( ) );
+        sbValues.append( "\nlevel=" ).append( user.getUserLevel( ) );
+        sbValues.append( "\nrights=" ).append( new TreeSet<>( AdminUserHome.getRightsListForUser( nUserId ).keySet( ) ) );
+        sbValues.append( "\nroles=" ).append( new TreeSet<>( AdminUserHome.getRolesListForUser( nUserId ).keySet( ) ) );
+        Set<String> setWorkgroups = new TreeSet<>( );
+
+        for ( ReferenceItem workgroup : AdminWorkgroupHome.getUserWorkgroups( user ) )
+        {
+            setWorkgroups.add( workgroup.getCode( ) );
+        }
+
+        sbValues.append( "\nworkgroups=" ).append( setWorkgroups );
 
         try
         {
-            byte [ ] digest = MessageDigest.getInstance( "SHA-256" ).digest( strStored.getBytes( StandardCharsets.UTF_8 ) );
+            byte [ ] digest = MessageDigest.getInstance( "SHA-256" ).digest( sbValues.toString( ).getBytes( StandardCharsets.UTF_8 ) );
             return HexFormat.of( ).formatHex( digest );
         }
         catch( NoSuchAlgorithmException e )

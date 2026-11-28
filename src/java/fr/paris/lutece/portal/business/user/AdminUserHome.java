@@ -139,6 +139,7 @@ public final class AdminUserHome
     public static void update( AdminUser user )
     {
         _dao.store( user );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
         AppLogService.debug( "User updated : User id = {}", ( ) -> user.getUserId( ) );
     }
 
@@ -175,6 +176,7 @@ public final class AdminUserHome
     public static void createRightForUser( int nUserId, String strRightId )
     {
         _dao.insertRightsListForUser( nUserId, strRightId );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
         AppLogService.debug( "New right created for user {} : {}", nUserId, strRightId );
     }
 
@@ -185,6 +187,7 @@ public final class AdminUserHome
     public static void removeAllRightsForUser( int nUserId )
     {
         _dao.deleteAllRightsForUser( nUserId );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
         AppLogService.debug( "All rights removed for user {}", nUserId );
     }
 
@@ -195,6 +198,7 @@ public final class AdminUserHome
     public static void removeAllDelegatedRightsForUser( AdminUser user )
     {
         _dao.deleteAllDelegatedRightsForUser( user.getUserId( ), user.getUserLevel( ) );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
     }
 
     /**
@@ -204,6 +208,7 @@ public final class AdminUserHome
     public static void removeAllOwnRightsForUser( AdminUser user )
     {
         _dao.deleteAllOwnRightsForUser( user.getUserId( ), user.getUserLevel( ) );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
         AppLogService.debug( "Own rights removed for user {}", ( ) -> user.getUserId( ) );
     }
 
@@ -228,6 +233,7 @@ public final class AdminUserHome
     public static void createRoleForUser( int nUserId, String strRoleId )
     {
         _dao.insertRolesListForUser( nUserId, strRoleId );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
         AppLogService.debug( "New role created for user {} : {}", nUserId, strRoleId );
     }
 
@@ -238,6 +244,7 @@ public final class AdminUserHome
     public static void removeAllRolesForUser( int nUserId )
     {
         _dao.deleteAllRolesForUser( nUserId );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
         AppLogService.debug( "All roles removed for user {}", nUserId );
     }
 
@@ -302,6 +309,7 @@ public final class AdminUserHome
     public static void removeRoleForUser( int nUserId, String strRoleKey )
     {
         _dao.deleteRoleForUser( nUserId, strRoleKey );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
     }
 
     // ////////////////////////////////////////////////////////////////
@@ -335,11 +343,8 @@ public final class AdminUserHome
     public static void update( LuteceDefaultAdminUser user, PasswordUpdateMode passwordMode )
     {
         _dao.store( user, passwordMode );
-        if ( passwordMode == PasswordUpdateMode.UPDATE )
-        {
-            // the sessions opened before the password change end on their next request
-            fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
-        }
+        // the sessions opened before a change of the password, the status or the level end on their next request
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
         AppLogService.debug( "Default user updated : User id = {}, passwordMode = {}", ( ) -> user.getUserId( ), ( ) -> passwordMode.toString( ) );
     }
 
@@ -390,6 +395,7 @@ public final class AdminUserHome
     public static void updateUsersRole( String strOldRoleKey, RBACRole role )
     {
         _dao.storeUsersRole( strOldRoleKey, role );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidateAll( );
     }
 
     /**
@@ -441,6 +447,7 @@ public final class AdminUserHome
     public static void removeRightForUser( int nUserId, String strIdRight )
     {
         _dao.deleteRightForUser( nUserId, strIdRight );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
     }
 
     /**
@@ -604,6 +611,7 @@ public final class AdminUserHome
     public static void updateUserStatus( List<Integer> listIdUser, int nNewStatus )
     {
         _dao.updateUserStatus( listIdUser, nNewStatus );
+        listIdUser.forEach( fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( )::invalidate );
     }
 
     /**
@@ -640,7 +648,9 @@ public final class AdminUserHome
      */
     public static boolean updateUserStatusIfLower( int nIdUser, int nNewStatus )
     {
-        return _dao.updateUserStatusIfLower( nIdUser, nNewStatus );
+        boolean bUpdated = _dao.updateUserStatusIfLower( nIdUser, nNewStatus );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nIdUser );
+        return bUpdated;
     }
 
     /**

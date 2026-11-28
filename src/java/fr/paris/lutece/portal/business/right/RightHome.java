@@ -125,6 +125,8 @@ public final class RightHome
         }
 
         _dao.delete( strId );
+        // the right is removed from its users too
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidateAll( );
     }
 
     // /////////////////////////////////////////////////////////////////////////

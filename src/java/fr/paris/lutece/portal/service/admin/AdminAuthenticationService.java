@@ -302,7 +302,8 @@ public final class AdminAuthenticationService
     
     
     /**
-     * Ends the session of an administrator whose password changed or whose account was removed after the login of this session
+     * Ends the session of an administrator whose account was removed, or whose password, status, level, rights, roles or workgroups changed,
+     * after the login of this session
      *
      * @param request
      *            The Http request
@@ -318,7 +319,7 @@ public final class AdminAuthenticationService
 
         if ( ( strCurrent == null ) || ( ( strAtLogin != null ) && !strAtLogin.equals( strCurrent ) ) )
         {
-            AppLogService.info( "Back office session ended: the password of the user {} changed or the account was removed after the login",
+            AppLogService.info( "Back office session ended: the account of the user {} was removed, or its password, status, level, rights, roles or workgroups changed after the login",
                     user.getUserId( ) );
             unregisterUser( request );
             throw new UserNotSignedException( );

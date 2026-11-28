@@ -94,6 +94,7 @@ public final class AdminWorkgroupHome
     public static void remove( String strWorkgroupKey )
     {
         _dao.delete( strWorkgroupKey );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidateAll( );
         AppLogService.debug( "Work group {} removed", strWorkgroupKey );
     }
 
@@ -195,6 +196,7 @@ public final class AdminWorkgroupHome
     public static void addUserForWorkgroup( AdminUser user, String strWorkgroupKey )
     {
         _dao.insertUserForWorkgroup( user, strWorkgroupKey );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
         AppLogService.debug( "User {} added to work group {}", ( ) -> user.getUserId( ),  ( ) -> strWorkgroupKey );
     }
 
@@ -207,6 +209,7 @@ public final class AdminWorkgroupHome
     public static void removeAllUsersForWorkgroup( String strWorkgroupKey )
     {
         _dao.deleteAllUsersForWorkgroup( strWorkgroupKey );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidateAll( );
     }
 
     /**
@@ -220,6 +223,7 @@ public final class AdminWorkgroupHome
     public static void removeUserFromWorkgroup( AdminUser user, String strWorkgroupKey )
     {
         _dao.deleteUserFromWorkgroup( user.getUserId( ), strWorkgroupKey );
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
         AppLogService.getLogger().debug( "User {} removed from assignable work group {}",  ( ) -> user.getUserId( ),  ( ) -> strWorkgroupKey );
     }
 

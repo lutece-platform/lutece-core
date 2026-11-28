@@ -160,4 +160,126 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             AdminUserHome.remove( user.getUserId( ) );
         }
     }
+
+    /**
+     * Opens a session for the user, applies a change, and checks that the next request of the session is refused
+     */
+    private void assertSessionEndsAfter( LuteceDefaultAdminUser user, Runnable change ) throws Exception
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findByPrimaryKey( user.getUserId( ) ) );
+        assertNotNull( AdminAuthenticationService.getInstance( ).getRemoteUser( request ), "signed in" );
+        assertNotNull( AdminAuthenticationService.getInstance( ).getRemoteUser( request ), "still signed in on the next request" );
+
+        change.run( );
+
+        assertThrows( UserNotSignedException.class, ( ) -> AdminAuthenticationService.getInstance( ).getRemoteUser( request ) );
+    }
+
+    @Test
+    public void testSessionEndsWhenTheAccountIsDisabled( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        try
+        {
+            // status changed from the list of the users
+            assertSessionEndsAfter( user, ( ) -> {
+                AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
+                stored.setStatus( AdminUser.NOT_ACTIVE_CODE );
+                AdminUserHome.update( stored );
+            } );
+        }
+        finally
+        {
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
+
+    @Test
+    public void testSessionEndsWhenTheAccountExpires( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        try
+        {
+            // account lifetime daemon
+            assertSessionEndsAfter( user, ( ) -> AdminUserHome.updateUserStatusIfLower( user.getUserId( ), AdminUser.EXPIRED_CODE ) );
+        }
+        finally
+        {
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
+
+    @Test
+    public void testSessionEndsWhenTheLevelChanges( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        try
+        {
+            assertSessionEndsAfter( user, ( ) -> {
+                LuteceDefaultAdminUser stored = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( user.getUserId( ) );
+                stored.setUserLevel( stored.getUserLevel( ) + 1 );
+                AdminUserHome.update( stored, PasswordUpdateMode.IGNORE );
+            } );
+        }
+        finally
+        {
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
+
+    @Test
+    public void testSessionEndsWhenARightIsWithdrawn( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        AdminUserHome.createRightForUser( user.getUserId( ), "CORE_USERS_MANAGEMENT" );
+        try
+        {
+            assertSessionEndsAfter( user, ( ) -> AdminUserHome.removeRightForUser( user.getUserId( ), "CORE_USERS_MANAGEMENT" ) );
+        }
+        finally
+        {
+            AdminUserHome.removeAllRightsForUser( user.getUserId( ) );
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
+
+    @Test
+    public void testSessionEndsWhenARoleIsWithdrawn( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        AdminUserHome.createRoleForUser( user.getUserId( ), "all_site_manager" );
+        try
+        {
+            assertSessionEndsAfter( user, ( ) -> AdminUserHome.removeRoleForUser( user.getUserId( ), "all_site_manager" ) );
+        }
+        finally
+        {
+            AdminUserHome.removeAllRolesForUser( user.getUserId( ) );
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
+
+    @Test
+    public void testSessionEndsWhenAWorkgroupIsWithdrawn( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        fr.paris.lutece.portal.business.workgroup.AdminWorkgroup workgroup = new fr.paris.lutece.portal.business.workgroup.AdminWorkgroup( );
+        workgroup.setKey( "junitwg" + Math.abs( new SecureRandom( ).nextInt( ) ) );
+        workgroup.setDescription( "junit" );
+        fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.create( workgroup );
+        AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
+        fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, workgroup.getKey( ) );
+        try
+        {
+            assertSessionEndsAfter( user,
+                    ( ) -> fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeUserFromWorkgroup( stored, workgroup.getKey( ) ) );
+        }
+        finally
+        {
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( workgroup.getKey( ) );
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( workgroup.getKey( ) );
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
 }
