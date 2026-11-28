@@ -114,6 +114,8 @@ public final class AdminUserService
     public static final String DSKEY_NB_ALERT_ACCOUNT = "core.advanced_parameters.nb_alert_account";
     public static final String DSKEY_TIME_BETWEEN_ALERTS_ACCOUNT = "core.advanced_parameters.time_between_alerts_account";
     public static final String DSKEY_ACCES_FAILURES_MAX = "core.advanced_parameters.access_failures_max";
+    /** Failures from one address, whatever the access codes, that lock the address; 0 (default): the address is never locked */
+    public static final String DSKEY_ACCES_FAILURES_MAX_IP = "core.advanced_parameters.access_failures_max_ip";
     public static final String DSKEY_ACCES_FAILURES_INTERVAL = "core.advanced_parameters.access_failures_interval";
     public static final String DSKEY_EMAIL_PATTERN = "core.advanced_parameters.email_pattern";
     public static final String DSKEY_EMAIL_PATTERN_VERIFY_BY = "core.advanced_parameters.email_pattern_verify_by";
@@ -171,6 +173,7 @@ public final class AdminUserService
     private static final String MARK_NB_ALERT_ACCOUNT = "nb_alert_account";
     private static final String MARK_TIME_BETWEEN_ALERTS_ACCOUNT = "time_between_alerts_account";
     private static final String MARK_ACCES_FAILURES_MAX = "access_failures_max";
+    private static final String MARK_ACCES_FAILURES_MAX_IP = "access_failures_max_ip";
     private static final String MARK_ACCES_FAILURES_INTERVAL = "access_failures_interval";
     private static final String MARK_NAME = "name";
     private static final String MARK_LAST_NAME = "last_name";
@@ -425,6 +428,7 @@ public final class AdminUserService
             model.put( MARK_NB_ALERT_ACCOUNT, getIntegerSecurityParameter( DSKEY_NB_ALERT_ACCOUNT ) );
             model.put( MARK_TIME_BETWEEN_ALERTS_ACCOUNT, getIntegerSecurityParameter( DSKEY_TIME_BETWEEN_ALERTS_ACCOUNT ) );
             model.put( MARK_ACCES_FAILURES_MAX, getIntegerSecurityParameter( DSKEY_ACCES_FAILURES_MAX ) );
+            model.put( MARK_ACCES_FAILURES_MAX_IP, getIntegerSecurityParameter( DSKEY_ACCES_FAILURES_MAX_IP ) );
             model.put( MARK_ACCES_FAILURES_INTERVAL, getIntegerSecurityParameter( DSKEY_ACCES_FAILURES_INTERVAL ) );
         }
 

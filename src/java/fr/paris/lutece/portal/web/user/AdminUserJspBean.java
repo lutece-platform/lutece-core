@@ -324,6 +324,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
     private static final String MARK_DEFAULT_USER_LANGUAGE = "default_user_language";
     private static final String MARK_DEFAULT_USER_STATUS = "default_user_status";
     private static final String MARK_ACCESS_FAILURES_MAX = "access_failures_max";
+    private static final String MARK_ACCESS_FAILURES_MAX_IP = "access_failures_max_ip";
     private static final String MARK_ACCESS_FAILURES_INTERVAL = "access_failures_interval";
     private static final String MARK_BANNED_DOMAIN_NAMES = "banned_domain_names";
     private static final String MARK_EMAIL_SENDER = "email_sender";
@@ -2303,6 +2304,10 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         // Max access failure
         AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, request.getParameter( MARK_ACCESS_FAILURES_MAX ) );
         logParametersMap.put( AdminUserService.DSKEY_ACCES_FAILURES_MAX, request.getParameter( MARK_ACCESS_FAILURES_MAX ) );
+
+        // Max access failures from one address (0: the address is never locked)
+        AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX_IP, request.getParameter( MARK_ACCESS_FAILURES_MAX_IP ) );
+        logParametersMap.put( AdminUserService.DSKEY_ACCES_FAILURES_MAX_IP, request.getParameter( MARK_ACCESS_FAILURES_MAX_IP ) );
 
         // Access failure interval
         AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, request.getParameter( MARK_ACCESS_FAILURES_INTERVAL ) );

@@ -207,6 +207,90 @@ public class LuteceDefaultAdminAuthenticationTest extends LuteceTestCase
         }
     }
 
+    /**
+     * The failures of an access code lock this access code only: another administrator signing in from the same address (proxy, NAT) is
+     * not refused while the threshold by address is off (default 0)
+     */
+    @Test
+    public void testFailuresOfAnAccessCodeDoNotLockAnotherAccessCodeFromTheSameAddress( ) throws LoginException
+    {
+        withLockParameters( "3", "0", ( strIp, strLocked, strOther ) -> {
+            for ( int i = 0; i < 3; i++ )
+            {
+                addLoginFailure( strLocked, strIp );
+            }
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.setRemoteAddr( strIp );
+            assertThrows( AccountLockedException.class, ( ) -> adminAuth.login( strLocked, PASSWORD, request ), "the access code is locked" );
+            MockHttpServletRequest otherRequest = new MockHttpServletRequest( );
+            otherRequest.setRemoteAddr( strIp );
+            assertNotNull( adminAuth.login( strOther, PASSWORD, otherRequest ), "another access code from the same address signs in" );
+        } );
+    }
+
+    /**
+     * When set, the threshold by address locks the address, whatever the access codes tried from it
+     */
+    @Test
+    public void testAddressLockedWhenItsThresholdIsReached( ) throws LoginException
+    {
+        withLockParameters( "3", "5", ( strIp, strLocked, strOther ) -> {
+            for ( int i = 0; i < 5; i++ )
+            {
+                addLoginFailure( "unknown" + new SecureRandom( ).nextLong( ), strIp );
+            }
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.setRemoteAddr( strIp );
+            assertThrows( AccountLockedException.class, ( ) -> adminAuth.login( strOther, PASSWORD, request ), "5 failures from the address" );
+            MockHttpServletRequest otherRequest = new MockHttpServletRequest( );
+            otherRequest.setRemoteAddr( strIp + "1" );
+            assertNotNull( adminAuth.login( strOther, PASSWORD, otherRequest ), "the same access code from another address signs in" );
+        } );
+    }
+
+    private interface LockScenario
+    {
+        void run( String strIp, String strLocked, String strOther ) throws LoginException;
+    }
+
+    private void withLockParameters( String strMax, String strMaxIp, LockScenario scenario ) throws LoginException
+    {
+        String strMaxIpKey = "core.advanced_parameters.access_failures_max_ip";
+        String strMaxFailed = AdminUserService.getSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX );
+        String strMaxFailedIp = AdminUserService.getSecurityParameter( strMaxIpKey );
+        String strInterval = AdminUserService.getSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL );
+        SecureRandom random = new SecureRandom( );
+        String strIp = "10." + random.nextInt( 256 ) + "." + random.nextInt( 256 ) + "." + random.nextInt( 256 );
+        LuteceDefaultAdminUser locked = insertUser( "locked" + random.nextLong( ) );
+        LuteceDefaultAdminUser other = insertUser( "other" + random.nextLong( ) );
+        try
+        {
+            AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, strMax );
+            AdminUserService.updateSecurityParameter( strMaxIpKey, strMaxIp );
+            AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, "10" );
+            scenario.run( strIp, locked.getAccessCode( ), other.getAccessCode( ) );
+        }
+        finally
+        {
+            AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, strMaxFailed );
+            AdminUserService.updateSecurityParameter( strMaxIpKey, strMaxFailedIp == null ? "0" : strMaxFailedIp );
+            AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, strInterval );
+            adminUserDAO.delete( locked.getUserId( ) );
+            adminUserDAO.delete( other.getUserId( ) );
+        }
+    }
+
+    private LuteceDefaultAdminUser insertUser( String strAccessCode )
+    {
+        LuteceDefaultAdminUser user = new LuteceDefaultAdminUser( strAccessCode, new LuteceDefaultAdminAuthentication( ) );
+        user.setPassword( passwordFactory.getPasswordFromCleartext( PASSWORD ) );
+        user.setFirstName( strAccessCode );
+        user.setLastName( strAccessCode );
+        user.setEmail( "" );
+        adminUserDAO.insert( user );
+        return user;
+    }
+
     private static void addLoginFailure( String strAccessCode, String strIp )
     {
         UserLog userLog = new UserLog( );

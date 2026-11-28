@@ -106,9 +106,10 @@ public class LuteceDefaultAdminAuthentication implements AdminAuthentication
     {
         // Test the number of errors during an interval of minutes
         int nMaxFailed = AdminUserService.getIntegerSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX );
+        int nMaxFailedIp = AdminUserService.getIntegerSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX_IP );
         int nIntervalMinutes = AdminUserService.getIntegerSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL );
 
-        if ( ( nMaxFailed > 0 ) && ( nIntervalMinutes > 0 ) )
+        if ( ( ( nMaxFailed > 0 ) || ( nMaxFailedIp > 0 ) ) && ( nIntervalMinutes > 0 ) )
         {
             // Creating a record of connections log
             UserLog userLog = new UserLog( );
@@ -116,10 +117,12 @@ public class LuteceDefaultAdminAuthentication implements AdminAuthentication
             userLog.setIpAddress( SecurityUtil.getRealIp( request ) );
             userLog.setDateLogin( new java.sql.Timestamp( new java.util.Date( ).getTime( ) ) );
 
-            // The failures are counted per address and per access code: the access is locked when either reaches the maximum, until the
-            // failures are older than the interval (the refusals of the lock are not logged as failures: they do not extend it)
-            if ( ( UserLogHome.getLoginErrors( userLog, nIntervalMinutes ) >= nMaxFailed )
-                    || ( UserLogHome.getLoginErrorsByAccessCode( userLog, nIntervalMinutes ) >= nMaxFailed ) )
+            // The failures of an access code lock this access code only, whatever the address: the other administrators signing in from the
+            // same address (proxy, NAT) are not refused. A separate threshold of failures from one address, whatever the access codes, off
+            // by default, locks the address. Both last until the failures are older than the interval (the refusals of the lock are not
+            // logged as failures: they do not extend it)
+            if ( ( ( nMaxFailed > 0 ) && ( UserLogHome.getLoginErrorsByAccessCode( userLog, nIntervalMinutes ) >= nMaxFailed ) )
+                    || ( ( nMaxFailedIp > 0 ) && ( UserLogHome.getLoginErrors( userLog, nIntervalMinutes ) >= nMaxFailedIp ) ) )
             {
                 throw new AccountLockedException( );
             }

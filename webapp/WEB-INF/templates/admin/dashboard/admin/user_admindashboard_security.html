@@ -100,6 +100,11 @@
 				</@formGroup>
 			</@columns>
 			<@columns sm=12 md=2>
+				<@formGroup labelKey='#i18n{portal.users.manage_advanced_parameters.accesFailuresMaxIp.label}' helpKey='#i18n{portal.users.manage_advanced_parameters.accesFailuresMaxIp.help}' labelFor='access_failures_max_ip'>
+					<@input type='number' name='access_failures_max_ip' id='access_failures_max_ip' value='${access_failures_max_ip!}' />
+				</@formGroup>
+			</@columns>
+			<@columns sm=12 md=2>
 				<@formGroup labelKey='#i18n{portal.users.manage_advanced_parameters.accesFailuresInterval.label}' helpKey='#i18n{portal.users.manage_advanced_parameters.accesFailuresInterval.help}' labelFor='access_failures_interval'>
 					<@input type='number' name='access_failures_interval' id='access_failures_interval' value='${access_failures_interval!}' />
 				</@formGroup>

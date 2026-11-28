@@ -118,3 +118,9 @@ INSERT INTO core_datastore VALUES ('portal.site.site_property.layout.user.apps.s
 -- preconditions onFail:MARK_RAN onError:WARN
 -- comment The old browser warning (site property bannerBrowserWarning and the bowser library) is removed from the front office
 DELETE FROM core_datastore WHERE entity_key = 'portal.theme.site_property.bannerBrowserWarning.checkbox';
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev16.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment The failures of an access code lock this access code only; locking an address is optional (0: off)
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM core_datastore WHERE entity_key = 'core.advanced_parameters.access_failures_max_ip'
+INSERT INTO core_datastore (entity_key, entity_value) VALUES ('core.advanced_parameters.access_failures_max_ip', '0');

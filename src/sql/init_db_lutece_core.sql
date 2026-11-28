@@ -131,6 +131,7 @@ INSERT INTO core_datastore VALUES ('core_banned_domain_names', 'yopmail.com');
 INSERT INTO core_datastore VALUES ('core.advanced_parameters.access_failures_captcha', '1');
 INSERT INTO core_datastore VALUES ('core.advanced_parameters.access_failures_interval', '10');
 INSERT INTO core_datastore VALUES ('core.advanced_parameters.access_failures_max', '3');
+INSERT INTO core_datastore VALUES ('core.advanced_parameters.access_failures_max_ip', '0');
 INSERT INTO core_datastore VALUES ('core.advanced_parameters.account_life_time', '12');
 INSERT INTO core_datastore VALUES ('core.advanced_parameters.account_reactivated_mail_sender', 'lutece@nowhere.com');
 INSERT INTO core_datastore VALUES ('core.advanced_parameters.account_reactivated_mail_subject', 'Votre compte a bien été réactivé');
