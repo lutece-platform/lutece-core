@@ -2088,7 +2088,11 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         {
             for ( String strWorkgroupKey : arrayWorkspaces )
             {
-                AdminWorkgroupHome.addUserForWorkgroup( user, strWorkgroupKey );
+                // only the workgroups the form offers: the ones of the current user
+                if ( assignableWorkgroups.stream( ).anyMatch( item -> item.getCode( ).equals( strWorkgroupKey ) ) )
+                {
+                    AdminWorkgroupHome.addUserForWorkgroup( user, strWorkgroupKey );
+                }
             }
         }
 

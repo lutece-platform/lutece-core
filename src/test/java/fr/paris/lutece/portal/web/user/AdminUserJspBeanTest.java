@@ -1287,6 +1287,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
         AdminUser user = getUserToModify( );
+        AdminUser manager = createManagedUser( 0, null );
         AdminWorkgroup workgroup = null;
         try
         {
@@ -1295,7 +1296,9 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             workgroup.setDescription( user.getAccessCode( ) );
             AdminWorkgroupHome.create( workgroup );
             assertFalse( AdminWorkgroupHome.isUserInWorkgroup( user, workgroup.getKey( ) ) );
-            AdminAuthenticationService.getInstance( ).registerUser( request, user );
+            // the form offers the workgroups of the current user
+            AdminWorkgroupHome.addUserForWorkgroup( manager, workgroup.getKey( ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, manager );
             bean.init( request, RIGHT_CORE_USERS_MANAGEMENT );
             request.setParameter( "id_user", Integer.toString( user.getUserId( ) ) );
             request.setParameter( "workgroup", workgroup.getKey( ) );
@@ -1313,6 +1316,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
                 AdminWorkgroupHome.remove( workgroup.getKey( ) );
             }
             disposeOfUser( user );
+            disposeOfUser( manager );
         }
 
     }
@@ -3223,6 +3227,42 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         }
         finally
         {
+            disposeOfUser( user );
+            disposeOfUser( manager );
+        }
+    }
+
+    /**
+     * A user manager puts a user only in the workgroups he is a member of, the ones his form offers
+     */
+    @Test
+    public void testDoModifyAdminUserWorkgroupsOnlyTheWorkgroupsOfTheManager( ) throws AccessDeniedException, UserNotSignedException
+    {
+        AdminWorkgroup own = createWorkgroup( );
+        AdminWorkgroup foreign = createWorkgroup( );
+        AdminUser manager = createManagedUser( 1, null );
+        AdminUser user = createManagedUser( 2, null );
+        try
+        {
+            AdminWorkgroupHome.addUserForWorkgroup( manager, own.getKey( ) );
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            AdminAuthenticationService.getInstance( ).registerUser( request, manager );
+            bean.init( request, RIGHT_CORE_USERS_MANAGEMENT );
+            request.setParameter( "id_user", Integer.toString( user.getUserId( ) ) );
+            request.addParameter( "workgroup", own.getKey( ) );
+            request.addParameter( "workgroup", foreign.getKey( ) );
+            request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( request, "jsp/admin/user/ManageUserWorkgroups.jsp" ) );
+
+            bean.doModifyAdminUserWorkgroups( request );
+
+            assertTrue( AdminWorkgroupHome.isUserInWorkgroup( user, own.getKey( ) ), "workgroup of the manager given" );
+            assertFalse( AdminWorkgroupHome.isUserInWorkgroup( user, foreign.getKey( ) ), "foreign workgroup refused" );
+        }
+        finally
+        {
+            disposeOfWorkgroup( own );
+            disposeOfWorkgroup( foreign );
             disposeOfUser( user );
             disposeOfUser( manager );
         }
