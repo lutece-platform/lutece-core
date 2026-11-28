@@ -259,13 +259,14 @@ public class InsertServiceSelectorJspBean extends AdminFeaturesPageJspBean
         {
             InsertService is = InsertServiceManager.getInsertService( strInsertService );
 
-            if ( is != null )
+            // only a service the list offers to the user: the permission USE is checked on opening too, not only on the list
+            if ( ( is != null ) && RBACService.isAuthorized( is, InsertResourceIdService.PERMISSION_USE, getUser( ) ) )
             {
                 return is.getSelectorUI( request );
             }
         }
 
-        // No type, or a type of no registered insert service (unknown, or its plugin is disabled)
+        // No type, or a type of no registered insert service (unknown, or its plugin is disabled), or a service the user may not use
         return AdminMessageService.getMessageUrl( request, MSG_NO_SERVICE_AVAILABLE, AdminMessage.TYPE_STOP );
     }
 

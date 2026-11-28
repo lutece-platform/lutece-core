@@ -86,4 +86,55 @@ public class InsertServiceSelectorJspBeanTest extends LuteceTestCase
         assertTrue( StringUtils.isNotEmpty( strResult ) );
         assertTrue( strResult.contains( "AdminMessage" ), strResult );
     }
+
+    /**
+     * A service the user may not use (permission USE) is not opened by its identifier: only the list was filtered
+     */
+    @Test
+    public void testDisplayServiceRequiresThePermissionUse( ) throws Exception
+    {
+        fr.paris.lutece.portal.service.insert.InsertService service = new fr.paris.lutece.portal.service.insert.InsertService( ) {
+            @Override
+            public String getSelectorUI( jakarta.servlet.http.HttpServletRequest request )
+            {
+                return "junit-selector";
+            }
+        };
+        service.setId( "junit_insert_use" );
+        service.setPluginName( "core" );
+        fr.paris.lutece.portal.service.insert.InsertServiceManager.registerInsertService( service );
+        try
+        {
+            for ( int nLevel : new int [ ] { 3, 0 } )
+            {
+                fr.paris.lutece.portal.business.user.AdminUser user = new fr.paris.lutece.portal.business.user.AdminUser( );
+                user.setUserLevel( nLevel );
+                java.util.Map<String, fr.paris.lutece.portal.business.rbac.RBACRole> roles = new java.util.HashMap<>( );
+                if ( nLevel == 0 )
+                {
+                    // the shipped role holding the permission on every insert service
+                    roles.put( "super_admin", fr.paris.lutece.portal.business.rbac.RBACRoleHome.findByPrimaryKey( "super_admin" ) );
+                }
+                user.setRoles( roles );
+                MockHttpServletRequest request = new MockHttpServletRequest( );
+                fr.paris.lutece.test.AdminUserUtils.registerAdminUserWithRight( request, user, InsertServiceSelectorJspBean.RIGHT_MANAGE_LINK_SERVICE );
+                request.addParameter( "insert_service_type", "junit_insert_use" );
+                InsertServiceSelectorJspBean instance = new InsertServiceSelectorJspBean( );
+                instance.init( request, InsertServiceSelectorJspBean.RIGHT_MANAGE_LINK_SERVICE );
+                String strResult = instance.displayService( request );
+                if ( nLevel == 0 )
+                {
+                    assertEquals( "junit-selector", strResult, "with the permission USE: opened" );
+                }
+                else
+                {
+                    assertTrue( strResult.contains( "AdminMessage" ), "without the permission USE: " + strResult );
+                }
+            }
+        }
+        finally
+        {
+            fr.paris.lutece.portal.service.insert.InsertServiceManager.unregisterInsertService( service );
+        }
+    }
 }
