@@ -366,9 +366,32 @@ public class SecurityTokenHandlerTest extends LuteceTestCase
         HashMap<String, Object> model = new HashMap<>( );
         model.put( SecurityTokenHandler.MARK_CSRF_TOKEN, TOKEN );
 
-        assertEquals( "<form  id=\"f\">" + TOKEN_FIELD + "</form>", SecurityTokenHandler.addSecurityToken( "<form  id=\"f\"></form>", model ) );
+        assertEquals( "<form  id=\"f\" method=\"post\">" + TOKEN_FIELD + "</form>",
+                SecurityTokenHandler.addSecurityToken( "<form  id=\"f\" method=\"post\"></form>", model ) );
         assertEquals( "<form\n  method=\"post\">" + TOKEN_FIELD + "</form>",
                 SecurityTokenHandler.addSecurityToken( "<form\n  method=\"post\"></form>", model ) );
+    }
+
+    /**
+     * The token is added to the forms posted only: a form sent by GET (explicitly or by default) would put it in the URL, the history and
+     * the server logs
+     */
+    @Test
+    public void testTokenAddedToPostFormsOnly( )
+    {
+        HashMap<String, Object> model = new HashMap<>( );
+        model.put( SecurityTokenHandler.MARK_CSRF_TOKEN, TOKEN );
+
+        assertEquals( "<form method=\"POST\" action=\"a.jsp\">" + TOKEN_FIELD + "</form>",
+                SecurityTokenHandler.addSecurityToken( "<form method=\"POST\" action=\"a.jsp\"></form>", model ) );
+        assertEquals( "<form action=\"a.jsp\" method='post'>" + TOKEN_FIELD + "</form>",
+                SecurityTokenHandler.addSecurityToken( "<form action=\"a.jsp\" method='post'></form>", model ) );
+        for ( String strForm : new String [ ] {
+                "<form method=\"get\" action=\"a.jsp\"></form>", "<form action=\"a.jsp\" method=GET></form>", "<form id=\"search\"></form>"
+        } )
+        {
+            assertEquals( strForm, SecurityTokenHandler.addSecurityToken( strForm, model ), strForm );
+        }
     }
 
     /**

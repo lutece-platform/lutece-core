@@ -89,6 +89,8 @@ public class SecurityTokenHandler
     private static final String SESSION_ATTRIBUTE_ADMIN_TOKEN = "LUTECE_ADMIN_CSRF_TOKEN";
     private static final String PATTERN_FORM = "<form\\s+([a-z]+)(?![^>]*\\\\/>)[^>]*>";
     private static final String TOKEN_FIELD_PATTERN = "<input type=\"hidden\" name=\"_csrftoken\" value=\"{0}\" >";
+    // a form posted: method="post" (any quotes, any case); a form sent by GET, explicitly or by default, gets no token
+    private static final Pattern PATTERN_POST_METHOD = Pattern.compile( "\\smethod\\s*=\\s*[\"']?\\s*post\\b", Pattern.CASE_INSENSITIVE );
     private static final String PARAMETER_PAGE = "page";
     private static final String PATH_ADMIN = "/jsp/admin";
     private static final String ACTION_METHOD_PREFIX = "do";
@@ -696,7 +698,11 @@ public class SecurityTokenHandler
 
                     do
                     {
-                        matcher.appendReplacement( sb, matcher.group( 0 ) + MessageFormat.format( TOKEN_FIELD_PATTERN, strToken ) );
+                        // only the forms posted: a token in a GET form goes into the URL, the history and the server logs
+                        String strTag = matcher.group( 0 );
+                        String strReplacement = PATTERN_POST_METHOD.matcher( strTag ).find( ) ? strTag + MessageFormat.format( TOKEN_FIELD_PATTERN, strToken )
+                                : strTag;
+                        matcher.appendReplacement( sb, Matcher.quoteReplacement( strReplacement ) );
                     }
                     while ( matcher.find( ) );
 
