@@ -53,6 +53,8 @@ public class AttributeComparator implements Comparator<Object>, Serializable
     private static final long serialVersionUID = 8552197766086300259L;
     private String _strSortedAttribute;
     private boolean _bIsASC;
+    // one log line per sort for an unknown attribute
+    private transient boolean _bUnknownAttributeLogged;
 
     /**
      * Constructor
@@ -192,9 +194,16 @@ public class AttributeComparator implements Comparator<Object>, Serializable
         {
             method = obj.getClass( ).getMethod( strMethodName );
         }
-        catch( Exception e )
+        catch( NoSuchMethodException | SecurityException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            // the attribute usually comes from a request parameter: an unknown attribute keeps the order, logged once per sort on one
+            // short line (not twice per comparison with the stack trace)
+            if ( !_bUnknownAttributeLogged )
+            {
+                _bUnknownAttributeLogged = true;
+                AppLogService.info( "Sort on an unknown attribute: {}", ( ) -> fr.paris.lutece.util.http.SecurityUtil
+                        .logForgingProtect( StringUtils.abbreviate( _strSortedAttribute, 100 ) ) );
+            }
         }
 
         return method;

@@ -86,4 +86,17 @@ public class AttributeComparatorTest
 
         assertEquals( "a", list.get( 0 ).getName( ) );
     }
+
+    /**
+     * An unknown sort attribute keeps the order, without an exception
+     */
+    @Test
+    public void testUnknownAttribute( )
+    {
+        List<Item> list = new ArrayList<>( List.of( new Item( "b" ), new Item( "a" ), new Item( "c" ) ) );
+
+        Collections.sort( list, new AttributeComparator( "unknown\r\nforged log line", true ) );
+
+        assertEquals( "b", list.get( 0 ).getName( ) );
+    }
 }
