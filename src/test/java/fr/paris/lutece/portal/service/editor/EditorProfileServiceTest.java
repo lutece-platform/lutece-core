@@ -178,4 +178,21 @@ public class EditorProfileServiceTest
 
         return profile;
     }
+
+    /**
+     * The configuration of a profile is a JSON object and nothing else: code after the object is refused, and a stored value written in the
+     * page is the JSON object written again (a stored value that is not a JSON object alone becomes {})
+     */
+    @Test
+    public void testConfigIsAJsonObjectAlone( )
+    {
+        assertFalse( EditorProfileService.isValidConfig( "{};console.log('x')//" ), "code after the object" );
+        assertFalse( EditorProfileService.isValidConfig( "{} {}" ), "two values" );
+        assertTrue( EditorProfileService.isValidConfig( "{ \"menubar\": false }" ), "a JSON object" );
+
+        assertEquals( "{}", EditorProfileService.getSafeConfig( "{};console.log('x')//" ) );
+        assertEquals( "{}", EditorProfileService.getSafeConfig( null ) );
+        assertEquals( "{\"menubar\":false,\"toolbar\":\"a </script> b\"}",
+                EditorProfileService.getSafeConfig( "{ \"menubar\": false, \"toolbar\": \"a </script> b\" }" ) );
+    }
 }

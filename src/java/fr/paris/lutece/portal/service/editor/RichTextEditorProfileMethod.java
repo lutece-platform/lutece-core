@@ -79,7 +79,8 @@ public class RichTextEditorProfileMethod implements TemplateMethodModelEx
         mapProfile.put( KEY_PLUGIN, strPlugin );
         mapProfile.put( KEY_NAME, ( profile != null ) ? profile.getName( ) : StringUtils.EMPTY );
         mapProfile.put( KEY_EDITOR, StringUtils.defaultString( strEditorName ) );
-        mapProfile.put( KEY_CONFIG, ( profile != null && StringUtils.isNotBlank( profile.getConfig( ) ) ) ? profile.getConfig( ) : EditorProfile.EMPTY_CONFIG );
+        // the stored configuration written again as a JSON object only: it is written in a script of the page
+        mapProfile.put( KEY_CONFIG, EditorProfileService.getSafeConfig( ( profile != null ) ? profile.getConfig( ) : null ) );
 
         return mapProfile;
     }

@@ -41,6 +41,8 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 
+import fr.paris.lutece.portal.service.util.AppLogService;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -67,7 +69,8 @@ public class EditorProfileService
     private static final Pattern PATTERN_CORE_TEMPLATE = Pattern.compile( "^/?admin/" );
     // /lutece/jsp/admin/plugins/document/ModifyDocument.jsp -> document
     private static final Pattern PATTERN_PLUGIN_URI = Pattern.compile( "/jsp/admin/plugins/([^/]+)/" );
-    private static final ObjectMapper MAPPER = new ObjectMapper( );
+    // a configuration is one JSON object: content after it (code) makes it invalid
+    private static final ObjectMapper MAPPER = new ObjectMapper( ).enable( com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS );
 
     /**
      * Gives the profile of an editor for the templates of a plugin and a user
@@ -235,6 +238,35 @@ public class EditorProfileService
         catch( JsonProcessingException e )
         {
             return false;
+        }
+    }
+
+    /**
+     * Gives the configuration of a profile as written in the page
+     *
+     * @param strConfig
+     *            the stored configuration
+     * @return the configuration to write
+     */
+    public static String getSafeConfig( String strConfig )
+    {
+        if ( StringUtils.isBlank( strConfig ) )
+        {
+            return EditorProfile.EMPTY_CONFIG;
+        }
+
+        // written again from the parsed object: only a JSON object reaches the script of the page, whatever is stored
+        try
+        {
+            JsonNode node = MAPPER.readTree( strConfig );
+
+            return ( node != null && node.isObject( ) ) ? MAPPER.writeValueAsString( node ) : EditorProfile.EMPTY_CONFIG;
+        }
+        catch( JsonProcessingException e )
+        {
+            AppLogService.error( "Editor profile configuration not valid, written as {}: {}", EditorProfile.EMPTY_CONFIG, e.getOriginalMessage( ) );
+
+            return EditorProfile.EMPTY_CONFIG;
         }
     }
 
