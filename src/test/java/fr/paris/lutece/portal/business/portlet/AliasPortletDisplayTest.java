@@ -151,6 +151,26 @@ public class AliasPortletDisplayTest extends LuteceTestCase
         }
     }
 
+    @Test
+    public void testAliasOfNotShareableTargetNotCachedForAnonymousUsers( )
+    {
+        Portlet target = createTarget( Portlet.STATUS_PUBLISHED, 1 );
+        AliasPortlet alias = createAlias( target );
+        try
+        {
+            assertTrue( ( (AliasPortlet) PortletHome.findByPrimaryKey( alias.getId( ) ) ).canBeCachedForAnonymousUsers( ), "shareable target" );
+            target.setName( "junit session target" );
+            new TargetHome( ).update( target );
+            assertFalse( ( (AliasPortlet) PortletHome.findByPrimaryKey( alias.getId( ) ) ).canBeCachedForAnonymousUsers( ),
+                    "target not shareable: alias not cached" );
+        }
+        finally
+        {
+            AliasPortletHome.getInstance( ).remove( alias );
+            new TargetHome( ).remove( target );
+        }
+    }
+
     public static final class TargetPortlet extends Portlet
     {
         public TargetPortlet( )
@@ -172,6 +192,13 @@ public class AliasPortletDisplayTest extends LuteceTestCase
         public String getHtmlContent( HttpServletRequest request )
         {
             return CONTENT;
+        }
+
+        @Override
+        public boolean canBeCachedForAnonymousUsers( )
+        {
+            // content bound to the session, when the name says so
+            return !"junit session target".equals( getName( ) );
         }
 
         @Override

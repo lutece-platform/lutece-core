@@ -212,6 +212,20 @@ public class AliasPortlet extends Portlet
         return isRoleNone( portlet.getRole( ) ) && ( ( page == null ) || isRoleNone( page.getRole( ) ) ) && portlet.canBeCachedForConnectedUsers( );
     }
 
+    /**
+     * An alias is cached for the anonymous visitors only when its target is: a content its target declares not shareable (bound to the
+     * session) is not shared through an alias.
+     *
+     * @return the answer of the target, true without target
+     */
+    @Override
+    public boolean canBeCachedForAnonymousUsers( )
+    {
+        Portlet portlet = getTargetPortlet( );
+
+        return ( portlet == null ) || portlet.canBeCachedForAnonymousUsers( );
+    }
+
     private static boolean isRoleNone( String strRole )
     {
         return ( strRole == null ) || Page.ROLE_NONE.equals( strRole );
