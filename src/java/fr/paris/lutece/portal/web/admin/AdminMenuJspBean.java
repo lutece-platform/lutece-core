@@ -64,6 +64,7 @@ import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUse
 import fr.paris.lutece.portal.business.user.menu.AccessibilityModeAdminUserMenuItemProvider;
 import fr.paris.lutece.portal.business.user.menu.LanguageAdminUserMenuItemProvider;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
+import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.admin.HomeShortcutService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
@@ -583,6 +584,12 @@ public class AdminMenuJspBean implements Serializable
     public String doModifyDefaultAdminUserPassword( HttpServletRequest request ) throws AccessDeniedException
     {
         AdminUser user = AdminUserService.getAdminUser( request );
+
+        if ( user == null )
+        {
+            // public URL (reached during a forced password change): without a signed in administrator, back to the login page
+            return AdminAuthenticationService.getInstance( ).getLoginPageUrl( );
+        }
 
         String strCurrentPassword = request.getParameter( Parameters.PASSWORD_CURRENT );
         String strNewPassword = request.getParameter( Parameters.NEW_PASSWORD );

@@ -702,4 +702,21 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
             DashboardHome.update( dashboard );
         }
     }
+
+    /**
+     * The password change of the default module is a public URL (reached before the forced change is done): without a signed in
+     * administrator it leads to the login page instead of failing
+     */
+    @Test
+    public void testDoModifyDefaultAdminUserPasswordWithoutUser( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( Parameters.PASSWORD_CURRENT, "Pa55word!" );
+        request.addParameter( Parameters.NEW_PASSWORD, "Pa55word!_mod" );
+        request.addParameter( Parameters.CONFIRM_NEW_PASSWORD, "Pa55word!_mod" );
+
+        String strUrl = instance.doModifyDefaultAdminUserPassword( request );
+
+        assertEquals( AdminAuthenticationService.getInstance( ).getLoginPageUrl( ), strUrl );
+    }
 }
