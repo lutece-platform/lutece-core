@@ -564,6 +564,49 @@ public class RoleManagementJspBeanTest extends LuteceTestCase
         }
     }
 
+    /**
+     * A manager of level 2 can neither give nor withdraw a role to a user of level 0 (the screen does not offer it)
+     */
+    @Test
+    public void testDoAssignUsersRefusesAHigherUser( ) throws AccessDeniedException
+    {
+        AdminUser target = AdminUserHome.findUserList( ).stream( ).filter( u -> u.getUserLevel( ) == 0 ).findFirst( ).orElseThrow( );
+        AdminUser manager = new AdminUser( );
+        manager.setUserLevel( 2 );
+        RBACRole role = new RBACRole( );
+        role.setKey( getRandomName( ) );
+        role.setDescription( role.getKey( ) );
+        RBACRoleHome.create( role );
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            AdminUserUtils.registerAdminUserWithRight( request, manager, RoleManagementJspBean.RIGHT_MANAGE_ROLES );
+            RoleManagementJspBean managerBean = new RoleManagementJspBean( );
+            managerBean.init( request, RoleManagementJspBean.RIGHT_MANAGE_ROLES );
+            request.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "AssignUsersRole.jsp" ) );
+            request.setParameter( "role_key", role.getKey( ) );
+            request.addParameter( "available_users_list", Integer.toString( target.getUserId( ) ) );
+            assertThrows( AccessDeniedException.class, ( ) -> managerBean.doAssignUsers( request ) );
+            assertFalse( AdminUserHome.hasRole( target, role.getKey( ) ), "role not given" );
+
+            AdminUserHome.createRoleForUser( target.getUserId( ), role.getKey( ) );
+            MockHttpServletRequest unassign = new MockHttpServletRequest( );
+            AdminUserUtils.registerAdminUserWithRight( unassign, manager, RoleManagementJspBean.RIGHT_MANAGE_ROLES );
+            managerBean.init( unassign, RoleManagementJspBean.RIGHT_MANAGE_ROLES );
+            unassign.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( unassign, "AssignUsersRole.jsp" ) );
+            unassign.setParameter( "role_key", role.getKey( ) );
+            unassign.setParameter( "id_user", Integer.toString( target.getUserId( ) ) );
+            unassign.setParameter( "anchor", "x" );
+            managerBean.doUnAssignUser( unassign );
+            assertTrue( AdminUserHome.hasRole( target, role.getKey( ) ), "role not withdrawn" );
+        }
+        finally
+        {
+            AdminUserHome.removeRoleForUser( target.getUserId( ), role.getKey( ) );
+            RBACRoleHome.remove( role.getKey( ) );
+        }
+    }
+
     @Test
     public void testDoAssignUsersInvalidToken( ) throws AccessDeniedException
     {

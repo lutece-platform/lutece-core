@@ -1050,6 +1050,12 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
                 int nUserId = Integer.parseInt( arrayUsersIds [i] );
                 AdminUser user = AdminUserHome.findByPrimaryKey( nUserId );
 
+                // Only the users the form offers: a lower level than the current user
+                if ( ( user == null ) || !isUserHigherThanConnectedUser( user ) )
+                {
+                    throw new AccessDeniedException( "The role " + strRoleKey + " may not be given to the user " + nUserId );
+                }
+
                 if ( !AdminUserHome.hasRole( user, strRoleKey ) )
                 {
                     AdminUserHome.createRoleForUser( user.getUserId( ), strRoleKey );
@@ -1081,7 +1087,8 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
 
         AdminUser adminUser = AdminUserHome.findByPrimaryKey( nIdUser );
 
-        if ( adminUser != null )
+        // Only the users the screen lists: a lower level than the current user
+        if ( ( adminUser != null ) && isUserHigherThanConnectedUser( adminUser ) )
         {
             AdminUserHome.removeRoleForUser( nIdUser, strRoleKey );
         }
