@@ -148,8 +148,15 @@ public class AliasPortletJspBean extends PortletJspBean
 
         aliasPortlet.setStyleId( portlet.getStyleId( ) );
 
-        // the permission to create an alias portlet, on a page in the perimeter of the user
-        String strDenied = checkPortletPermission( request, aliasPortlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_CREATE, nPageId );
+        // the target must accept aliases (the form offers only those)
+        if ( portlet.getAcceptAlias( ) != 1 )
+        {
+            return AdminMessageService.getMessageUrl( request, Messages.USER_ACCESS_DENIED, JSP_PATH + JSP_ADMIN_SITE, AdminMessage.TYPE_STOP );
+        }
+
+        // the permission to create an alias portlet, on a page in the perimeter of the user, showing a portlet of a page in his perimeter
+        String strDenied = checkPortletPermission( request, aliasPortlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_CREATE, nPageId,
+                portlet.getPageId( ) );
 
         if ( strDenied != null )
         {
@@ -226,9 +233,16 @@ public class AliasPortletJspBean extends PortletJspBean
             return AdminMessageService.getMessageUrl( request, Messages.MANDATORY_FIELDS, JSP_PATH + JSP_ADMIN_SITE, AdminMessage.TYPE_STOP );
         }
 
-        // the permission to manage the alias portlet, on its current page and on the page posted, both in the perimeter of the user
+        // the target must accept aliases (the form offers only those)
+        if ( rub.getAcceptAlias( ) != 1 )
+        {
+            return AdminMessageService.getMessageUrl( request, Messages.USER_ACCESS_DENIED, JSP_PATH + JSP_ADMIN_SITE, AdminMessage.TYPE_STOP );
+        }
+
+        // the permission to manage the alias portlet, on its current page and on the page posted, both in the perimeter of the user, and the
+        // page of its target in his perimeter too
         String strDenied = checkPortletPermission( request, portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE, portlet.getPageId( ),
-                nPageId );
+                nPageId, rub.getPageId( ) );
 
         if ( strDenied != null )
         {

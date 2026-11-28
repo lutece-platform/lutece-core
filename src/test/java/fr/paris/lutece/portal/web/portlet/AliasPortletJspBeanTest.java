@@ -94,6 +94,8 @@ public class AliasPortletJspBeanTest extends LuteceTestCase
         alias.setOrder( 1 );
         alias.setAliasId( nAliasId );
         alias.setRole( Page.ROLE_NONE );
+        // a target of alias must accept aliases
+        alias.setAcceptAlias( 1 );
         AliasPortletHome.getInstance( ).create( alias );
 
         return alias;
@@ -251,5 +253,29 @@ public class AliasPortletJspBeanTest extends LuteceTestCase
         AdminMessage message = AdminMessageService.getMessage( request );
         assertNotNull( message, strCase );
         assertEquals( I18nService.getLocalizedString( Messages.USER_ACCESS_DENIED, Locale.FRENCH ), message.getText( Locale.FRENCH ), strCase );
+    }
+
+    /**
+     * An alias is refused for a target that does not accept aliases
+     */
+    @Test
+    public void testTargetRefusingAliasesRefused( ) throws AccessDeniedException
+    {
+        AliasPortlet target = createAlias( "junit alias target refusing", 0 );
+        target.setAcceptAlias( 0 );
+        target.update( );
+        try
+        {
+            int nBefore = PortletHome.findByType( "ALIAS_PORTLET" ).size( );
+            MockHttpServletRequest request = newRequest( target, "junit alias denied", PortalService.getRootPageId( ) );
+            request.setParameter( SecurityTokenHandler.MARK_CSRF_TOKEN, _securityTokenService.getToken( request, "admin/portlet/create_portlet.html" ) );
+            _bean.doCreate( request );
+            assertAccessDenied( request, "target refusing aliases" );
+            assertEquals( nBefore, PortletHome.findByType( "ALIAS_PORTLET" ).size( ), "no alias created" );
+        }
+        finally
+        {
+            AliasPortletHome.getInstance( ).remove( target );
+        }
     }
 }

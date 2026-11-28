@@ -44,12 +44,18 @@ import java.util.Map;
 import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
+import fr.paris.lutece.portal.service.security.SecurityService;
+import fr.paris.lutece.portal.business.page.PageHome;
+import fr.paris.lutece.portal.business.page.Page;
 
 /**
  * This class represents business objects AliasPortlet
  */
 public class AliasPortlet extends Portlet
 {
+    // the aliases already logged as showing nothing (one line per alias)
+    private static final java.util.Set<Integer> LOGGED_HIDDEN_ALIASES = java.util.concurrent.ConcurrentHashMap.newKeySet( );
+
     // ///////////////////////////////////////////////////////////////////////////////
     // Constants
     private int _nAliasId;
@@ -132,10 +138,89 @@ public class AliasPortlet extends Portlet
      *            The HTTP servlet request
      * @return the Html content code of the Alias portlet content
      */
+    /**
+     * Gives the target of the alias when the visitor may see it: the target is published, accepts aliases, and its role and the role of its
+     * page are satisfied by the visitor. An alias never shows more than its target would show.
+     *
+     * @param request
+     *            the HTTP request, may be null (indexing)
+     * @return the target, or null if the alias shows nothing
+     */
+    private Portlet getVisibleTarget( HttpServletRequest request )
+    {
+        Portlet portlet = getTargetPortlet( );
+
+        if ( portlet == null )
+        {
+            return null;
+        }
+
+        if ( ( portlet.getStatus( ) != Portlet.STATUS_PUBLISHED ) || ( portlet.getAcceptAlias( ) != 1 ) )
+        {
+            // logged once per alias, so that an alias no longer shown is visible to the administrators
+            if ( LOGGED_HIDDEN_ALIASES.add( getId( ) ) )
+            {
+                AppLogService.info( "The alias portlet {} shows nothing: its target {} is unpublished or does not accept aliases", getId( ), portlet.getId( ) );
+            }
+
+            return null;
+        }
+
+        Page page = PageHome.getPage( portlet.getPageId( ) );
+
+        if ( !isVisitorInRole( request, portlet.getRole( ) ) || ( ( page != null ) && !isVisitorInRole( request, page.getRole( ) ) ) )
+        {
+            return null;
+        }
+
+        return portlet;
+    }
+
+    /**
+     * Tells whether the visitor satisfies a role, as the portal does for the portlets and the pages
+     *
+     * @param request
+     *            the HTTP request, may be null
+     * @param strRole
+     *            the role
+     * @return true if no role is required, if the front office authentication is off, or if the visitor has the role
+     */
+    private static boolean isVisitorInRole( HttpServletRequest request, String strRole )
+    {
+        return ( strRole == null ) || Page.ROLE_NONE.equals( strRole ) || !SecurityService.isAuthenticationEnable( )
+                || ( ( request != null ) && SecurityService.getInstance( ).isUserInRole( request, strRole ) );
+    }
+
+    /**
+     * The content of an alias depends on the roles of the visitor when its target or the page of its target requires a role: it is then not put in a
+     * cache shared between connected users, whatever the cache key service of the site.
+     *
+     * @return false if the target or its page requires a role
+     */
+    @Override
+    public boolean canBeCachedForConnectedUsers( )
+    {
+        Portlet portlet = getTargetPortlet( );
+
+        if ( portlet == null )
+        {
+            return true;
+        }
+
+        Page page = PageHome.getPage( portlet.getPageId( ) );
+
+        return isRoleNone( portlet.getRole( ) ) && ( ( page == null ) || isRoleNone( page.getRole( ) ) ) && portlet.canBeCachedForConnectedUsers( );
+    }
+
+    private static boolean isRoleNone( String strRole )
+    {
+        return ( strRole == null ) || Page.ROLE_NONE.equals( strRole );
+    }
+
     @Override
     public String getHtmlContent( HttpServletRequest request )
     {
-        Portlet portlet = getTargetPortlet( );
+        Portlet portlet = getVisibleTarget( request );
         if ( portlet == null )
         {
             return StringUtils.EMPTY;
@@ -157,8 +242,8 @@ public class AliasPortlet extends Portlet
      */
     public String getXml( HttpServletRequest request ) throws SiteMessageException
     {
-        // gets the portlet parent
-        Portlet portlet = getTargetPortlet( );
+        // gets the portlet parent, when the visitor may see it
+        Portlet portlet = getVisibleTarget( request );
         StringBuffer buffXml = new StringBuffer( );
 
         if ( portlet == null )
