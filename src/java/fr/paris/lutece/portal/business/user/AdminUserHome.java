@@ -149,6 +149,8 @@ public final class AdminUserHome
     public static void remove( int nUserId )
     {
         _dao.delete( nUserId );
+        // the sessions of the removed account end on their next request
+        fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
         AppLogService.debug( "User removed : User id = {}", nUserId );
     }
 
@@ -333,6 +335,11 @@ public final class AdminUserHome
     public static void update( LuteceDefaultAdminUser user, PasswordUpdateMode passwordMode )
     {
         _dao.store( user, passwordMode );
+        if ( passwordMode == PasswordUpdateMode.UPDATE )
+        {
+            // the sessions opened before the password change end on their next request
+            fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
+        }
         AppLogService.debug( "Default user updated : User id = {}, passwordMode = {}", ( ) -> user.getUserId( ), ( ) -> passwordMode.toString( ) );
     }
 
@@ -741,5 +748,17 @@ public final class AdminUserHome
             builder.append( ":sessionId:" ).append( strSessionId );
         }
         return CryptoService.hmacSHA256( builder.toString( ) );
+    }
+
+    /**
+     * Loads the stored form of the password of a user (hashed), to tell whether it changed
+     *
+     * @param nUserId
+     *            the user id
+     * @return the stored password, an empty string if the user has none, null if the user does not exist
+     */
+    public static String findStoredPassword( int nUserId )
+    {
+        return _dao.loadStoredPassword( nUserId );
     }
 }

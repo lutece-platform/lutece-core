@@ -536,4 +536,16 @@ public interface IAdminUserDAO
      *            New last login date of the user
      */
     void updateDateLastLogin( int nIdUser, Timestamp dateLastLogin );
+
+    /**
+     * Loads the stored form of the password of a user (hashed), to tell whether it changed
+     *
+     * @param nUserId
+     *            the user id
+     * @return the stored password, an empty string if the user has none, null if the user does not exist
+     */
+    default String loadStoredPassword( int nUserId )
+    {
+        return null;
+    }
 }

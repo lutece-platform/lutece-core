@@ -65,6 +65,7 @@ public class AdminUserDAO implements IAdminUserDAO
     private static final String CONSTANT_AND_USER_LEVEL = " AND level_user = ?";
     private static final String CONSTANT_ORDER_BY_LAST_NAME = " ORDER BY last_name ";
     private static final String CONSTANT_PERCENT = "%";
+    private static final String SQL_QUERY_SELECT_STORED_PASSWORD = "SELECT password FROM core_admin_user WHERE id_user = ? ";
     private static final String SQL_QUERY_INSERT = "INSERT INTO core_admin_user ( access_code, last_name , first_name, email, status, locale, level_user, accessibility_mode, password_max_valid_date, account_max_valid_date )  VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? ) ";
     private static final String SQL_QUERY_SELECTALL = "SELECT id_user , access_code, last_name , first_name, email, status, locale, level_user, accessibility_mode, reset_password, password_max_valid_date, account_max_valid_date, last_login, workgroup_key FROM core_admin_user ORDER BY last_name ";
     private static final String SQL_QUERY_SELECT_USER_FROM_USER_ID = "SELECT id_user , access_code, last_name , first_name, email, status, password, locale, level_user, reset_password, accessibility_mode, password_max_valid_date, account_max_valid_date, workgroup_key FROM core_admin_user WHERE id_user = ? ";
@@ -1497,5 +1498,25 @@ public class AdminUserDAO implements IAdminUserDAO
         }
     }
 
-	
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String loadStoredPassword( int nUserId )
+    {
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_STORED_PASSWORD ) )
+        {
+            daoUtil.setInt( 1, nUserId );
+            daoUtil.executeQuery( );
+
+            if ( !daoUtil.next( ) )
+            {
+                return null;
+            }
+
+            String strPassword = daoUtil.getString( 1 );
+
+            return ( strPassword == null ) ? "" : strPassword;
+        }
+    }
 }

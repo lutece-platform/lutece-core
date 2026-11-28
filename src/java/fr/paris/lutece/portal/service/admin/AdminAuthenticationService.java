@@ -66,6 +66,7 @@ public final class AdminAuthenticationService
      * Session attribute that stores the AdminUser object attached to the session
      */
     private static final String ATTRIBUTE_ADMIN_USER = "lutece_admin_user";
+    private static final String ATTRIBUTE_ADMIN_CREDENTIALS = "lutece_admin_credentials";
     private static final String ATTRIBUTE_ADMIN_LOGIN_NEXT_URL = "luteceAdminLoginNextUrl";
 
     private static final String CONSTANT_ACTION_LOGIN_ADMINUSER = "user.loginAdminUser";
@@ -177,6 +178,8 @@ public final class AdminAuthenticationService
                 // user is not signed
                 throw new UserNotSignedException( );
             }
+
+            checkCredentials( request, user );
         }
 
         return user;
@@ -299,6 +302,36 @@ public final class AdminAuthenticationService
     
     
     /**
+     * Ends the session of an administrator whose password changed or whose account was removed after the login of this session
+     *
+     * @param request
+     *            The Http request
+     * @param user
+     *            The user of the session
+     * @throws UserNotSignedException
+     *             if the session is ended
+     */
+    private void checkCredentials( HttpServletRequest request, AdminUser user ) throws UserNotSignedException
+    {
+        String strCurrent = AdminUserCredentialsService.instance( ).getFingerprint( user.getUserId( ) );
+        String strAtLogin = (String) SessionAttributeCache.getAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS );
+
+        if ( ( strCurrent == null ) || ( ( strAtLogin != null ) && !strAtLogin.equals( strCurrent ) ) )
+        {
+            AppLogService.info( "Back office session ended: the password of the user {} changed or the account was removed after the login",
+                    user.getUserId( ) );
+            unregisterUser( request );
+            throw new UserNotSignedException( );
+        }
+
+        if ( strAtLogin == null )
+        {
+            // session opened before this check existed
+            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, strCurrent );
+        }
+    }
+
+    /**
      * Register the user in the Http session
      *
      * @param request
@@ -313,6 +346,12 @@ public final class AdminAuthenticationService
     public <T extends AdminUser> void registerUser( HttpServletRequest request,  T user ) throws AccessDeniedException, UserNotSignedException
     {
         SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_USER, bindUser( user ) );
+        // fingerprint of the credentials at the login, compared on each request (getRemoteUser)
+        String strFingerprint = ( user != null ) ? AdminUserCredentialsService.instance( ).getFingerprint( user.getUserId( ) ) : null;
+        if ( strFingerprint != null )
+        {
+            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, strFingerprint );
+        }
     }
     
     
@@ -327,6 +366,7 @@ public final class AdminAuthenticationService
     public void unregisterUser( HttpServletRequest request )
     {
         SessionAttributeCache.removeAttribute( request, ATTRIBUTE_ADMIN_USER );
+        SessionAttributeCache.removeAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS );
     }
 
     /**
