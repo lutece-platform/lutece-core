@@ -79,7 +79,16 @@ public class ExtendableResourceJspBean extends AdminFeaturesPageJspBean
         {
             AppLogService.debug( "Processing resource action {}", action.getName( ) );
 
-            return action.process( request, response, getUser( ), null );
+            // the JSP does not call init: the user is read from the session, so that the action of the plugin gets the real user for its
+            // own permission checks
+            fr.paris.lutece.portal.business.user.AdminUser user = fr.paris.lutece.portal.service.admin.AdminUserService.getAdminUser( request );
+
+            if ( user == null )
+            {
+                throw new AccessDeniedException( "No back office user" );
+            }
+
+            return action.process( request, response, user, null );
         }
 
         // If no action, then redirect the user to the home page
