@@ -78,6 +78,7 @@ public final class AppPathService
     private static final String MSG_LOG_PROPERTY_EMPTY = "Property {0} is declared with an empty value in the properties file, which the configuration API resolves as undefined. Set a value, or remove the declaration if the setting is optional. ";
     private static final int PORT_NUMBER_HTTP = 80;
     private static final String PROPERTY_BASE_URL = "lutece.base.url";
+    private static final String PROPERTY_ALLOWED_HOSTS = "lutece.security.allowedHosts";
     private static final String PROPERTY_PORTAL_URL = "lutece.portal.path";
     private static final String PROPERTY_SITE_MESSAGE_URL = "lutece.siteMessage.path";
     private static final String PROPERTY_ADMIN_URL = "lutece.admin.path";
@@ -397,16 +398,7 @@ public final class AppPathService
         if ( ( strBase == null ) || ( strBase.equals( StringUtils.EMPTY ) ) )
         {
             // Dynamic base URL if not defined in the properties
-            strBase = request.getScheme( ) + DOUBLE_POINTS + SLASH + SLASH + request.getServerName( );
-
-            int nPort = request.getServerPort( );
-
-            if ( nPort != PORT_NUMBER_HTTP )
-            {
-                strBase += ( DOUBLE_POINTS + nPort );
-            }
-
-            strBase += request.getContextPath( );
+            strBase = getRequestBaseUrl( request );
         }
 
         if ( !strBase.endsWith( SLASH ) )
@@ -415,6 +407,86 @@ public final class AppPathService
         }
 
         return strBase;
+    }
+
+    /**
+     * Return the url of the webapp to write in a link that leaves the request, such as the link of an e-mail. Unlike
+     * {@link #getBaseUrl(HttpServletRequest)}, the url comes from the configuration only: the base url of the virtual host, then the
+     * 'lutece.base.url' property, then the url of the request only when its host is listed in 'lutece.security.allowedHosts'. The base url
+     * stored in session is not used, being computed from a request too.
+     *
+     * @param request
+     *            The HttpServletRequest
+     * @return the webapp url ending with a slash, or null when no configured url applies and the host of the request is not allowed
+     */
+    public static String getTrustedBaseUrl( HttpServletRequest request )
+    {
+        String strBase = ( request != null ) ? getVirtualHostBaseUrl( request ) : null;
+
+        if ( StringUtils.isEmpty( strBase ) )
+        {
+            strBase = AppPropertiesService.getProperty( PROPERTY_BASE_URL );
+        }
+
+        if ( StringUtils.isEmpty( strBase ) && ( request != null ) && isAllowedHost( request.getServerName( ) ) )
+        {
+            strBase = getRequestBaseUrl( request );
+        }
+
+        if ( StringUtils.isEmpty( strBase ) )
+        {
+            return null;
+        }
+
+        return strBase.endsWith( SLASH ) ? strBase : ( strBase + SLASH );
+    }
+
+    /**
+     * Tells whether a host is listed in the 'lutece.security.allowedHosts' property (comma separated, case-insensitive)
+     *
+     * @param strHost
+     *            the host name of a request
+     * @return true if the host is listed
+     */
+    private static boolean isAllowedHost( String strHost )
+    {
+        String strAllowedHosts = AppPropertiesService.getProperty( PROPERTY_ALLOWED_HOSTS );
+
+        if ( StringUtils.isBlank( strHost ) || StringUtils.isBlank( strAllowedHosts ) )
+        {
+            return false;
+        }
+
+        for ( String strAllowed : strAllowedHosts.split( "," ) )
+        {
+            if ( strHost.equalsIgnoreCase( strAllowed.trim( ) ) )
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Build the url of the webapp from the scheme, the host, the port and the context path of the request
+     *
+     * @param request
+     *            The HttpServletRequest
+     * @return the webapp url, without a final slash
+     */
+    private static String getRequestBaseUrl( HttpServletRequest request )
+    {
+        String strBase = request.getScheme( ) + DOUBLE_POINTS + SLASH + SLASH + request.getServerName( );
+
+        int nPort = request.getServerPort( );
+
+        if ( nPort != PORT_NUMBER_HTTP )
+        {
+            strBase += ( DOUBLE_POINTS + nPort );
+        }
+
+        return strBase + request.getContextPath( );
     }
 
     /**

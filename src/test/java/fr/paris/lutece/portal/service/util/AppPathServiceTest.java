@@ -191,4 +191,41 @@ public class AppPathServiceTest extends LuteceTestCase
             assertEquals( expResult, result );
         }
     }
+
+    /**
+     * The url of a mail link comes from the configuration: the host of the request is used only when lutece.security.allowedHosts lists it,
+     * and the base url kept in session (computed from a request) is ignored
+     */
+    @Test
+    public void testGetTrustedBaseUrl( )
+    {
+        assertNull( AppPropertiesService.getProperty( PROPERTY_BASE_URL ), "test written for a site without lutece.base.url" );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addHeader( "Host", "forged.example.test" );
+        request.getSession( true ).setAttribute( AppPathService.SESSION_BASE_URL, "http://forged.example.test/" );
+
+        assertNull( AppPathService.getTrustedBaseUrl( request ), "host not listed" );
+
+        System.setProperty( "lutece.security.allowedHosts", "www.example.test, FORGED.example.test" );
+        try
+        {
+            String strUrl = AppPathService.getTrustedBaseUrl( request );
+            assertNotNull( (Object) strUrl, "listed host" );
+            assertTrue( strUrl.startsWith( "http://forged.example.test" ) && strUrl.endsWith( "/" ), strUrl );
+        }
+        finally
+        {
+            System.clearProperty( "lutece.security.allowedHosts" );
+        }
+
+        System.setProperty( PROPERTY_BASE_URL, "https://www.example.test/site" );
+        try
+        {
+            assertEquals( "https://www.example.test/site/", AppPathService.getTrustedBaseUrl( request ) );
+        }
+        finally
+        {
+            System.clearProperty( PROPERTY_BASE_URL );
+        }
+    }
 }

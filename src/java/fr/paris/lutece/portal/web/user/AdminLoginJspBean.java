@@ -178,6 +178,8 @@ public class AdminLoginJspBean implements Serializable
     private static final String MESSAGE_EXPIRED_RESET_TOKEN = "portal.admin.message.expired.reset.token";
     private static final String MESSAGE_RESET_PASSORWD_SUCCESS = "portal.admin.message.reset.password.success";
     private static final String MESSAGE_FORGOT_PASSWORD_NOT_FOUND = "portal.admin.message.admin_forgot_password.notFound";
+    private static final String MESSAGE_FORGOT_PASSWORD_UNAVAILABLE = "portal.admin.message.admin_forgot_password.unavailable";
+    private static final String MESSAGE_FORGOT_LOGIN_UNAVAILABLE = "portal.admin.message.admin_forgot_login.unavailable";
 
     // Properties
     private static final String PROPERTY_LEVEL = "askPasswordReinitialization.admin.level";
@@ -514,6 +516,16 @@ public class AdminLoginJspBean implements Serializable
                     AppPathService.getBaseUrl( request ) + JSP_URL_ADMIN_FORGOT_PASSWORD );
         }
 
+        // the link of the mail is built from the configuration, never from the host of the request
+        String strBaseUrl = AppPathService.getTrustedBaseUrl( request );
+
+        if ( strBaseUrl == null )
+        {
+            logUntrustedHost( request );
+
+            return AdminMessageService.getMessageUrl( request, MESSAGE_FORGOT_PASSWORD_UNAVAILABLE, JSP_URL_ADMIN_LOGIN, AdminMessage.TYPE_STOP );
+        }
+
         if ( locale == null )
         {
             locale = LocaleService.getDefault( );
@@ -538,9 +550,9 @@ public class AdminLoginJspBean implements Serializable
         model.put( MARK_TOKEN, strToken );
         model.put( MARK_TIMESTAMP, timestamp.getTime( ) );
         model.put( MARK_USER_ID, user.getUserId( ) );
-        model.put( MARK_LOGIN_URL, AppPathService.getBaseUrl( request ) + "jsp/admin/AdminResetPassword.jsp" );
+        model.put( MARK_LOGIN_URL, strBaseUrl + "jsp/admin/AdminResetPassword.jsp" );
         model.put( MARK_SITE_NAME, PortalService.getSiteName( ) );
-        model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getBaseUrl( request ), false ) );
+        model.put( MARK_SITE_URL, MailService.getSiteUrl( strBaseUrl, false ) );
         Date tokenExpiryDate = new Date(
                 timestamp.getTime( ) + ( 1000L * 60 * AdminUserService.getIntegerSecurityParameter( AdminUserService.DSKEY_RESET_TOKEN_VALIDITY ) ) );
         model.put( MARK_RESET_TOKEN_VALIDITY, tokenExpiryDate );
@@ -664,6 +676,16 @@ public class AdminLoginJspBean implements Serializable
                     AppPathService.getBaseUrl( request ) + JSP_URL_ADMIN_FORGOT_LOGIN );
         }
 
+        // the link of the mail is built from the configuration, never from the host of the request
+        String strBaseUrl = AppPathService.getTrustedBaseUrl( request );
+
+        if ( strBaseUrl == null )
+        {
+            logUntrustedHost( request );
+
+            return AdminMessageService.getMessageUrl( request, MESSAGE_FORGOT_LOGIN_UNAVAILABLE, JSP_URL_ADMIN_LOGIN, AdminMessage.TYPE_STOP );
+        }
+
         if ( locale == null )
         {
             locale = LocaleService.getDefault( );
@@ -682,9 +704,9 @@ public class AdminLoginJspBean implements Serializable
         String strEmailSubject = I18nService.getLocalizedString( MESSAGE_FORGOT_LOGIN_EMAIL_SUBJECT, locale );
         HashMap<String, Object> model = new HashMap<>( );
         model.put( MARK_LOGIN, strAccessCode );
-        model.put( MARK_LOGIN_URL, AppPathService.getBaseUrl( request ) + AdminAuthenticationService.getInstance( ).getLoginPageUrl( ) );
+        model.put( MARK_LOGIN_URL, strBaseUrl + AdminAuthenticationService.getInstance( ).getLoginPageUrl( ) );
         model.put( MARK_SITE_NAME, PortalService.getSiteName( ) );
-        model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getBaseUrl( request ), false ) );
+        model.put( MARK_SITE_URL, MailService.getSiteUrl( strBaseUrl, false ) );
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_ADMIN_EMAIL_FORGOT_LOGIN, locale, model );
 
@@ -694,6 +716,18 @@ public class AdminLoginJspBean implements Serializable
 
         return AdminMessageService.getMessageUrlReturningTo( request, MESSAGE_FORGOT_LOGIN_SENDING_SUCCESS, AdminMessage.TYPE_INFO,
                 AppPathService.getBaseUrl( request ) + JSP_URL_ADMIN_LOGIN );
+    }
+
+    /**
+     * Log a mail refused because no configured url applies to the host of the request
+     *
+     * @param request
+     *            The HTTP Request
+     */
+    private static void logUntrustedHost( HttpServletRequest request )
+    {
+        AppLogService.error( "Mail not sent: set lutece.base.url, or list the host {} in lutece.security.allowedHosts, to build the links of the mails",
+                SecurityUtil.logForgingProtect( request.getServerName( ) ) );
     }
 
     /**

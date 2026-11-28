@@ -52,11 +52,14 @@ import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUse
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
+import fr.paris.lutece.portal.mocks.AlternativeMockMailQueue;
+import fr.paris.lutece.portal.service.mail.MailItem;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.util.AppException;
+import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.web.constants.Parameters;
 import fr.paris.lutece.test.LuteceTestCase;
@@ -69,6 +72,9 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
 {
     private static final String NEW_PASSWORD = "password";
     private static final String PASSWORD = "Pa55word!";
+    private static final String PROPERTY_BASE_URL = "lutece.base.url";
+    private static final String PROPERTY_ALLOWED_HOSTS = "lutece.security.allowedHosts";
+    private static final String FORGED_HOST = "forged-host.example.test";
     private LuteceDefaultAdminUser user;
     private @Inject IPasswordFactory passwordFactory;
     private @Inject IAdminUserDAO adminUserDAO;
@@ -273,11 +279,18 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
     @Test
     public void testDoForgotPassword( ) throws Exception
     {
-
-
         MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addHeader( "Host", "lutece.example.test" );
         request.addParameter( Parameters.ACCESS_CODE, user.getAccessCode( ) );
-        bean.doForgotPassword( request );
+        System.setProperty( PROPERTY_ALLOWED_HOSTS, "other.example.test, LUTECE.example.test" );
+        try
+        {
+            bean.doForgotPassword( request );
+        }
+        finally
+        {
+            System.clearProperty( PROPERTY_ALLOWED_HOSTS );
+        }
         AdminMessage message = AdminMessageService.getMessage( request );
         assertNotNull( message );
         assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_forgot_password.sendingSuccess", Locale.FRENCH ),
@@ -712,5 +725,80 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
         AdminMessage message = AdminMessageService.getMessage( request );
         assertNotNull( message );
         assertTrue( message.getBackUrl( ).endsWith( "jsp/admin/AdminForgotPassword.jsp" ), message.getBackUrl( ) );
+    }
+
+    /**
+     * Without lutece.base.url and with a host the configuration does not list, the password reset mail is not sent: its link would carry
+     * the host of the request
+     */
+    @Test
+    public void testDoForgotPasswordUnknownHostSendsNoMail( )
+    {
+        assertNull( AppPropertiesService.getProperty( PROPERTY_BASE_URL ), "test written for a site without lutece.base.url" );
+        drainMailQueue( );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addHeader( "Host", FORGED_HOST );
+        request.addParameter( Parameters.ACCESS_CODE, user.getAccessCode( ) );
+
+        bean.doForgotPassword( request );
+
+        AdminMessage message = AdminMessageService.getMessage( request );
+        assertNotNull( message );
+        assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_forgot_password.unavailable", Locale.FRENCH ),
+                message.getText( Locale.FRENCH ) );
+        assertTrue( AlternativeMockMailQueue.getSentMails( ).isEmpty( ), "no mail sent" );
+    }
+
+    /**
+     * With lutece.base.url, the link of the password reset mail is built from it, whatever the host of the request
+     */
+    @Test
+    public void testDoForgotPasswordLinkFromBaseUrl( )
+    {
+        drainMailQueue( );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addHeader( "Host", FORGED_HOST );
+        request.addParameter( Parameters.ACCESS_CODE, user.getAccessCode( ) );
+        System.setProperty( PROPERTY_BASE_URL, "https://lutece.example.test/site" );
+        try
+        {
+            bean.doForgotPassword( request );
+        }
+        finally
+        {
+            System.clearProperty( PROPERTY_BASE_URL );
+        }
+
+        List<MailItem> mails = AlternativeMockMailQueue.getSentMails( );
+        assertEquals( 1, mails.size( ), "reset mail sent" );
+        MailItem mail = mails.get( 0 );
+        assertTrue( mail.getMessage( ).contains( "https://lutece.example.test/site/jsp/admin/AdminResetPassword.jsp" ), mail.getMessage( ) );
+        assertFalse( mail.getMessage( ).contains( FORGED_HOST ), mail.getMessage( ) );
+    }
+
+    /**
+     * The forgotten access code mail is not sent either when the host of the request is not trusted
+     */
+    @Test
+    public void testDoForgotLoginUnknownHostSendsNoMail( )
+    {
+        assertNull( AppPropertiesService.getProperty( PROPERTY_BASE_URL ), "test written for a site without lutece.base.url" );
+        drainMailQueue( );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addHeader( "Host", FORGED_HOST );
+        request.addParameter( Parameters.EMAIL, user.getEmail( ) );
+
+        bean.doForgotLogin( request );
+
+        AdminMessage message = AdminMessageService.getMessage( request );
+        assertNotNull( message );
+        assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_forgot_login.unavailable", Locale.FRENCH ),
+                message.getText( Locale.FRENCH ) );
+        assertTrue( AlternativeMockMailQueue.getSentMails( ).isEmpty( ), "no mail sent" );
+    }
+
+    private static void drainMailQueue( )
+    {
+        AlternativeMockMailQueue.clearSentMails( );
     }
 }
