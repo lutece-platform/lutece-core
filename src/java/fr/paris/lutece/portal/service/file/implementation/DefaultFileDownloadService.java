@@ -79,6 +79,8 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
     public static final String PARAMETER_VALIDITY_TIME = "validity_time";
     public static final String PARAMETER_DATA = "data";
     public static final String PARAMETER_BO = "is_bo";
+    private static final String SIDE_BO = "BO";
+    private static final String SIDE_FO = "FO";
     public static final String PARAMETER_PROVIDER = "provider";
 
     // constants
@@ -147,7 +149,7 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
         }
         additionnalData.put( PARAMETER_FILE_ID, strFileKey );
 
-        return getEncryptedUrl( sbUrl.toString( ), getDataToEncrypt( additionnalData ), strFileStorageServiceProviderName );
+        return getEncryptedUrl( sbUrl.toString( ), getDataToEncrypt( additionnalData, false ), strFileStorageServiceProviderName );
     }
 
     /**
@@ -177,7 +179,7 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
         }
         additionnalData.put( PARAMETER_FILE_ID, strFileKey );
 
-        return getEncryptedUrl( sbUrl.toString( ), getDataToEncrypt( additionnalData ), strFileStorageServiceProviderName );
+        return getEncryptedUrl( sbUrl.toString( ), getDataToEncrypt( additionnalData, true ), strFileStorageServiceProviderName );
     }
 
     /**
@@ -223,13 +225,15 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
      * @param fileDownloadData
      * @return the map of datas to encrypt in the url
      */
-    private String getDataToEncrypt( Map<String, String> additionnalData )
+    private String getDataToEncrypt( Map<String, String> additionnalData, boolean bBo )
     {
         StringBuilder sb = new StringBuilder( );
         sb.append( StringUtils.defaultIfEmpty( additionnalData.get( PARAMETER_FILE_ID ), "" ) ).append( _separator );
         sb.append( StringUtils.defaultIfEmpty( additionnalData.get( PARAMETER_RESOURCE_ID ), "" ) ).append( _separator );
         sb.append( StringUtils.defaultIfEmpty( additionnalData.get( PARAMETER_RESOURCE_TYPE ), "" ) ).append( _separator );
-        sb.append( calculateEndValidity( ) );
+        sb.append( calculateEndValidity( ) ).append( _separator );
+        // the side the link is issued for: a back office link is not accepted by the public download of the front office
+        sb.append( bBo ? SIDE_BO : SIDE_FO );
 
         return sb.toString( );
     }
@@ -264,7 +268,16 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
     @Override
     public Map<String, String> getRequestDataFO( HttpServletRequest request )
     {
-        return getRequestData( request );
+        Map<String, String> fileData = getRequestData( request );
+
+        if ( ( fileData != null ) && Boolean.parseBoolean( fileData.get( PARAMETER_BO ) ) )
+        {
+            // a link issued for the back office, behind the authentication filter, replayed on the public download
+            AppLogService.info( "File download: a back office link is refused by the front office download" );
+            return null;
+        }
+
+        return fileData;
     }
 
     /**
@@ -315,6 +328,8 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
 
         Map<String, String> fileData = buildAdditionnalDatas( data [0], data [1], data [2] );
         fileData.put( PARAMETER_VALIDITY_TIME, data [3] );
+        // links issued before the side was written (4 fields) are accepted on both sides
+        fileData.put( PARAMETER_BO, String.valueOf( ( data.length > 4 ) && SIDE_BO.equals( data [4] ) ) );
 
         return fileData;
     }

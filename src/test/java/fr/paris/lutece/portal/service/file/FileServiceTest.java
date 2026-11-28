@@ -274,6 +274,30 @@ public class FileServiceTest extends LuteceTestCase
     }
 
     /**
+     * A link issued for the back office is not accepted by the public download of the front office
+     */
+    @Test
+    public void testBackOfficeLinkRefusedByTheFrontOffice( ) throws Exception
+    {
+        File file = getOneLuteceFile( );
+        String strFileId = _fileServiceProvider.storeFile( file );
+        String strUrl = _fileServiceProvider.getFileDownloadUrlBO( strFileId, new HashMap<>( ) );
+
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        addUrlParameters( request, strUrl );
+        File replayed = null;
+        try
+        {
+            replayed = _fileServiceProvider.getFileFromRequestFO( request );
+        }
+        catch( FileServiceException | AccessDeniedException e )
+        {
+            // refused
+        }
+        assertNull( replayed, "back office link replayed on the front office" );
+    }
+
+    /**
      * A missing, forged or truncated data parameter must give an unknown file, not an exception
      * 
      * @throws Exception
