@@ -56,6 +56,9 @@ import jakarta.annotation.PreDestroy;
  */
 @ApplicationScoped
 public class DefaultFileStoreServiceProviderProducer {
+    /** Name of the provider of the public images, also the origin of their files */
+    public static final String PUBLIC_IMAGE_PROVIDER_NAME = "publicImageFileStoreProvider";
+
     
     // Configuration properties with validation
     @Inject
@@ -150,6 +153,21 @@ public class DefaultFileStoreServiceProviderProducer {
      * @param propertyName the name of the property being validated, used in the error message
      * @throws IllegalStateException if the value is {@code null} or blank
      */
+    /**
+     * Produces the provider of the public images (resource type public_image_resource): the same services as the default provider, with
+     * its own name, so that its files are stored with their own origin and only them are served to anonymous visitors by /image
+     *
+     * @return the provider of the public images
+     */
+    @Produces
+    @ApplicationScoped
+    @Named( PUBLIC_IMAGE_PROVIDER_NAME )
+    public IFileStoreServiceProvider createPublicImageFileStoreServiceProvider( )
+    {
+        return new FileStoreServiceProvider( PUBLIC_IMAGE_PROVIDER_NAME, CdiHelper.resolve( fileStoreServices, fileStoreImplName ),
+                CdiHelper.resolve( downloadServices, downloadImplName ), CdiHelper.resolve( rbacServices, rbacImplName ), false );
+    }
+
     private void requireNonBlank(String value, String propertyName) {
         if (value == null || value.isBlank()) {
             throw new IllegalStateException("Property '" + propertyName + "' is required and must not be blank");

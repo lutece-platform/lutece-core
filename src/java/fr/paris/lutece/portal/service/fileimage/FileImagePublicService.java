@@ -51,6 +51,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
+import fr.paris.lutece.portal.service.file.implementation.DefaultFileStoreServiceProviderProducer;
 import jakarta.servlet.ServletContext;
 
 @ApplicationScoped
@@ -63,7 +64,8 @@ public class FileImagePublicService implements ImageResourceProvider
 	public static final String IMAGE_RESOURCE_TYPE_ID = "public_image_resource";
 	
 	@Inject
-	@Named( "defaultDatabaseFileStoreProvider" )
+	// the provider of the public images only: a file of the default store (a form attachment...) is never served by /image
+	@Named( DefaultFileStoreServiceProviderProducer.PUBLIC_IMAGE_PROVIDER_NAME )
 	private transient IFileStoreServiceProvider _fileStoreService;
 
     /**
@@ -135,7 +137,8 @@ public class FileImagePublicService implements ImageResourceProvider
 			{
 	        File file = _fileStoreService.getFile( String.valueOf( nIdResource ) );
 	
-	        if ( ( file != null ) && ( file.getPhysicalFile( ) != null ) && FileUtil.hasImageExtension( file.getTitle( ) ) )
+	        if ( ( file != null ) && DefaultFileStoreServiceProviderProducer.PUBLIC_IMAGE_PROVIDER_NAME.equals( file.getOrigin( ) )
+	                && ( file.getPhysicalFile( ) != null ) && FileUtil.hasImageExtension( file.getTitle( ) ) )
 	        {
 	        	ImageResource imageResource = new ImageResource( file );
 	        	if(_cacheFileImage.isCacheEnable() && !_cacheFileImage.isClosed( )) {
