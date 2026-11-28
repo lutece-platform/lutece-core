@@ -30,33 +30,33 @@ export class LutecePassword {
      * @returns {string} The new password.
      */
     generatePassword() {
-      let password = "";
-      let passwordLength = Math.floor(Math.random() * 4) + 12;
-      // Use at least one character from each character set
-      password += this.lowercase.charAt(Math.floor(Math.random() * this.lowercase.length));
-      password += this.uppercase.charAt(Math.floor(Math.random() * this.uppercase.length));
-      password += this.numbers.charAt(Math.floor(Math.random() * this.numbers.length));
-      password += this.symbols.charAt(Math.floor(Math.random() * this.symbols.length));
-      // Use remaining characters from any character set
-      let remainingLength = passwordLength - 4;
-      for (let i = 0; i < remainingLength; i++) {
-        let characterSet = Math.floor(Math.random() * 4);
-        switch (characterSet) {
-          case 0:
-            password += this.lowercase.charAt(Math.floor(Math.random() * this.lowercase.length));
-            break;
-          case 1:
-            password += this.uppercase.charAt(Math.floor(Math.random() * this.uppercase.length));
-            break;
-          case 2:
-            password += this.numbers.charAt(Math.floor(Math.random() * this.numbers.length));
-            break;
-          case 3:
-            password += this.symbols.charAt(Math.floor(Math.random() * this.symbols.length));
-            break;
-        }
+      const sets = [this.lowercase, this.uppercase, this.numbers, this.symbols];
+      const passwordLength = this.randomInt(4) + 12;
+      // At least one character from each character set, then any set
+      const chars = sets.map((set) => set.charAt(this.randomInt(set.length)));
+      while (chars.length < passwordLength) {
+        const set = sets[this.randomInt(sets.length)];
+        chars.push(set.charAt(this.randomInt(set.length)));
       }
-      return password;
+      // Shuffle, so that the first characters are not always of the same sets
+      for (let i = chars.length - 1; i > 0; i--) {
+        const j = this.randomInt(i + 1);
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+      }
+      return chars.join("");
+    }
+    /**
+     * Returns a cryptographically secure random integer in [0, max), without modulo bias.
+     * @param {number} max The upper bound (exclusive), at most 2^32.
+     * @returns {number} The random integer.
+     */
+    randomInt(max) {
+      const limit = Math.floor(0x100000000 / max) * max;
+      const buffer = new Uint32Array(1);
+      do {
+        window.crypto.getRandomValues(buffer);
+      } while (buffer[0] >= limit);
+      return buffer[0] % max;
     }
     /**
      * Calculates the complexity of the given password and returns it as a percentage of the maximum score (100).
