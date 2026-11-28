@@ -666,6 +666,9 @@ public class AdminMenuJspBean implements Serializable
             if ( isLockedAfterFailure( request, user ) )
             {
                 AdminAuthenticationService.getInstance( ).logoutUser( request );
+                // also when logoutUser could not read the user (external authentication module): the user leaves the session and the
+                // cache of the request
+                AdminAuthenticationService.getInstance( ).unregisterUser( request );
                 HttpSession session = request.getSession( false );
                 if ( session != null )
                 {
