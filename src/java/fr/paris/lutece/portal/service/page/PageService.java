@@ -347,6 +347,26 @@ public class PageService implements IPageService, ImageResourceProvider
     }
 
     /**
+     * A page reserved to a role the visitor does not hold gives neither its name, nor its metadata, nor its path (the menu and the site map
+     * hide it): the name of the site and the path of the home page are written instead
+     *
+     * @param data
+     *            the data of the page
+     * @param nMode
+     *            the mode
+     * @param request
+     *            the request
+     */
+    private static void hideRestrictedPageData( PageData data, int nMode, HttpServletRequest request )
+    {
+        data.setName( PortalService.getSiteName( ) );
+        data.setMetaKeywords( "" );
+        data.setMetaDescription( "" );
+        data.setDisplayDateUpdate( false );
+        data.setPagePath( PortalService.getPagePathContent( PortalService.getRootPageId( ), nMode, request ) );
+    }
+
+    /**
      * Build the page content.
      *
      * @param strIdPage
@@ -417,6 +437,7 @@ public class PageService implements IPageService, ImageResourceProvider
                 data.setContent( tAccessControled.getHtml( ) );
                 // no extender (feedback form, hit counter...) for a visitor who cannot see the page
                 data.setExtendersDisplayed( false );
+                hideRestrictedPageData( data, nMode, request );
 
                 return PortalService.buildPageContent( nIdPage, data, nMode, request );
             }
@@ -428,6 +449,7 @@ public class PageService implements IPageService, ImageResourceProvider
                 HtmlTemplate tAccessDenied = AppTemplateService.getTemplate( strAccessDeniedTemplate, request.getLocale( ) );
                 data.setContent( tAccessDenied.getHtml( ) );
                 data.setExtendersDisplayed( false );
+                hideRestrictedPageData( data, nMode, request );
 
                 return PortalService.buildPageContent( nIdPage, data, nMode, request );
             }

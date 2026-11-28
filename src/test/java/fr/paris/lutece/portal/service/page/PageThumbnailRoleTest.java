@@ -75,6 +75,23 @@ public class PageThumbnailRoleTest extends LuteceTestCase
             PageService service = (PageService) _pageService;
             assertNull( service.getImageResource( restricted.getId( ) ), "thumbnail of a restricted page refused to an anonymous visitor" );
             assertNotNull( service.getImageResource( open.getId( ) ), "thumbnail of a public page sent" );
+
+            // the page itself, refused: neither its name in the title nor in the path (S15-2)
+            MockHttpServletRequest pageRequest = new MockHttpServletRequest( );
+            LocalVariables.setLocal( null, pageRequest, new MockHttpServletResponse( ) );
+            pageRequest.addParameter( fr.paris.lutece.portal.web.constants.Parameters.PAGE_ID, String.valueOf( restricted.getId( ) ) );
+            assertFalse( _pageService.getPage( pageRequest, 0 ).contains( restricted.getName( ) ), "name of the restricted page not given" );
+
+            // the path of an XPage opened from the restricted page (S16-1)
+            MockHttpServletRequest xpageRequest = new MockHttpServletRequest( );
+            LocalVariables.setLocal( null, xpageRequest, new MockHttpServletResponse( ) );
+            xpageRequest.addParameter( fr.paris.lutece.portal.web.constants.Parameters.PAGE_ID, String.valueOf( restricted.getId( ) ) );
+            assertFalse( PortalService.getXPagePathContent( "junitxpage", 0, xpageRequest ).contains( restricted.getName( ) ),
+                    "name of the restricted page not in the XPage path" );
+            MockHttpServletRequest openRequest = new MockHttpServletRequest( );
+            LocalVariables.setLocal( null, openRequest, new MockHttpServletResponse( ) );
+            openRequest.addParameter( fr.paris.lutece.portal.web.constants.Parameters.PAGE_ID, String.valueOf( open.getId( ) ) );
+            assertTrue( PortalService.getXPagePathContent( "junitxpage", 0, openRequest ).contains( open.getName( ) ), "public page in the path" );
         }
         finally
         {

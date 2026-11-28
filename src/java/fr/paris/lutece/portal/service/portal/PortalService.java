@@ -478,6 +478,20 @@ public final class PortalService
     }
 
     /**
+     * The path of an XPage is cached for all the visitors: a page reserved to a role (front office authentication enabled) is never named in
+     * it, the menu and the site map hiding it from the visitors without the role
+     *
+     * @param page
+     *            a page of the path
+     * @return true if the page may be named in the path
+     */
+    private static boolean isPathVisible( Page page )
+    {
+        return !fr.paris.lutece.portal.service.security.SecurityService.isAuthenticationEnable( ) || page.getRole( ) == null
+                || Page.ROLE_NONE.equals( page.getRole( ) );
+    }
+
+    /**
      * Builds a collection of pages corresponding to the path of a xpage
      *
      * @param strXPageName
@@ -499,15 +513,21 @@ public final class PortalService
             {
                 Page parentPage = PageHome.getPage( nParentPageId );
 
-                if ( parentPage != null )
+                if ( parentPage == null )
+                {
+                    // missing parent: the path stops there (instead of looping on the same id)
+                    break;
+                }
+
+                if ( isPathVisible( parentPage ) )
                 {
                     // Insert the page at the beginning of the list
                     list.add( 0, parentPage );
-                    nParentPageId = parentPage.getParentPageId( );
                 }
+                nParentPageId = parentPage.getParentPageId( );
             }
 
-            if ( nPageId != getRootPageId( ) )
+            if ( nPageId != getRootPageId( ) && isPathVisible( page ) )
             {
                 list.add( page );
             }
