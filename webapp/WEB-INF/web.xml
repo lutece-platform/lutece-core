@@ -314,4 +314,13 @@
     <!-- <taglib> <taglib-uri>http://java.sun.com/portlet</taglib-uri> <taglib-location>taglibs/plugins/jsr168/portlet.tld</taglib-location> 
         </taglib> -->
 
+    <!-- Session cookie: never readable by scripts, never carried in the URL (no ;jsessionid=). Secure and SameSite
+         are set in the server configuration of the sites served over https (e.g. Open Liberty httpSession cookieSecure and
+         cookieSameSite): set here, Secure would break the sites served over http. -->
+    <session-config>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+        <tracking-mode>COOKIE</tracking-mode>
+    </session-config>
 </web-app>
