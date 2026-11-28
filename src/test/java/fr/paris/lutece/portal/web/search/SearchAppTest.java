@@ -113,6 +113,34 @@ public class SearchAppTest extends LuteceTestCase
     }
 
     /**
+     * The operator and the type filters written back in the page never carry a marker resolved after the rendering
+     */
+    @Test
+    public void testOperatorAndTypesDoNotCarryMarkers( ) throws SiteMessageException
+    {
+        String strKey = "portal.site.site_property.junit_search_marker";
+        fr.paris.lutece.portal.service.datastore.DatastoreService.setDataValue( strKey, "junitresolvedvalue" );
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.addParameter( "query", "lutece" );
+            request.addParameter( "default_operator", "#dskey{" + strKey + "}" );
+            request.addParameter( "type_filter", "#dskey{" + strKey + "}" );
+            String strContent = instance.getPage( request, 0, null ).getContent( );
+            assertFalse( strContent.contains( "junitresolvedvalue" ), "marker not resolved" );
+
+            MockHttpServletRequest valid = new MockHttpServletRequest( );
+            valid.addParameter( "query", "lutece" );
+            valid.addParameter( "default_operator", "and" );
+            assertNotNull( instance.getPage( valid, 0, null ).getContent( ) );
+        }
+        finally
+        {
+            fr.paris.lutece.portal.service.datastore.DatastoreService.removeData( strKey );
+        }
+    }
+
+    /**
      * The date pickers of the date filter post the date in the format the server parses (not the ISO default of the picker)
      */
     @Test

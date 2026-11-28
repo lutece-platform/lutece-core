@@ -254,9 +254,11 @@ public class SearchApp implements XPageApplication
         sbUrl = sbUrl.append( url.getUrl( ) );
 
         Map<String, Object> model = new HashMap<>( );
-        if ( StringUtils.isNotBlank( request.getParameter( PARAMETER_DEFAULT_OPERATOR ) ) )
+        String strDefaultOperator = getDefaultOperator( request );
+
+        if ( strDefaultOperator != null )
         {
-            sbUrl = sbUrl.append( "&default_operator=" + request.getParameter( PARAMETER_DEFAULT_OPERATOR ) );
+            sbUrl = sbUrl.append( "&default_operator=" + strDefaultOperator );
         }
 
         // Keep the active filters in the pagination links so they are not lost when browsing result pages
@@ -264,13 +266,9 @@ public class SearchApp implements XPageApplication
         appendUrlParameter( sbUrl, PARAMETER_DATE_BEFORE, request.getParameter( PARAMETER_DATE_BEFORE ) );
         appendUrlParameter( sbUrl, PARAMETER_DATE_FILTER_PRESET, request.getParameter( PARAMETER_DATE_FILTER_PRESET ) );
 
-        String [ ] selectedTypes = request.getParameterValues( PARAMETER_TYPE_FILTER );
-        if ( selectedTypes != null )
+        for ( String strType : getSelectedTypes( request ) )
         {
-            for ( String strType : selectedTypes )
-            {
-                appendUrlParameter( sbUrl, PARAMETER_TYPE_FILTER, strType );
-            }
+            appendUrlParameter( sbUrl, PARAMETER_TYPE_FILTER, strType );
         }
 
         Paginator<SearchResult> paginator = new Paginator<>( listResults, nNbItemsPerPage, sbUrl.toString( ), PARAMETER_PAGE_INDEX, strCurrentPageIndex );
@@ -303,9 +301,9 @@ public class SearchApp implements XPageApplication
         model.putAll( SearchParameterHome.findAll( ) );
 
         // Override the configured default operator with the one submitted, so the form reflects the current selection (must be done after findAll)
-        if ( StringUtils.isNotBlank( request.getParameter( PARAMETER_DEFAULT_OPERATOR ) ) )
+        if ( strDefaultOperator != null )
         {
-            model.put( PARAMETER_DEFAULT_OPERATOR, request.getParameter( PARAMETER_DEFAULT_OPERATOR ) );
+            model.put( PARAMETER_DEFAULT_OPERATOR, strDefaultOperator );
         }
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_RESULTS, locale, model );
@@ -356,7 +354,29 @@ public class SearchApp implements XPageApplication
     {
         String [ ] typeFilter = request.getParameterValues( PARAMETER_TYPE_FILTER );
 
-        return ( typeFilter != null ) ? Arrays.asList( typeFilter ) : Collections.emptyList( );
+        // the types are written back in the page: a value holding the characters of the markers resolved after the rendering (#i18n{…},
+        // #dskey{…}) or of the markup is never a type
+        return ( typeFilter != null ) ? Arrays.stream( typeFilter ).filter( strType -> StringUtils.containsNone( strType, "#{}<>" ) ).toList( )
+                : Collections.emptyList( );
+    }
+
+    /**
+     * Gives the default operator of the request, only AND or OR: the value is written back in the page and in the links
+     *
+     * @param request
+     *            The HTTP request
+     * @return AND, OR, or null if the request has no valid operator
+     */
+    private static String getDefaultOperator( HttpServletRequest request )
+    {
+        String strOperator = request.getParameter( PARAMETER_DEFAULT_OPERATOR );
+
+        if ( "AND".equalsIgnoreCase( strOperator ) || "OR".equalsIgnoreCase( strOperator ) )
+        {
+            return strOperator.toUpperCase( java.util.Locale.ROOT );
+        }
+
+        return null;
     }
 
     /**

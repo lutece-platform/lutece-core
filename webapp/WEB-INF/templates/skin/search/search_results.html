@@ -83,7 +83,7 @@
                     <@cLabel for='default_operator' label='#i18n{portal.search.search_results.operator}' />
                     <@cSelect id='default_operator' name='default_operator' class='sort-select'>
                         <#list ["OR","AND"] as operator>
-                            <@cOption value=operator! selected=(operator = default_operator) label='#i18n{portal.search.advanced_parameters.defaultOperator.${operator?upper_case}}' />
+                            <@cOption value=operator! selected=(operator = (default_operator!'')) label='#i18n{portal.search.advanced_parameters.defaultOperator.${operator?upper_case}}' />
                         </#list>
                     </@cSelect>
                 </@cBlock>
