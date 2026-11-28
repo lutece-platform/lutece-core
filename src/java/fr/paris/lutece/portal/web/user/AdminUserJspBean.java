@@ -1337,12 +1337,11 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             String strUpdateUsers = multipartRequest.getParameter( PARAMETER_UPDATE_USERS );
             boolean bUpdateUsers = StringUtils.isNotEmpty( strUpdateUsers );
 
-            _importAdminUserService.setUpdateExistingUsers( bUpdateUsers );
-
             List<CSVMessageDescriptor> listMessages;
 
-            // Each line is checked against what the current user may do: level, rights, roles, workgroups and users to update
-            _importAdminUserService.setImportingUser( getUser( ) );
+            // Each line is checked against what the current user may do: level, rights, roles, workgroups and users to update. The option
+            // is kept in the thread of this import, not in the shared service
+            _importAdminUserService.setImportingUser( getUser( ), bUpdateUsers );
 
             try
             {

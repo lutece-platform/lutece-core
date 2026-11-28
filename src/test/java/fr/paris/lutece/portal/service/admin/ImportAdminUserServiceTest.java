@@ -101,6 +101,37 @@ public class ImportAdminUserServiceTest extends LuteceTestCase
     }
 
     /**
+     * The option "update the existing users" of an import is kept in its thread: another import, or a call of the shared setter, does not
+     * change it while the lines are read
+     */
+    @Test
+    public void testUpdateOptionKeptInTheThreadOfTheImport( ) throws Exception
+    {
+        ImportAdminUserService service = new DefaultImportAdminUserService( _attributeService );
+        AdminUser manager = new AdminUser( );
+        manager.setUserLevel( 2 );
+        manager.setAccessCode( "manager" );
+        service.setImportingUser( manager, false );
+        try
+        {
+            // another administrator starts an import with the option checked, in another thread
+            Thread other = new Thread( ( ) -> {
+                service.setImportingUser( manager, true );
+                service.setUpdateExistingUsers( true );
+            } );
+            other.start( );
+            other.join( );
+            assertFalse( service.getUpdateExistingUsers( ), "the option of this import is unchanged" );
+        }
+        finally
+        {
+            service.setImportingUser( null );
+        }
+        service.setUpdateExistingUsers( false );
+        assertFalse( service.getUpdateExistingUsers( ), "outside an import, the shared option applies" );
+    }
+
+    /**
      * The lines are checked against what the importing user may do, and against the e-mail rules
      */
     @Test

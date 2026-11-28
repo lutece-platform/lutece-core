@@ -58,6 +58,8 @@ public abstract class ImportAdminUserService extends CSVReaderService
     private static final String MESSAGE_USERS_IMPORTED = "portal.users.import_users_from_file.usersImported";
 
     private static final ThreadLocal<AdminUser> IMPORTING_USER = new ThreadLocal<>( );
+    // the option of the import running in the current thread: the service is shared by all the administrators
+    private static final ThreadLocal<Boolean> UPDATE_EXISTING_USERS = new ThreadLocal<>( );
     private Character _strAttributesSeparator;
     private boolean _bUpdateExistingUsers;
 
@@ -73,10 +75,30 @@ public abstract class ImportAdminUserService extends CSVReaderService
         if ( user == null )
         {
             IMPORTING_USER.remove( );
+            UPDATE_EXISTING_USERS.remove( );
         }
         else
         {
             IMPORTING_USER.set( user );
+        }
+    }
+
+    /**
+     * Set the user who imports the file and the option of his import in the current thread: concurrent imports of several administrators
+     * keep their own option. Must be reset with {@code setImportingUser( null )} once the import is done.
+     *
+     * @param user
+     *            The user who imports the file
+     * @param bUpdateExistingUsers
+     *            True to update the existing users, false to refuse the lines of existing users
+     */
+    public void setImportingUser( AdminUser user, boolean bUpdateExistingUsers )
+    {
+        setImportingUser( user );
+
+        if ( user != null )
+        {
+            UPDATE_EXISTING_USERS.set( bUpdateExistingUsers );
         }
     }
 
@@ -187,7 +209,9 @@ public abstract class ImportAdminUserService extends CSVReaderService
      */
     public boolean getUpdateExistingUsers( )
     {
-        return _bUpdateExistingUsers;
+        Boolean bThreadOption = UPDATE_EXISTING_USERS.get( );
+
+        return ( bThreadOption != null ) ? bThreadOption : _bUpdateExistingUsers;
     }
 
     /**
