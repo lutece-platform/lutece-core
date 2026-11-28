@@ -65,6 +65,12 @@ public class PageServiceTest extends LuteceTestCase
     @BeforeEach
     public void setUp( ) throws Exception
     {
+        // the page cache service registers itself on the first page rendered
+        MockHttpServletRequest warmUp = new MockHttpServletRequest( );
+        LocalVariables.setLocal( null, warmUp, new MockHttpServletResponse( ) );
+        warmUp.addParameter( Parameters.PAGE_ID, "1" );
+        pageService.getPage( warmUp, 0 );
+
         // activate the page cache
         List<CacheableService<?, ?>> services = CacheService.getCacheableServicesList( );
 
@@ -156,6 +162,70 @@ public class PageServiceTest extends LuteceTestCase
         }
 
         assertEquals( 1, pageCache.getCacheSize( ) );
+    }
+
+    private CacheableService<?, ?> resetPageCache( )
+    {
+        for ( CacheableService<?, ?> cs : CacheService.getCacheableServicesList( ) )
+        {
+            if ( cs instanceof PageCacheService )
+            {
+                cs.resetCache( );
+                return cs;
+            }
+        }
+        fail( "no page cache" );
+        return null;
+    }
+
+    /**
+     * A base_url request parameter never enters the cache key: a page rendered for another host is not served to the visitors of the site
+     *
+     * @throws SiteMessageException
+     */
+    @Test
+    public void testBaseUrlParameterNotInKey( ) throws SiteMessageException
+    {
+        resetPageCache( );
+        HttpServletResponse response = new MockHttpServletResponse( );
+
+        // request on another host, giving the base url of the site
+        MockHttpServletRequest poisoning = new MockHttpServletRequest( );
+        poisoning.setServerName( "junit-other-host" );
+        LocalVariables.setLocal( null, poisoning, response );
+        poisoning.addParameter( Parameters.PAGE_ID, "1" );
+        poisoning.addParameter( Parameters.BASE_URL, "http://localhost/" );
+        pageService.getPage( poisoning, 0 );
+
+        MockHttpServletRequest visitor = new MockHttpServletRequest( );
+        LocalVariables.setLocal( null, visitor, response );
+        visitor.addParameter( Parameters.PAGE_ID, "1" );
+        String strPage = pageService.getPage( visitor, 0 );
+        assertTrue( strPage.contains( "<base href=\"http://localhost/\">" ), "the visitor gets the page of his host" );
+        assertFalse( strPage.contains( "junit-other-host" ) );
+    }
+
+    /**
+     * The page id of the key is the id of the page rendered: 01, +1 and unknown ids do not add entries
+     *
+     * @throws SiteMessageException
+     */
+    @Test
+    public void testPageIdNormalizedInKey( ) throws SiteMessageException
+    {
+        CacheableService<?, ?> pageCache = resetPageCache( );
+        HttpServletResponse response = new MockHttpServletResponse( );
+        int nRoot = fr.paris.lutece.portal.service.portal.PortalService.getRootPageId( );
+
+        for ( String strId : new String [ ] { String.valueOf( nRoot ), "0" + nRoot, "+" + nRoot, "987654321", "987654322" } )
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            LocalVariables.setLocal( null, request, response );
+            request.addParameter( Parameters.PAGE_ID, strId );
+            pageService.getPage( request, 0 );
+        }
+
+        assertEquals( 1, pageCache.getCacheSize( ), "one entry: the root page" );
     }
 
     /**

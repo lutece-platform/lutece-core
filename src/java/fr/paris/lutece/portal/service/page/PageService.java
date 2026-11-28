@@ -296,6 +296,27 @@ public class PageService implements IPageService, ImageResourceProvider
            return generatedPage;
     }
 
+    /**
+     * Gives the id of the page that {@link #buildPageContent} renders for a page id
+     *
+     * @param strIdPage
+     *            the page id of the request
+     * @return the id of the page rendered (the home page for an unknown id), or the value itself if it is not a number (nothing is
+     *         rendered nor cached)
+     */
+    private static String getRenderedPageId( String strIdPage )
+    {
+        try
+        {
+            int nIdPage = Integer.parseInt( strIdPage );
+            return String.valueOf( PageHome.checkPageExist( nIdPage ) ? nIdPage : PortalService.getRootPageId( ) );
+        }
+        catch( NumberFormatException e )
+        {
+            return strIdPage;
+        }
+    }
+
     private Map<String, String> readRequestParams( HttpServletRequest request, String strIdPage )
     {
         Enumeration<?> enumParam = request.getParameterNames( );
@@ -307,15 +328,13 @@ public class PageService implements IPageService, ImageResourceProvider
             htParamRequest.put( paramName, request.getParameter( paramName ) );
         }
 
-        if ( !htParamRequest.containsKey( Parameters.PAGE_ID ) )
-        {
-            htParamRequest.put( Parameters.PAGE_ID, strIdPage );
-        }
+        // The page id of the key is the id of the page rendered: 05, +5 and unknown ids (rendered as the home page) do not add entries, and
+        // the invalidation of a page finds all its entries
+        htParamRequest.put( Parameters.PAGE_ID, getRenderedPageId( strIdPage ) );
 
-        if ( !htParamRequest.containsKey( Parameters.BASE_URL ) )
-        {
-            htParamRequest.put( Parameters.BASE_URL, AppPathService.getBaseUrl( request ) );
-        }
+        // The base url of the key is the one the page is rendered with, never a request parameter: otherwise a page rendered for another
+        // host would be served to the visitors of the site
+        htParamRequest.put( Parameters.BASE_URL, AppPathService.getBaseUrl( request ) );
 
         // The theme of the key is the theme of the user, never the request parameter: without a theme service a
         // random ?theme= would add one rendered page per value
