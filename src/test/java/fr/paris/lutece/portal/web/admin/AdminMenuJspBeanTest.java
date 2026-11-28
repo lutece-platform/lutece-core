@@ -72,6 +72,7 @@ import fr.paris.lutece.portal.business.dashboard.DashboardHome;
 import fr.paris.lutece.portal.service.dashboard.IDashboardComponent;
 import fr.paris.lutece.portal.business.user.log.UserLog;
 import fr.paris.lutece.portal.business.user.log.UserLogHome;
+import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.util.password.IPassword;
@@ -731,7 +732,8 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
         String strUrl = instance.doModifyDefaultAdminUserPassword( request );
 
-        assertEquals( AdminAuthenticationService.getInstance( ).getLoginPageUrl( ), strUrl );
+        assertEquals( AppPathService.getAbsoluteUrl( request, AdminAuthenticationService.getInstance( ).getLoginPageUrl( ) ), strUrl );
+        assertTrue( strUrl.startsWith( "http" ), "absolute URL: the JSP is under jsp/admin/user/ " + strUrl );
     }
 
     private LuteceDefaultAdminUser insertPasswordUser( String strPassword )

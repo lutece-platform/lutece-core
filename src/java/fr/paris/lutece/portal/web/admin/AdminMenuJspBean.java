@@ -616,8 +616,9 @@ public class AdminMenuJspBean implements Serializable
 
         if ( user == null )
         {
-            // public URL (reached during a forced password change): without a signed in administrator, back to the login page
-            return AdminAuthenticationService.getInstance( ).getLoginPageUrl( );
+            // public URL (reached during a forced password change): without a signed in administrator, back to the login page, absolute
+            // (the JSP is under jsp/admin/user/; the login page of an external authentication module may already be absolute)
+            return AppPathService.getAbsoluteUrl( request, AdminAuthenticationService.getInstance( ).getLoginPageUrl( ) );
         }
 
         // the token first: without it, no answer tells a right current password from a wrong one
