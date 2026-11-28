@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.business.user.authentication;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
+
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.test.LuteceTestCase;
@@ -193,6 +195,8 @@ public class PasswordFactoryTest extends LuteceTestCase
     public void testGetDummyPassword( )
     {
         IPassword password = passwordFactory.getDummyPassword( );
+        // built once: getting it costs no derivation, so that an unknown access code costs one derivation (its check), like a known one
+        assertSame( password, passwordFactory.getDummyPassword( ) );
         assertEquals( false, password.check( "PASSWORD" ) );
         assertEquals( false, password.check( "BAR" ) );
         assertEquals( false, password.check( "\0" ) );

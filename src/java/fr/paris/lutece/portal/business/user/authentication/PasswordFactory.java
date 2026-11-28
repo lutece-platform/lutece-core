@@ -91,7 +91,7 @@ class PasswordFactory implements IPasswordFactory
             case PBKDF2WITHHMACSHA512_STORAGE_TYPE:
                 return new PBKDF2WithHmacSHA512Password( password );
             case DUMMY_STORAGE_TYPE:
-                return new DummyPassword( );
+                return DummyPassword.INSTANCE;
             default:
                 return new DigestPassword( storageType, password );
         }
@@ -361,13 +361,16 @@ class PasswordFactory implements IPasswordFactory
     }
 
     /**
-     * Dummy password which never matches a user password, but takes the same time as the PBKDF2Password to do so.
+     * Dummy password which never matches a user password, but takes the same time to check as a stored PBKDF2Password.
      */
     private static final class DummyPassword extends PBKDF2WithHmacSHA512Password
     {
-        DummyPassword( )
+        // built once: a stored password read from the database costs no derivation, only its check does. The dummy password costs the same:
+        // one derivation, in check (a dummy built at each login would cost two, telling an unknown access code by the response time)
+        static final DummyPassword INSTANCE = new DummyPassword( );
+
+        private DummyPassword( )
         {
-            // take the same time to construct as a proper PBKDF2Password
             super( "", PASSWORD_REPRESENTATION.CLEARTEXT );
         }
 
