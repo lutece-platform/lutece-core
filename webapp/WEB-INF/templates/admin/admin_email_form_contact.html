@@ -1,0 +1,6 @@
+<#assign email_title>#i18n{portal.admin.admin_form_contact.email.subject}</#assign>
+<@emailTemplate title=email_title>
+<h2>${site_name!}</h2>
+<#-- message typed in the anonymous contact form: written as text (auto-escaped), line breaks kept -->
+<p style="white-space: pre-wrap">${message}</p>
+</@emailTemplate>

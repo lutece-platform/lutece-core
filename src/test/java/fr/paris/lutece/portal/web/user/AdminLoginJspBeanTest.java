@@ -844,4 +844,88 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
             }
         }
     }
+
+    private MockHttpServletRequest formContactRequest( String strIp, String strMessage, boolean bToken )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.setRemoteAddr( strIp );
+        request.addParameter( "message_contact", strMessage );
+        if ( bToken )
+        {
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_form_contact.html" ) );
+        }
+        return request;
+    }
+
+    private static String randomIp( )
+    {
+        SecureRandom random = new SecureRandom( );
+        return "10." + random.nextInt( 256 ) + "." + random.nextInt( 256 ) + "." + random.nextInt( 256 );
+    }
+
+    /**
+     * The anonymous contact form is refused without its security token: no mail
+     */
+    @Test
+    public void testDoFormContactWithoutTokenIsRefused( )
+    {
+        drainMailQueue( );
+        MockHttpServletRequest request = formContactRequest( randomIp( ), "hello", false );
+
+        assertThrows( AccessDeniedException.class, ( ) -> bean.doFormContact( request ) );
+        assertTrue( AlternativeMockMailQueue.getSentMails( ).isEmpty( ), "no mail sent" );
+    }
+
+    /**
+     * The message is sent as text in the mail template (escaped), one mail per administrator, each with one recipient
+     */
+    @Test
+    public void testDoFormContactOneEscapedMailPerAdministrator( ) throws AccessDeniedException
+    {
+        user.setUserLevel( 0 );
+        adminUserDAO.store( user );
+        drainMailQueue( );
+
+        bean.doFormContact( formContactRequest( randomIp( ), "<b>bold</b> <a href=\"https://example.test/x\">link</a>", true ) );
+
+        List<MailItem> mails = AlternativeMockMailQueue.getSentMails( );
+        assertFalse( mails.isEmpty( ), "mails sent" );
+        assertTrue( mails.stream( ).anyMatch( m -> user.getEmail( ).equals( m.getRecipientsTo( ) ) ), "a mail to the administrator of level 0" );
+        for ( MailItem mail : mails )
+        {
+            assertFalse( mail.getRecipientsTo( ).contains( ";" ), "one recipient per mail: " + mail.getRecipientsTo( ) );
+            assertFalse( mail.getMessage( ).contains( "<b>bold</b>" ) || mail.getMessage( ).contains( "<a href=\"https://example.test" ),
+                    "message escaped: " + mail.getMessage( ) );
+            assertTrue( mail.getMessage( ).contains( "&lt;b&gt;bold&lt;/b&gt;" ), "message kept as text: " + mail.getMessage( ) );
+        }
+    }
+
+    /**
+     * The contact form sends at most the configured number of messages per address within the interval (default 3 per 60 minutes)
+     */
+    @Test
+    public void testDoFormContactLimitedPerAddress( ) throws AccessDeniedException
+    {
+        String strIp = randomIp( );
+        for ( int i = 0; i < 3; i++ )
+        {
+            MockHttpServletRequest request = formContactRequest( strIp, "message " + i, true );
+            bean.doFormContact( request );
+            assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_form_contact.sendingSuccess", Locale.FRENCH ),
+                    AdminMessageService.getMessage( request ).getText( Locale.FRENCH ), "message " + i );
+        }
+        drainMailQueue( );
+        MockHttpServletRequest request = formContactRequest( strIp, "message 4", true );
+
+        bean.doFormContact( request );
+
+        assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_form_contact.tooManyMessages", Locale.FRENCH ),
+                AdminMessageService.getMessage( request ).getText( Locale.FRENCH ) );
+        assertTrue( AlternativeMockMailQueue.getSentMails( ).isEmpty( ), "no mail sent" );
+        // another address is not limited
+        MockHttpServletRequest other = formContactRequest( randomIp( ), "message", true );
+        bean.doFormContact( other );
+        assertEquals( I18nService.getLocalizedString( "portal.admin.message.admin_form_contact.sendingSuccess", Locale.FRENCH ),
+                AdminMessageService.getMessage( other ).getText( Locale.FRENCH ) );
+    }
 }

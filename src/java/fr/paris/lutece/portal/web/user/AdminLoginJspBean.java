@@ -71,12 +71,15 @@ import java.io.IOException;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.Serializable;
+import java.util.ArrayDeque;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.security.auth.login.AccountLockedException;
 import javax.security.auth.login.FailedLoginException;
@@ -140,6 +143,13 @@ public class AdminLoginJspBean implements Serializable
     private static final String TEMPLATE_ADMIN_RESET_PASSWORD = "admin/admin_reset_password.html";
     private static final String TEMPLATE_ADMIN_FORGOT_LOGIN = "admin/admin_forgot_login.html";
     private static final String TEMPLATE_ADMIN_FORM_CONTACT = "admin/admin_form_contact.html";
+    private static final String TEMPLATE_ADMIN_EMAIL_FORM_CONTACT = "admin/admin_email_form_contact.html";
+    private static final String MARK_MESSAGE = "message";
+    private static final String MESSAGE_FORM_CONTACT_TOO_MANY = "portal.admin.message.admin_form_contact.tooManyMessages";
+    private static final String PROPERTY_FORM_CONTACT_MAX_MESSAGES = "lutece.admin.formContact.maxMessages";
+    private static final String PROPERTY_FORM_CONTACT_INTERVAL_MINUTES = "lutece.admin.formContact.intervalMinutes";
+    // dates of the messages sent by the contact form, per client address (this instance only)
+    private static final Map<String, Deque<Long>> _mapFormContactSendings = new ConcurrentHashMap<>( );
     private static final String TEMPLATE_ADMIN_EMAIL_FORGOT_PASSWORD = "admin/admin_email_forgot_password.html";
     private static final String TEMPLATE_ADMIN_EMAIL_FORGOT_LOGIN = "admin/admin_email_forgot_login.html";
 
@@ -401,6 +411,7 @@ public class AdminLoginJspBean implements Serializable
         Locale locale = AdminUserService.getLocale( request );
 
         model.put( MARK_PARAM_VERSION, AppInfo.getVersion( ) );
+        model.put( MARK_TOKEN, _securityTokenService.getToken( request, TEMPLATE_ADMIN_FORM_CONTACT ) );
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_ADMIN_FORM_CONTACT, locale, model );
 
@@ -737,8 +748,13 @@ public class AdminLoginJspBean implements Serializable
      *            The {@link HttpServletRequest}
      * @return an adminMessage
      */
-    public String doFormContact( HttpServletRequest request )
+    public String doFormContact( HttpServletRequest request ) throws AccessDeniedException
     {
+        if ( !_securityTokenService.validate( request, TEMPLATE_ADMIN_FORM_CONTACT ) )
+        {
+            throw new AccessDeniedException( ERROR_INVALID_TOKEN );
+        }
+
         // Get message, check if empty
         String strMessage = request.getParameter( PARAMETER_MESSAGE );
 
@@ -746,6 +762,12 @@ public class AdminLoginJspBean implements Serializable
         {
             return AdminMessageService.getMessageUrlReturningTo( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP,
                     AppPathService.getBaseUrl( request ) + JSP_PATH_ADMIN + JSP_URL_FORM_CONTACT );
+        }
+
+        if ( !registerFormContactSending( SecurityUtil.getRealIp( request ) ) )
+        {
+            return AdminMessageService.getMessageUrl( request, MESSAGE_FORM_CONTACT_TOO_MANY, AdminAuthenticationService.getInstance( ).getLoginPageUrl( ),
+                    AdminMessage.TYPE_STOP );
         }
 
         Locale locale = AdminUserService.getLocale( request );
@@ -764,29 +786,61 @@ public class AdminLoginJspBean implements Serializable
             nIdLevel = Integer.parseInt( strLevelId );
         }
 
-        Collection<AdminUser> adminUserList = AdminUserHome.findByLevel( nIdLevel );
-        StringBuilder sbMailsTo = new StringBuilder( CONSTANT_EMPTY_STRING );
+        // the message is written as text by the mail template (escaped), one mail per administrator
+        Map<String, Object> model = new HashMap<>( );
+        model.put( MARK_MESSAGE, strMessage );
+        model.put( MARK_SITE_NAME, PortalService.getSiteName( ) );
+        String strMail = AppTemplateService.getTemplate( TEMPLATE_ADMIN_EMAIL_FORM_CONTACT, locale, model ).getHtml( );
+        String strSenderEmail = MailService.getNoReplyEmail( );
+        String strEmailSubject = I18nService.getLocalizedString( MESSAGE_EMAIL_ADMIN_SUBJECT, locale );
 
-        for ( AdminUser adminUser : adminUserList )
+        for ( AdminUser adminUser : AdminUserHome.findByLevel( nIdLevel ) )
         {
             if ( StringUtil.checkEmail( adminUser.getEmail( ) ) )
             {
-                sbMailsTo.append( adminUser.getEmail( ) ).append( CONSTANT_EMAIL_DELIMITER );
+                MailService.sendMailHtml( adminUser.getEmail( ), strSenderEmail, strSenderEmail, strEmailSubject, strMail );
             }
-        }
-
-        String strMailsTo = sbMailsTo.toString( );
-
-        if ( !strMailsTo.equals( CONSTANT_EMPTY_STRING ) )
-        {
-            String strSenderEmail = MailService.getNoReplyEmail( );
-            String strEmailSubject = I18nService.getLocalizedString( MESSAGE_EMAIL_ADMIN_SUBJECT, locale );
-
-            MailService.sendMailHtml( strMailsTo, strSenderEmail, strSenderEmail, strEmailSubject, strMessage );
         }
 
         return AdminMessageService.getMessageUrl( request, MESSAGE_ADMIN_SENDING_SUCCESS, AdminAuthenticationService.getInstance( ).getLoginPageUrl( ),
                 AdminMessage.TYPE_INFO );
+    }
+
+    /**
+     * Records a message of the contact form sent from an address, unless this address already sent the maximum number of messages within the
+     * interval (properties lutece.admin.formContact.maxMessages, default 3, and lutece.admin.formContact.intervalMinutes, default 60)
+     *
+     * @param strAddress
+     *            the client address
+     * @return true if the message may be sent, false if the limit is reached
+     */
+    private static boolean registerFormContactSending( String strAddress )
+    {
+        int nMax = AppPropertiesService.getPropertyInt( PROPERTY_FORM_CONTACT_MAX_MESSAGES, 3 );
+        long lInterval = 60_000L * AppPropertiesService.getPropertyInt( PROPERTY_FORM_CONTACT_INTERVAL_MINUTES, 60 );
+        long lNow = System.currentTimeMillis( );
+        boolean [ ] accepted = new boolean [ 1];
+
+        _mapFormContactSendings.compute( String.valueOf( strAddress ), ( strKey, dates ) -> {
+            Deque<Long> deque = ( dates == null ) ? new ArrayDeque<>( ) : dates;
+            while ( !deque.isEmpty( ) && ( deque.peekFirst( ) <= lNow - lInterval ) )
+            {
+                deque.pollFirst( );
+            }
+            accepted [0] = deque.size( ) < nMax;
+            if ( accepted [0] )
+            {
+                deque.addLast( lNow );
+            }
+            return deque.isEmpty( ) ? null : deque;
+        } );
+        // forget the addresses whose messages are all older than the interval (atomic per address)
+        for ( String strKey : _mapFormContactSendings.keySet( ) )
+        {
+            _mapFormContactSendings.computeIfPresent( strKey, ( k, deque ) -> ( deque.peekLast( ) <= lNow - lInterval ) ? null : deque );
+        }
+
+        return accepted [0];
     }
 
     /**
