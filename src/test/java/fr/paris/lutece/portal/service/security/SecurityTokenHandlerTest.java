@@ -71,6 +71,7 @@ public class SecurityTokenHandlerTest extends LuteceTestCase
     private static final String ACTION_HOMONYM = "doCreateAccount";
     private static final String XPAGE_HOMONYM = "homonymxpage";
     private static final String XPAGE_NON_MVC = "nonmvcxpage";
+    private static final String XPAGE_SHARED = "sharedxpage";
     private static final String TOKEN_FIELD = "<input type=\"hidden\" name=\"_csrftoken\" value=\"" + TOKEN + "\" >";
 
     @Inject
@@ -471,6 +472,23 @@ public class SecurityTokenHandlerTest extends LuteceTestCase
         _handler.registerMvcController( XPAGE_NON_MVC, NonMvcXPage.class.getDeclaredMethods( ) );
         _handler.registerActions( XPAGE_NON_MVC, NonMvcXPage.class.getDeclaredMethods( ) );
         assertTrue( _handler.shouldNotFilter( xpagePost( XPAGE_NON_MVC, "doSomething" ) ) );
+    }
+
+    /**
+     * An XPage action requested through a back office page that renders the XPages (page preview) is checked as on the front office
+     */
+    @Test
+    public void testXPageActionThroughThePagePreviewIsChecked( )
+    {
+        _handler.registerMvcController( XPAGE_SHARED, SharedTokenController.class.getDeclaredMethods( ) );
+        _handler.registerActions( XPAGE_SHARED, SharedTokenController.class.getDeclaredMethods( ) );
+        assertFalse( _handler.shouldNotFilter( xpagePost( XPAGE_SHARED, ACTION_OWN_TOKEN ) ), "front office" );
+
+        MockHttpServletRequest request = post( "/jsp/admin/site/AdminPagePreview.jsp", ACTION_OWN_TOKEN );
+        request.setParameter( "page", XPAGE_SHARED );
+        assertFalse( _handler.shouldNotFilter( request ), "page preview" );
+        request.setMethod( "GET" );
+        assertFalse( _handler.shouldNotFilter( request ), "page preview by GET" );
     }
 
     private MockHttpServletRequest xpagePost( String strPage, String strAction )

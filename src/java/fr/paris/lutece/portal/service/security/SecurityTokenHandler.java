@@ -430,11 +430,31 @@ public class SecurityTokenHandler
     private String getControllerName( HttpServletRequest request )
     {
         String strPageName = request.getParameter( PARAMETER_PAGE );
-        if ( null != strPageName && !request.getServletPath( ).startsWith( PATH_ADMIN ) )
+        if ( isXPageRequest( request, strPageName ) )
         {
             return strPageName;
         }
         return AppPathService.getRequestedPath( request );
+    }
+
+    /**
+     * Tells whether the request is handled by an XPage: a page parameter on the front office, or on a back office page that renders the XPages
+     * (the page preview) and is not itself a registered controller.
+     *
+     * @param request
+     *            The request
+     * @param strPageName
+     *            The page parameter
+     * @return true if the action of the request is an action of the XPage
+     */
+    private boolean isXPageRequest( HttpServletRequest request, String strPageName )
+    {
+        if ( null == strPageName )
+        {
+            return false;
+        }
+        return !request.getServletPath( ).startsWith( PATH_ADMIN )
+                || ( _handledControllers.contains( strPageName ) && !_handledControllers.contains( AppPathService.getRequestedPath( request ) ) );
     }
 
     /**
@@ -468,7 +488,7 @@ public class SecurityTokenHandler
 
         String strPageName = request.getParameter( PARAMETER_PAGE );
         String strPath = AppPathService.getRequestedPath( request );
-        if ( null != strPageName && !request.getServletPath( ).startsWith( PATH_ADMIN ) )
+        if ( isXPageRequest( request, strPageName ) )
         {
             return shouldNotFilterXPageAction( request, strPageName, strAction );
         }
