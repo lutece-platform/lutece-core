@@ -119,6 +119,33 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
         assertEquals( adminWorkgroup.getDescription( ) + "_mod", AdminWorkgroupHome.findByPrimaryKey( adminWorkgroup.getKey( ) ).getDescription( ) );
     }
 
+    /**
+     * The previous / next links of the assignment screen go only through the workgroups of the user: the keys of the others are not given
+     */
+    @Test
+    public void testAssignUsersNavigatorOnlyThroughOwnWorkgroups( ) throws AccessDeniedException
+    {
+        AdminWorkgroup other = new AdminWorkgroup( );
+        // just after the workgroup of the user in the order of the keys: the next link would give it
+        other.setKey( adminWorkgroup.getKey( ) + "0" );
+        other.setDescription( other.getKey( ) );
+        AdminWorkgroupHome.create( other );
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            login( request, getLevel1User( adminWorkgroup.getKey( ) ) );
+            // the list of the workgroups resets the navigator of the session
+            bean.getManageWorkgroups( request );
+            request.setParameter( "workgroup_key", adminWorkgroup.getKey( ) );
+            String strHtml = bean.getAssignUsers( request );
+            assertFalse( strHtml.contains( other.getKey( ) ), "key of a workgroup of which the user is not a member" );
+        }
+        finally
+        {
+            AdminWorkgroupHome.remove( other.getKey( ) );
+        }
+    }
+
     @Test
     public void testDoAssignUsersNotMember( ) throws AccessDeniedException
     {

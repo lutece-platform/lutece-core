@@ -698,7 +698,15 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
             int nCurrentItemId = 0;
             int nIndex = 0;
 
-            for ( AdminWorkgroup workgroup : AdminWorkgroupHome.findAll( ) )
+            // only the workgroups the list of the workgroups shows to the user: the keys of the others are not given
+            java.util.Collection<AdminWorkgroup> listWorkgroups = AdminWorkgroupHome.findAll( );
+            AdminUser currentUser = getUser( );
+            if ( !currentUser.isAdmin( ) )
+            {
+                listWorkgroups = AdminWorkgroupService.getAuthorizedCollection( listWorkgroups, (User) currentUser );
+            }
+
+            for ( AdminWorkgroup workgroup : listWorkgroups )
             {
                 if ( ( workgroup != null ) && StringUtils.isNotBlank( workgroup.getKey( ) ) )
                 {
