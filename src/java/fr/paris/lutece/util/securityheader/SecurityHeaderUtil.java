@@ -62,10 +62,10 @@ public class SecurityHeaderUtil
         String value = securityHeader.getValue( );
         if( securityHeaderConfigItemList != null && !securityHeaderConfigItemList.isEmpty( ) )
         {
-        	String url = getCurrentUrl( request );
+        	List<String> listUrls = getCurrentUrls( request );
         	for( SecurityHeaderConfigItem securityHeaderConfigItem : securityHeaderConfigItemList )
             {
-            	if( PATH_MATCHER.match( securityHeaderConfigItem.getUrlPattern( ), url ) )
+            	if( listUrls.stream( ).anyMatch( url -> PATH_MATCHER.match( securityHeaderConfigItem.getUrlPattern( ), url ) ) )
         		{
         			value = securityHeaderConfigItem.getHeaderCustomValue( );
     			    break;
@@ -81,6 +81,46 @@ public class SecurityHeaderUtil
 	 * @param request the request
 	 * @return current url
 	 */
+	/**
+	 * Gives the forms of the current url a pattern is compared to: the raw url, the url with the decoded query, and the url with each
+	 * parameter of the query alone. A pattern such as /jsp/site/Portal.jsp?page=moncompte* then matches whatever the order and the encoding
+	 * of the parameters.
+	 *
+	 * @param request the request
+	 * @return the forms of the url
+	 */
+	private static List<String> getCurrentUrls( HttpServletRequest request )
+	{
+		List<String> listUrls = new java.util.ArrayList<>( );
+		listUrls.add( getCurrentUrl( request ) );
+		String strQuery = request.getQueryString( );
+		if( !StringUtils.isBlank( strQuery ) )
+		{
+			String strPath = request.getServletPath( );
+			StringBuilder sbDecoded = new StringBuilder( );
+			for( String strPair : strQuery.split( "&" ) )
+			{
+				String strDecoded = decode( strPair );
+				listUrls.add( strPath + CONSTANT_QUESTION_MARK + strDecoded );
+				sbDecoded.append( sbDecoded.length( ) > 0 ? "&" : "" ).append( strDecoded );
+			}
+			listUrls.add( strPath + CONSTANT_QUESTION_MARK + sbDecoded );
+		}
+		return listUrls;
+	}
+
+	private static String decode( String strValue )
+	{
+		try
+		{
+			return java.net.URLDecoder.decode( strValue, java.nio.charset.StandardCharsets.UTF_8 );
+		}
+		catch( IllegalArgumentException e )
+		{
+			return strValue;
+		}
+	}
+
 	private static String getCurrentUrl( HttpServletRequest request )
 	{
 		String currentUrl = request.getServletPath( );
