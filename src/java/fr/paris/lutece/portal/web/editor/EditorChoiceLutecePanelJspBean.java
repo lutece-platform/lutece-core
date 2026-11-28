@@ -75,6 +75,13 @@ public class EditorChoiceLutecePanelJspBean extends PluginAdminPageJspBean
             throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
         String strEditorName = request.getParameter( PARAM_EDITOR_BACK_OFFICE );
+
+        // the name is part of the path of the template included by every page with an editor: only a listed editor
+        if ( !isListedEditor( RichTextEditorService.getListEditorsForBackOffice( request.getLocale( ) ), strEditorName ) )
+        {
+            return getInvalidEditorUrl( request, PARAM_EDITOR_BACK_OFFICE );
+        }
+
         RichTextEditorService.updateBackOfficeDefaultEditor( strEditorName );
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
@@ -96,8 +103,27 @@ public class EditorChoiceLutecePanelJspBean extends PluginAdminPageJspBean
             throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
         String strEditorName = request.getParameter( PARAM_EDITOR_FRONT_OFFICE );
+
+        if ( !isListedEditor( RichTextEditorService.getListEditorsForFrontOffice( request.getLocale( ) ), strEditorName ) )
+        {
+            return getInvalidEditorUrl( request, PARAM_EDITOR_FRONT_OFFICE );
+        }
+
         RichTextEditorService.updateFrontOfficeDefaultEditor( strEditorName );
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
+    }
+
+    private static boolean isListedEditor( fr.paris.lutece.util.ReferenceList listEditors, String strEditorName )
+    {
+        return ( strEditorName != null ) && listEditors.stream( ).anyMatch( editor -> strEditorName.equals( editor.getCode( ) ) );
+    }
+
+    private static String getInvalidEditorUrl( HttpServletRequest request, String strField )
+    {
+        return fr.paris.lutece.portal.service.message.AdminMessageService.getMessageUrl( request,
+                fr.paris.lutece.portal.web.constants.Messages.MESSAGE_INVALID_ENTRY, new Object [ ] {
+                        strField
+                }, fr.paris.lutece.portal.service.message.AdminMessage.TYPE_STOP );
     }
 }

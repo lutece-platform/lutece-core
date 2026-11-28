@@ -83,6 +83,29 @@ public class EditorChoiceLutecePanelJspBeanTest extends LuteceTestCase
 
         assertEquals( strBOEditor, RichTextEditorService.getBackOfficeDefaultEditor( ) );
     }
+    /**
+     * An editor name that is not listed is refused: it is part of the path of an included template
+     */
+    @Test
+    public void testDoUpdateEditorUnlistedNameRefused( ) throws AccessDeniedException
+    {
+        for ( String strName : new String [ ] { "unknown", "../../admin/admin_login" } )
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.setParameter( "editor_back_office", strName );
+            request.setParameter( "editor_front_office", strName );
+            request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( request, "admin/dashboard/admin/editor_dashboard.html" ) );
+            _instance.doUpdateBackOfficeEditor( request );
+            request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( request, "admin/dashboard/admin/editor_dashboard.html" ) );
+            _instance.doUpdateFrontOfficeEditor( request );
+
+            assertEquals( _boDefaultEditor, RichTextEditorService.getBackOfficeDefaultEditor( ), strName );
+            assertEquals( _foDefaultEditor, RichTextEditorService.getFrontOfficeDefaultEditor( ), strName );
+        }
+    }
+
     @Test
     public void testDoUpdateBackOfficeEditorInvalidToken( ) throws AccessDeniedException
     {
