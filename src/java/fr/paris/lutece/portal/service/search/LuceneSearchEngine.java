@@ -72,6 +72,7 @@ import fr.paris.lutece.portal.business.page.Page;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.date.DateUtil;
 
 /**
@@ -82,6 +83,8 @@ import fr.paris.lutece.util.date.DateUtil;
 public class LuceneSearchEngine implements SearchEngine
 {
     public static final int MAX_RESPONSES = 1000000;
+    private static final String PROPERTY_MAX_RESULTS = "lutece.search.maxResults";
+    private static final int DEFAULT_MAX_RESULTS = 1000;
     private static final String PARAMETER_TYPE_FILTER = "type_filter";
     private static final String PARAMETER_DATE_AFTER = "date_after";
     private static final String PARAMETER_DATE_BEFORE = "date_before";
@@ -286,7 +289,9 @@ public class LuceneSearchEngine implements SearchEngine
             }
 
             // Get results documents
-            TopDocs topDocs = searcher.search( query, MAX_RESPONSES );
+            // the number of documents loaded is bounded: the result list is paginated after the search
+            TopDocs topDocs = searcher.search( query, Math.min( MAX_RESPONSES, Math.max( 1,
+                    AppPropertiesService.getPropertyInt( PROPERTY_MAX_RESULTS, DEFAULT_MAX_RESULTS ) ) ) );
             ScoreDoc [ ] hits = topDocs.scoreDocs;
 
             for ( int i = 0; i < hits.length; i++ )
@@ -331,7 +336,8 @@ public class LuceneSearchEngine implements SearchEngine
 
         try
         {
-            return parser.parse( strQuery );
+            // a regular expression (/.../) is searched as words: a RegexpQuery typed by an anonymous visitor can be costly
+            return parser.parse( strQuery.replace( "/", "\\/" ) );
         }
         catch( org.apache.lucene.queryparser.classic.ParseException e )
         {

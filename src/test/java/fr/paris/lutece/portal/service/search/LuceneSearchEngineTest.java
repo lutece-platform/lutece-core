@@ -304,4 +304,34 @@ public class LuceneSearchEngineTest extends LuteceTestCase
             assertTrue( "errors logged: " + capture.getErrors( ), capture.getErrors( ).isEmpty( ) );
         }
     }
+
+    /**
+     * A regular expression typed in the search box (/.../) is searched as plain words, not run as a RegexpQuery
+     */
+    @Test
+    public void testRegularExpressionNotRun( ) throws Exception
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        assertEquals( 1, _engine.getSearchResults( "lutecebaz", request ).size( ), "plain word" );
+        assertEquals( 0, _engine.getSearchResults( "/lutece.*/", request ).size( ), "regular expression searched as words" );
+    }
+
+    /**
+     * The number of documents loaded for a search is bounded (lutece.search.maxResults, default 1000)
+     */
+    @Test
+    public void testResultsBounded( ) throws Exception
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        assertEquals( 2, _engine.getSearchResults( "lutecefoo lutecebaz", request ).size( ), "both documents" );
+        System.setProperty( "lutece.search.maxResults", "1" );
+        try
+        {
+            assertEquals( 1, _engine.getSearchResults( "lutecefoo lutecebaz", request ).size( ), "bounded to 1" );
+        }
+        finally
+        {
+            System.clearProperty( "lutece.search.maxResults" );
+        }
+    }
 }
