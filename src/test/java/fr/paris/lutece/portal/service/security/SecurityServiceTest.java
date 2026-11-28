@@ -108,12 +108,36 @@ public class SecurityServiceTest extends LuteceTestCase
 
             String newSessionId = request.getSession( true ).getId( );
 
-            // session Id should not changed during authentication process
-            assertTrue( sessionId.contentEquals( newSessionId ) );
+            // the session gets a new id at login (session fixation): a session id known before the login is no longer valid
+            assertFalse( sessionId.contentEquals( newSessionId ) );
         }
         catch( Exception e )
         {
             assertTrue( false );
         }
+    }
+
+    /**
+     * Registering the user at login gives the session a new id (a session id known before the login is no longer valid); registering the same
+     * user again keeps it
+     */
+    @Test
+    public void testRegisterUserRenewsTheSessionId( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        String strIdBefore = request.getSession( true ).getId( );
+        LuteceUser user = new MokeLuteceUser( "session_fixation_user", new MokeLuteceAuthentication( ) );
+
+        SecurityService.getInstance( ).registerUser( request, user );
+
+        String strIdAfter = request.getSession( false ).getId( );
+        assertNotEquals( strIdBefore, strIdAfter, "new session id at login" );
+        assertSame( user, SecurityService.getInstance( ).getRegisteredUser( request ) );
+
+        SecurityService.getInstance( ).registerUser( request, new MokeLuteceUser( "session_fixation_user", new MokeLuteceAuthentication( ) ) );
+        assertEquals( strIdAfter, request.getSession( false ).getId( ), "same user registered again (data refreshed): session id kept" );
+
+        SecurityService.getInstance( ).registerUser( request, new MokeLuteceUser( "another_user", new MokeLuteceAuthentication( ) ) );
+        assertNotEquals( strIdAfter, request.getSession( false ).getId( ), "another user: new session id" );
     }
 }

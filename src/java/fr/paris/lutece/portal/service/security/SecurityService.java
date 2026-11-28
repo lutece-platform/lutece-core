@@ -52,6 +52,8 @@ import fr.paris.lutece.util.http.SessionAttributeCache;
 import jakarta.enterprise.inject.ResolutionException;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.servlet.http.HttpServletRequest;
+
+import org.apache.commons.lang3.StringUtils;
 import jakarta.servlet.http.HttpSession;
 
 /**
@@ -370,6 +372,18 @@ public final class SecurityService
      */
     public void registerUser( HttpServletRequest request, LuteceUser user )
     {
+        // a user signing in gets a new session id: a session id known before the login is no longer valid. The same user registered again
+        // (user data refreshed by an authentication module, external authentication) keeps it
+        if ( ( user != null ) && ( request.getSession( false ) != null ) )
+        {
+            LuteceUser previous = getRegisteredUser( request );
+
+            if ( ( previous == null ) || !StringUtils.equals( previous.getName( ), user.getName( ) ) )
+            {
+                request.changeSessionId( );
+            }
+        }
+
         SessionAttributeCache.setAttribute( request, ATTRIBUTE_LUTECE_USER, user );
         
         if ( user != null )
