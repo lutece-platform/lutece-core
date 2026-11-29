@@ -301,6 +301,8 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             assertTrue( pass( filter, request,
                     ( req, resp ) -> fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, workgroup.getKey( ) ) ) );
             assertTrue( pass( filter, request, null ), "own addition: the session goes on" );
+            // the workgroup creation screen adds the new workgroup to the list of the session, after the own change of a former request
+            AdminAuthenticationService.getInstance( ).getRegisteredUser( request ).getUserWorkgroups( ).add( workgroup.getKey( ) );
             assertTrue( pass( filter, request,
                     ( req, resp ) -> fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeUserFromWorkgroup( stored, workgroup.getKey( ) ) ) );
             assertTrue( pass( filter, request, null ), "own withdrawal: the session goes on" );

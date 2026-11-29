@@ -111,7 +111,9 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
 
             if ( user.getUserWorkgroups( ) != null )
             {
-                user.setUserWorkgroups( user.getUserWorkgroups( ).stream( ).filter( workgroups::contains ).toList( ) );
+                // a modifiable list: the back office adds to it the workgroup the administrator creates
+                user.setUserWorkgroups( user.getUserWorkgroups( ).stream( ).filter( workgroups::contains )
+                        .collect( java.util.stream.Collectors.toCollection( java.util.ArrayList::new ) ) );
             }
         }
 
