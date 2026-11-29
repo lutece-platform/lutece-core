@@ -56,6 +56,8 @@ import fr.paris.lutece.portal.business.securityheader.SecurityHeaderPageCategory
 import fr.paris.lutece.portal.business.securityheader.SecurityHeaderType;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
+import fr.paris.lutece.portal.service.admin.AdminUserCredentialsService;
+import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.admin.PasswordResetException;
 import fr.paris.lutece.portal.service.message.AdminMessage;
@@ -181,7 +183,28 @@ public class AuthenticationFilter implements Filter
         	addBoLogoutPageSecurityHeaders(req, resp);	
         }
 
-        chain.doFilter( request, response );
+        AdminUser user = isPrivateUrl( req ) ? AdminAuthenticationService.getInstance( ).getRegisteredUser( req ) : null;
+
+        if ( user == null )
+        {
+            chain.doFilter( request, response );
+            return;
+        }
+
+        // a change of his own account by the administrator of this request keeps his session (new fingerprint taken at the end)
+        AdminUserCredentialsService.beginRequest( user.getUserId( ) );
+        try
+        {
+            chain.doFilter( request, response );
+        }
+        finally
+        {
+            if ( AdminUserCredentialsService.isOwnAccountChanged( ) )
+            {
+                AdminAuthenticationService.getInstance( ).refreshCredentials( req );
+            }
+            AdminUserCredentialsService.endRequest( );
+        }
     }
 
     /**

@@ -317,6 +317,27 @@ public final class AdminAuthenticationService
      * @throws UserNotSignedException
      *             if the session is ended
      */
+    /**
+     * Takes the current fingerprint of the administrator of the session, after a request in which he changed his own account
+     *
+     * @param request
+     *            the request
+     */
+    public void refreshCredentials( HttpServletRequest request )
+    {
+        AdminUser user = getRegisteredUser( request );
+
+        if ( user != null )
+        {
+            String strFingerprint = AdminUserCredentialsService.instance( ).getFingerprint( user.getUserId( ) );
+
+            if ( strFingerprint != null )
+            {
+                SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, strFingerprint );
+            }
+        }
+    }
+
     private void checkCredentials( HttpServletRequest request, AdminUser user ) throws UserNotSignedException
     {
         String strCurrent = AdminUserCredentialsService.instance( ).getFingerprint( user.getUserId( ) );

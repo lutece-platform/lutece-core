@@ -62,6 +62,9 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     private static final String CACHE_NAME = "core.adminUserCredentialsService";
     private static final String KEY_PREFIX = "core.admin.credentials.";
     private static final String ACCOUNT_WITHOUT_PASSWORD = "account";
+    // the administrator of the back office request running in the current thread, and whether this request changed his own account
+    private static final ThreadLocal<Integer> CURRENT_USER = new ThreadLocal<>( );
+    private static final ThreadLocal<Boolean> OWN_ACCOUNT_CHANGED = new ThreadLocal<>( );
 
     @PostConstruct
     public void init( )
@@ -115,6 +118,53 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     public void invalidateAll( )
     {
         resetCache( );
+        markIfOwnAccount( null );
+    }
+
+    /**
+     * Records the administrator of the back office request running in the current thread (authentication filter)
+     *
+     * @param nUserId
+     *            the user id
+     */
+    public static void beginRequest( int nUserId )
+    {
+        CURRENT_USER.set( nUserId );
+        OWN_ACCOUNT_CHANGED.remove( );
+    }
+
+    /**
+     * @return true if the back office request running in the current thread changed the account of its own administrator
+     */
+    public static boolean isOwnAccountChanged( )
+    {
+        return Boolean.TRUE.equals( OWN_ACCOUNT_CHANGED.get( ) );
+    }
+
+    /**
+     * Forgets the administrator of the request running in the current thread
+     */
+    public static void endRequest( )
+    {
+        CURRENT_USER.remove( );
+        OWN_ACCOUNT_CHANGED.remove( );
+    }
+
+    /**
+     * An administrator who changes his own account (e.g. creating a workgroup adds him to it) keeps his session: the request records it, and
+     * the authentication filter takes the new fingerprint at its end. A change made by another administrator ends the session.
+     *
+     * @param nUserId
+     *            the changed user, or null for a change of all the users
+     */
+    private static void markIfOwnAccount( Integer nUserId )
+    {
+        Integer nCurrent = CURRENT_USER.get( );
+
+        if ( ( nCurrent != null ) && ( ( nUserId == null ) || nCurrent.equals( nUserId ) ) )
+        {
+            OWN_ACCOUNT_CHANGED.set( Boolean.TRUE );
+        }
     }
 
     /**
@@ -126,6 +176,7 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     public void invalidate( int nUserId )
     {
         remove( KEY_PREFIX + nUserId );
+        markIfOwnAccount( nUserId );
     }
 
     private static String readFingerprint( int nUserId )

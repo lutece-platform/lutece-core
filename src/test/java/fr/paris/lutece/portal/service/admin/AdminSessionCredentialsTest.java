@@ -282,4 +282,52 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             AdminUserHome.remove( user.getUserId( ) );
         }
     }
+
+    /**
+     * An administrator who changes his own account in his own request (creating a workgroup adds him to it) keeps his session; the same
+     * change made outside his requests ends it
+     */
+    @Test
+    public void testOwnChangeKeepsTheSession( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        fr.paris.lutece.portal.business.workgroup.AdminWorkgroup workgroup = new fr.paris.lutece.portal.business.workgroup.AdminWorkgroup( );
+        workgroup.setKey( "junitown" + Math.abs( new SecureRandom( ).nextInt( ) ) );
+        workgroup.setDescription( "junit" );
+        fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.create( workgroup );
+        AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.setServletPath( "/jsp/admin/workgroup/DoCreateWorkgroup.jsp" );
+            AdminAuthenticationService.getInstance( ).registerUser( request, stored );
+            fr.paris.lutece.portal.web.user.AuthenticationFilter filter = new fr.paris.lutece.portal.web.user.AuthenticationFilter( );
+            boolean [ ] chained = {
+                    false
+            };
+            // the request of the administrator adds him to the workgroup
+            filter.doFilter( request, new fr.paris.lutece.test.mocks.MockHttpServletResponse( ), ( req, resp ) -> {
+                chained [0] = true;
+                fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, workgroup.getKey( ) );
+            } );
+            assertTrue( chained [0] );
+
+            chained [0] = false;
+            request.setServletPath( "/jsp/admin/AdminMenu.jsp" );
+            filter.doFilter( request, new fr.paris.lutece.test.mocks.MockHttpServletResponse( ), ( req, resp ) -> chained [0] = true );
+            assertTrue( chained [0], "own change: the session goes on" );
+
+            // the same kind of change made outside his requests
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeUserFromWorkgroup( stored, workgroup.getKey( ) );
+            chained [0] = false;
+            filter.doFilter( request, new fr.paris.lutece.test.mocks.MockHttpServletResponse( ), ( req, resp ) -> chained [0] = true );
+            assertFalse( chained [0], "change by someone else: the session ends" );
+        }
+        finally
+        {
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( workgroup.getKey( ) );
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( workgroup.getKey( ) );
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
 }
