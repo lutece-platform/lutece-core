@@ -65,6 +65,20 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     // the administrator of the back office request running in the current thread, and whether this request changed his own account
     private static final ThreadLocal<Integer> CURRENT_USER = new ThreadLocal<>( );
     private static final ThreadLocal<Boolean> OWN_ACCOUNT_CHANGED = new ThreadLocal<>( );
+    private static final ThreadLocal<Boolean> OWN_PASSWORD_CHANGED = new ThreadLocal<>( );
+    private static final int MAX_TRANSITIONS = 20;
+    private static final int MAX_RECORDED_TRANSITIONS = 10000;
+    // own transitions of the fingerprints (former -> new), in memory whatever the state of the cache, bounded (the oldest are forgotten)
+    private final java.util.Map<String, String> _mapTransitions = java.util.Collections.synchronizedMap( new java.util.LinkedHashMap<>( 16, 0.75f, false )
+    {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        protected boolean removeEldestEntry( java.util.Map.Entry<String, String> eldest )
+        {
+            return size( ) > MAX_RECORDED_TRANSITIONS;
+        }
+    } );
 
     @PostConstruct
     public void init( )
@@ -131,6 +145,76 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     {
         CURRENT_USER.set( nUserId );
         OWN_ACCOUNT_CHANGED.remove( );
+        OWN_PASSWORD_CHANGED.remove( );
+    }
+
+    /**
+     * Records that the password of an account changed (or the account was removed): when the administrator of the current request changes
+     * his own password, his other sessions still end (a stolen session does not survive a change of the password)
+     *
+     * @param nUserId
+     *            the user id
+     */
+    public static void markPasswordChanged( int nUserId )
+    {
+        Integer nCurrent = CURRENT_USER.get( );
+
+        if ( ( nCurrent != null ) && nCurrent.equals( nUserId ) )
+        {
+            OWN_PASSWORD_CHANGED.set( Boolean.TRUE );
+        }
+    }
+
+    /**
+     * @return true if the request running in the current thread changed the password of its own administrator
+     */
+    public static boolean isOwnPasswordChanged( )
+    {
+        return Boolean.TRUE.equals( OWN_PASSWORD_CHANGED.get( ) );
+    }
+
+    /**
+     * Records that an administrator changed his own account (not his password): his other sessions, holding the former fingerprint, accept the
+     * new one. Kept in the memory of this instance only: on another instance the other sessions end (safe side).
+     *
+     * @param strFormer
+     *            the fingerprint before the change
+     * @param strNew
+     *            the fingerprint after the change
+     */
+    public void recordOwnTransition( String strFormer, String strNew )
+    {
+        if ( ( strFormer != null ) && ( strNew != null ) && !strFormer.equals( strNew ) )
+        {
+            _mapTransitions.put( strFormer, strNew );
+        }
+    }
+
+    /**
+     * Tells whether a session holding a fingerprint may take the current one: the account went from one to the other only through changes of
+     * its own administrator (recorded transitions)
+     *
+     * @param strFrom
+     *            the fingerprint of the session
+     * @param strTo
+     *            the current fingerprint
+     * @return true if a chain of own transitions leads from one to the other
+     */
+    public boolean isOwnTransition( String strFrom, String strTo )
+    {
+        String strStep = strFrom;
+
+        for ( int i = 0; ( i < MAX_TRANSITIONS ) && ( strStep != null ); i++ )
+        {
+            strStep = _mapTransitions.get( strStep );
+
+            if ( strTo.equals( strStep ) )
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -148,6 +232,7 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     {
         CURRENT_USER.remove( );
         OWN_ACCOUNT_CHANGED.remove( );
+        OWN_PASSWORD_CHANGED.remove( );
     }
 
     /**

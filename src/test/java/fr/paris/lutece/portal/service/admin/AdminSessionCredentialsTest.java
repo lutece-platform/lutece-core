@@ -386,4 +386,70 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             AdminUserHome.remove( user.getUserId( ) );
         }
     }
+
+    private static boolean pass( fr.paris.lutece.portal.web.user.AuthenticationFilter filter, MockHttpServletRequest request,
+            jakarta.servlet.FilterChain inner ) throws Exception
+    {
+        boolean [ ] chained = {
+                false
+        };
+        filter.doFilter( request, new fr.paris.lutece.test.mocks.MockHttpServletResponse( ), ( req, resp ) -> {
+            chained [0] = true;
+            if ( inner != null )
+            {
+                inner.doFilter( req, resp );
+            }
+        } );
+        return chained [0];
+    }
+
+    /**
+     * The other sessions of an administrator follow a change of his own account made in one of them (several browsers, workers sharing an
+     * account), but not a change of his own password
+     */
+    @Test
+    public void testOtherSessionsFollowOwnChangesButNotOwnPassword( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        fr.paris.lutece.portal.business.workgroup.AdminWorkgroup workgroup = new fr.paris.lutece.portal.business.workgroup.AdminWorkgroup( );
+        workgroup.setKey( "junitoth" + Math.abs( new SecureRandom( ).nextInt( ) ) );
+        workgroup.setDescription( "junit" );
+        fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.create( workgroup );
+        AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
+        fr.paris.lutece.portal.web.user.AuthenticationFilter filter = new fr.paris.lutece.portal.web.user.AuthenticationFilter( );
+        try
+        {
+            MockHttpServletRequest first = new MockHttpServletRequest( );
+            first.setServletPath( "/jsp/admin/AdminMenu.jsp" );
+            AdminAuthenticationService.getInstance( ).registerUser( first, stored );
+            MockHttpServletRequest second = new MockHttpServletRequest( );
+            second.setServletPath( "/jsp/admin/AdminMenu.jsp" );
+            AdminAuthenticationService.getInstance( ).registerUser( second, stored );
+
+            // own change in the first session (creating a workgroup adds the creator)
+            assertTrue( pass( filter, first,
+                    ( req, resp ) -> fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, workgroup.getKey( ) ) ) );
+            assertTrue( pass( filter, first, null ), "first session goes on" );
+            assertTrue( pass( filter, second, null ), "second session follows the own change" );
+
+            // own password change in the first session: the second session ends, the first goes on
+            assertTrue( pass( filter, first, ( req, resp ) -> {
+                LuteceDefaultAdminUser withPassword = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( user.getUserId( ) );
+                withPassword.setPassword( _passwordFactory.getPasswordFromCleartext( "Pa55word!_own" ) );
+                AdminUserHome.update( withPassword, PasswordUpdateMode.UPDATE );
+            } ) );
+            assertTrue( pass( filter, first, null ), "the session that changed the password goes on" );
+            assertFalse( pass( filter, second, null ), "the other session ends after a change of the password" );
+
+            // change by someone else: the first session ends too
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeUserFromWorkgroup( stored, workgroup.getKey( ) );
+            assertFalse( pass( filter, first, null ), "change by another administrator: the session ends" );
+        }
+        finally
+        {
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( workgroup.getKey( ) );
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( workgroup.getKey( ) );
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
 }

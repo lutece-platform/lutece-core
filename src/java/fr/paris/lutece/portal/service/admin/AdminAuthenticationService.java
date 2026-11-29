@@ -333,7 +333,14 @@ public final class AdminAuthenticationService
 
             if ( strFingerprint != null )
             {
+                String strFormer = (String) SessionAttributeCache.getAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS );
                 SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, strFingerprint );
+
+                // the other sessions of the administrator follow a change of his own account, except a change of his password
+                if ( !AdminUserCredentialsService.isOwnPasswordChanged( ) )
+                {
+                    AdminUserCredentialsService.instance( ).recordOwnTransition( strFormer, strFingerprint );
+                }
             }
         }
     }
@@ -342,6 +349,14 @@ public final class AdminAuthenticationService
     {
         String strCurrent = AdminUserCredentialsService.instance( ).getFingerprint( user.getUserId( ) );
         String strAtLogin = (String) SessionAttributeCache.getAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS );
+
+        if ( ( strCurrent != null ) && ( strAtLogin != null ) && !strAtLogin.equals( strCurrent )
+                && AdminUserCredentialsService.instance( ).isOwnTransition( strAtLogin, strCurrent ) )
+        {
+            // the administrator changed his own account in another of his sessions (not his password): this session goes on
+            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, strCurrent );
+            return;
+        }
 
         if ( ( strCurrent == null ) || ( ( strAtLogin != null ) && !strAtLogin.equals( strCurrent ) ) )
         {
