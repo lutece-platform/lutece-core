@@ -122,6 +122,8 @@ public class PortalServlet extends AbstractSiteMultipartServlet
         }
         finally
         {
+            // the temporary files of an upload are deleted at the end of the session (or now without session), not left on the disk
+            fr.paris.lutece.portal.service.upload.SessionTemporaryFiles.afterRequest( httpRequest );
         	LocalVariables.remove( );
         }
     }
