@@ -55,6 +55,7 @@ import jakarta.validation.ConstraintViolation;
 import org.apache.logging.log4j.Logger;
 
 
+import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.SiteMessage;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
@@ -108,6 +109,7 @@ public abstract class MVCApplication implements XPageApplication
 
     // instance vars
     private static Logger _logger = MVCUtils.getLogger( );
+    private static final Logger _securityLogger = org.apache.logging.log4j.LogManager.getLogger( "lutece.security" );
     private MVCMessageBox _messageBox;
     private Controller _controller = getClass( ).getAnnotation( Controller.class );
     @Inject
@@ -238,6 +240,13 @@ public abstract class MVCApplication implements XPageApplication
                 throw (SiteMessageException) e.getTargetException( );
             }
 
+            if ( e.getTargetException( ) instanceof AccessDeniedException )
+            {
+                // a refusal (invalid security token, object not allowed) is not a server error
+                refuseAccess( request, (AccessDeniedException) e.getTargetException( ) );
+                return getStandaloneXPage( );
+            }
+
             if ( e.getTargetException( ) instanceof RuntimeException )
             {
                 throw new AppException( "MVC Error dispaching view and action ", (RuntimeException) e.getTargetException( ) );
@@ -317,6 +326,30 @@ public abstract class MVCApplication implements XPageApplication
         XPage xPage = new XPage( );
         xPage.setStandalone( true );
         return xPage;
+    }
+
+    /**
+     * Answers a 403 Forbidden to a request the controller refused, and writes one line, without the request parameters, in the log of
+     * lutece.security
+     *
+     * @param request
+     *            the request
+     * @param e
+     *            the refusal
+     */
+    private void refuseAccess( HttpServletRequest request, AccessDeniedException e )
+    {
+        _securityLogger.warn( "{} on the XPage '{}' refused (403) : {}", request.getMethod( ), request.getParameter( MVCUtils.PARAMETER_PAGE ),
+                e.getMessage( ) );
+        HttpServletResponse response = LocalVariables.getResponse( );
+        try
+        {
+            response.sendError( HttpServletResponse.SC_FORBIDDEN );
+        }
+        catch( IOException ex )
+        {
+            throw new AppException( "Error sending the 403 response", ex );
+        }
     }
 
     /**
