@@ -70,6 +70,8 @@ public final class AdminAuthenticationService
      */
     private static final String ATTRIBUTE_ADMIN_USER = "lutece_admin_user";
     private static final String ATTRIBUTE_ADMIN_CREDENTIALS = "lutece_admin_credentials";
+    private static final int OWN_TRANSITION_WAIT_STEPS = 20;
+    private static final long OWN_TRANSITION_WAIT_MILLIS = 25L;
     private static final String PROPERTY_LOGIN_NEXT_URL_MAX_LENGTH = "lutece.admin.loginNextUrl.maxLength";
     private static final int DEFAULT_LOGIN_NEXT_URL_MAX_LENGTH = 2048;
     private static final String ATTRIBUTE_ADMIN_LOGIN_NEXT_URL = "luteceAdminLoginNextUrl";
@@ -355,10 +357,48 @@ public final class AdminAuthenticationService
         }
     }
 
+    /**
+     * Another session of the account may have just changed it (own change): its transition is recorded a few milliseconds after the change
+     * is written. Before ending a session on a fingerprint it does not know, the transition is awaited a short time.
+     *
+     * @return the current fingerprint, reached from the one of the session if possible
+     */
+    private static String awaitOwnTransition( int nUserId, String strAtLogin, String strCurrent )
+    {
+        String strLatest = strCurrent;
+
+        for ( int i = 0; i < OWN_TRANSITION_WAIT_STEPS; i++ )
+        {
+            if ( strLatest == null || strAtLogin.equals( strLatest ) || AdminUserCredentialsService.instance( ).isOwnTransition( strAtLogin, strLatest ) )
+            {
+                return strLatest;
+            }
+
+            try
+            {
+                Thread.sleep( OWN_TRANSITION_WAIT_MILLIS );
+            }
+            catch( InterruptedException e )
+            {
+                Thread.currentThread( ).interrupt( );
+                return strLatest;
+            }
+
+            strLatest = AdminUserCredentialsService.instance( ).getFingerprint( nUserId );
+        }
+
+        return strLatest;
+    }
+
     private void checkCredentials( HttpServletRequest request, AdminUser user ) throws UserNotSignedException
     {
         String strCurrent = AdminUserCredentialsService.instance( ).getFingerprint( user.getUserId( ) );
         String strAtLogin = (String) SessionAttributeCache.getAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS );
+
+        if ( ( strCurrent != null ) && ( strAtLogin != null ) && !strAtLogin.equals( strCurrent ) )
+        {
+            strCurrent = awaitOwnTransition( user.getUserId( ), strAtLogin, strCurrent );
+        }
 
         if ( ( strCurrent != null ) && ( strAtLogin != null ) && !strAtLogin.equals( strCurrent )
                 && AdminUserCredentialsService.instance( ).isOwnTransition( strAtLogin, strCurrent ) )
