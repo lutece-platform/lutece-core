@@ -360,4 +360,30 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             AdminUserHome.remove( user.getUserId( ) );
         }
     }
+
+    /**
+     * An account shipped like admin (password valid until 1980) must change its password at its first login
+     */
+    @Test
+    public void testExpiredShippedPasswordForcesTheChange( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        try
+        {
+            LuteceDefaultAdminUser stored = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( user.getUserId( ) );
+            stored.setPasswordMaxValidDate( java.sql.Timestamp.valueOf( "1980-01-01 00:00:00" ) );
+            stored.setPasswordReset( false );
+            AdminUserHome.update( stored, PasswordUpdateMode.IGNORE );
+
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.setMethod( "POST" );
+            AdminAuthenticationService.getInstance( ).loginUser( request, user.getAccessCode( ), "Pa55word!" );
+
+            assertTrue( AdminUserHome.findUserByLogin( user.getAccessCode( ) ).isPasswordReset( ), "change of the password required" );
+        }
+        finally
+        {
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
 }
