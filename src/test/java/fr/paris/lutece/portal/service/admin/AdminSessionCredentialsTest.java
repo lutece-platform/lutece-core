@@ -330,4 +330,34 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             AdminUserHome.remove( user.getUserId( ) );
         }
     }
+
+    /**
+     * A second login of the same account (another browser) does not end the first session, even after the cache of the fingerprints is
+     * emptied
+     */
+    @Test
+    public void testSecondLoginKeepsTheFirstSession( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        try
+        {
+            MockHttpServletRequest first = new MockHttpServletRequest( );
+            first.setMethod( "POST" );
+            AdminAuthenticationService.getInstance( ).loginUser( first, user.getAccessCode( ), "Pa55word!" );
+            assertNotNull( AdminAuthenticationService.getInstance( ).getRemoteUser( first ), "first session" );
+
+            MockHttpServletRequest second = new MockHttpServletRequest( );
+            second.setMethod( "POST" );
+            AdminAuthenticationService.getInstance( ).loginUser( second, user.getAccessCode( ), "Pa55word!" );
+            assertNotNull( AdminAuthenticationService.getInstance( ).getRemoteUser( second ), "second session" );
+
+            AdminUserCredentialsService.instance( ).invalidateAll( );
+            assertNotNull( AdminAuthenticationService.getInstance( ).getRemoteUser( first ), "first session still open" );
+            assertNotNull( AdminAuthenticationService.getInstance( ).getRemoteUser( second ), "second session still open" );
+        }
+        finally
+        {
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
 }
