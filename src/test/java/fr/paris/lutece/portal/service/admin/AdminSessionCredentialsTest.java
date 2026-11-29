@@ -284,49 +284,65 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
     }
 
     /**
-     * An administrator who changes his own account in his own request (creating a workgroup adds him to it) keeps his session; the same
-     * change made outside his requests ends it
+     * An administrator who joins then leaves a workgroup in his own requests keeps his session; an addition made by someone else keeps it
+     * too (taken at the next login); the withdrawal of a right the session holds, made by someone else, ends it
      */
     @Test
     public void testOwnChangeKeepsTheSession( ) throws Exception
     {
         LuteceDefaultAdminUser user = createUser( );
-        fr.paris.lutece.portal.business.workgroup.AdminWorkgroup workgroup = new fr.paris.lutece.portal.business.workgroup.AdminWorkgroup( );
-        workgroup.setKey( "junitown" + Math.abs( new SecureRandom( ).nextInt( ) ) );
-        workgroup.setDescription( "junit" );
-        fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.create( workgroup );
+        AdminUserHome.createRightForUser( user.getUserId( ), "CORE_USERS_MANAGEMENT" );
+        fr.paris.lutece.portal.business.workgroup.AdminWorkgroup workgroup = newWorkgroup( "junitown" );
         AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
+        fr.paris.lutece.portal.web.user.AuthenticationFilter filter = new fr.paris.lutece.portal.web.user.AuthenticationFilter( );
         try
         {
-            MockHttpServletRequest request = new MockHttpServletRequest( );
-            request.setServletPath( "/jsp/admin/workgroup/DoCreateWorkgroup.jsp" );
-            AdminAuthenticationService.getInstance( ).registerUser( request, stored );
-            fr.paris.lutece.portal.web.user.AuthenticationFilter filter = new fr.paris.lutece.portal.web.user.AuthenticationFilter( );
-            boolean [ ] chained = {
-                    false
-            };
-            // the request of the administrator adds him to the workgroup
-            filter.doFilter( request, new fr.paris.lutece.test.mocks.MockHttpServletResponse( ), ( req, resp ) -> {
-                chained [0] = true;
-                fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, workgroup.getKey( ) );
-            } );
-            assertTrue( chained [0] );
+            MockHttpServletRequest request = session( stored );
+            assertTrue( pass( filter, request,
+                    ( req, resp ) -> fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, workgroup.getKey( ) ) ) );
+            assertTrue( pass( filter, request, null ), "own addition: the session goes on" );
+            assertTrue( pass( filter, request,
+                    ( req, resp ) -> fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeUserFromWorkgroup( stored, workgroup.getKey( ) ) ) );
+            assertTrue( pass( filter, request, null ), "own withdrawal: the session goes on" );
 
-            chained [0] = false;
-            request.setServletPath( "/jsp/admin/AdminMenu.jsp" );
-            filter.doFilter( request, new fr.paris.lutece.test.mocks.MockHttpServletResponse( ), ( req, resp ) -> chained [0] = true );
-            assertTrue( chained [0], "own change: the session goes on" );
+            // additions made by someone else
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, workgroup.getKey( ) );
+            AdminUserHome.createRightForUser( user.getUserId( ), "CORE_ADMIN_SITE" );
+            assertTrue( pass( filter, request, null ), "addition by someone else: the session goes on" );
+            assertFalse( AdminAuthenticationService.getInstance( ).getRegisteredUser( request ).checkRight( "CORE_ADMIN_SITE" ),
+                    "the added right is taken at the next login" );
 
-            // the same kind of change made outside his requests
-            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeUserFromWorkgroup( stored, workgroup.getKey( ) );
-            chained [0] = false;
-            filter.doFilter( request, new fr.paris.lutece.test.mocks.MockHttpServletResponse( ), ( req, resp ) -> chained [0] = true );
-            assertFalse( chained [0], "change by someone else: the session ends" );
+            // withdrawal by someone else of a right the session holds
+            AdminUserHome.removeRightForUser( user.getUserId( ), "CORE_USERS_MANAGEMENT" );
+            assertFalse( pass( filter, request, null ), "withdrawal by someone else: the session ends" );
         }
         finally
         {
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( workgroup.getKey( ) );
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( workgroup.getKey( ) );
+            AdminUserHome.removeAllRightsForUser( user.getUserId( ) );
+            AdminUserHome.remove( user.getUserId( ) );
+        }
+    }
+
+    /**
+     * A role replaced by another one, by someone else, ends the session (the session holds the withdrawn role)
+     */
+    @Test
+    public void testReplacedRoleEndsTheSession( ) throws Exception
+    {
+        LuteceDefaultAdminUser user = createUser( );
+        AdminUserHome.createRoleForUser( user.getUserId( ), "all_site_manager" );
+        try
+        {
+            assertSessionEndsAfter( user, ( ) -> {
+                AdminUserHome.removeRoleForUser( user.getUserId( ), "all_site_manager" );
+                AdminUserHome.createRoleForUser( user.getUserId( ), "theme_manager" );
+            } );
+        }
+        finally
+        {
+            AdminUserHome.removeAllRolesForUser( user.getUserId( ) );
             AdminUserHome.remove( user.getUserId( ) );
         }
     }
@@ -404,33 +420,27 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
     }
 
     /**
-     * The other sessions of an administrator follow a change of his own account made in one of them (several browsers, workers sharing an
-     * account), but not a change of his own password
+     * The other sessions of an administrator go on after a change of his own account made in one of them (several browsers, workers sharing
+     * an account), but not after a change of his own password
      */
     @Test
-    public void testOtherSessionsFollowOwnChangesButNotOwnPassword( ) throws Exception
+    public void testOtherSessionsGoOnAfterOwnChangesButNotOwnPassword( ) throws Exception
     {
         LuteceDefaultAdminUser user = createUser( );
-        fr.paris.lutece.portal.business.workgroup.AdminWorkgroup workgroup = new fr.paris.lutece.portal.business.workgroup.AdminWorkgroup( );
-        workgroup.setKey( "junitoth" + Math.abs( new SecureRandom( ).nextInt( ) ) );
-        workgroup.setDescription( "junit" );
-        fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.create( workgroup );
+        AdminUserHome.createRightForUser( user.getUserId( ), "CORE_USERS_MANAGEMENT" );
+        fr.paris.lutece.portal.business.workgroup.AdminWorkgroup workgroup = newWorkgroup( "junitoth" );
         AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
         fr.paris.lutece.portal.web.user.AuthenticationFilter filter = new fr.paris.lutece.portal.web.user.AuthenticationFilter( );
         try
         {
-            MockHttpServletRequest first = new MockHttpServletRequest( );
-            first.setServletPath( "/jsp/admin/AdminMenu.jsp" );
-            AdminAuthenticationService.getInstance( ).registerUser( first, stored );
-            MockHttpServletRequest second = new MockHttpServletRequest( );
-            second.setServletPath( "/jsp/admin/AdminMenu.jsp" );
-            AdminAuthenticationService.getInstance( ).registerUser( second, stored );
+            MockHttpServletRequest first = session( stored );
+            MockHttpServletRequest second = session( stored );
 
             // own change in the first session (creating a workgroup adds the creator)
             assertTrue( pass( filter, first,
                     ( req, resp ) -> fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, workgroup.getKey( ) ) ) );
             assertTrue( pass( filter, first, null ), "first session goes on" );
-            assertTrue( pass( filter, second, null ), "second session follows the own change" );
+            assertTrue( pass( filter, second, null ), "second session goes on" );
 
             // own password change in the first session: the second session ends, the first goes on
             assertTrue( pass( filter, first, ( req, resp ) -> {
@@ -441,38 +451,17 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             assertTrue( pass( filter, first, null ), "the session that changed the password goes on" );
             assertFalse( pass( filter, second, null ), "the other session ends after a change of the password" );
 
-            // change by someone else: the first session ends too
-            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeUserFromWorkgroup( stored, workgroup.getKey( ) );
-            assertFalse( pass( filter, first, null ), "change by another administrator: the session ends" );
+            // withdrawal by someone else of a right held since the login: the first session ends too
+            AdminUserHome.removeRightForUser( user.getUserId( ), "CORE_USERS_MANAGEMENT" );
+            assertFalse( pass( filter, first, null ), "withdrawal by another administrator: the session ends" );
         }
         finally
         {
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( workgroup.getKey( ) );
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( workgroup.getKey( ) );
+            AdminUserHome.removeAllRightsForUser( user.getUserId( ) );
             AdminUserHome.remove( user.getUserId( ) );
         }
-    }
-
-    /**
-     * A session many own changes behind (another session of the account busy elsewhere) still follows them, including fingerprints met
-     * again (joining then leaving a workgroup)
-     */
-    @Test
-    public void testLongChainOfOwnTransitions( )
-    {
-        AdminUserCredentialsService service = AdminUserCredentialsService.instance( );
-        String strPrefix = "junitchain" + new SecureRandom( ).nextInt( ) + "_";
-        for ( int i = 0; i < 100; i++ )
-        {
-            service.recordOwnTransition( strPrefix + i, strPrefix + ( i + 1 ) );
-            // back and forth: i+1 -> i -> i+1 recorded as a loop
-            service.recordOwnTransition( strPrefix + ( i + 1 ) + "b", strPrefix + ( i + 1 ) );
-        }
-        assertTrue( service.isOwnTransition( strPrefix + 0, strPrefix + 100 ), "100 changes behind" );
-        assertFalse( service.isOwnTransition( strPrefix + 0, "junit-unknown" ), "unknown fingerprint" );
-        service.recordOwnTransition( strPrefix + "x", strPrefix + "y" );
-        service.recordOwnTransition( strPrefix + "y", strPrefix + "x" );
-        assertFalse( service.isOwnTransition( strPrefix + "x", "junit-other" ), "a loop ends the walk" );
     }
 
     private static fr.paris.lutece.portal.business.workgroup.AdminWorkgroup newWorkgroup( String strPrefix )
@@ -492,89 +481,65 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         return request;
     }
 
+    private static Runnable join( AdminUser user, String strWorkgroup, java.util.concurrent.CyclicBarrier barrier )
+    {
+        return ( ) -> {
+            try
+            {
+                barrier.await( );
+            }
+            catch( Exception e )
+            {
+                throw new IllegalStateException( e );
+            }
+            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( user, strWorkgroup );
+        };
+    }
+
     /**
-     * Concurrent sessions of one account: a request of another session sent while an own change is in progress, and two own changes made at
-     * the same time from the same fingerprint, keep all the sessions; a session left behind by a change of another administrator is not
-     * revived by a later own change
+     * Sessions of one account working in parallel (e2e workers): own changes made at the same time, a request of a session sent while
+     * another one changes the account, and own withdrawals keep all the sessions; a session holding a workgroup another session of the
+     * account withdrew ends
      */
     @Test
-    public void testConcurrentOwnChanges( ) throws Exception
+    public void testParallelSessionsOfOneAccount( ) throws Exception
     {
         LuteceDefaultAdminUser user = createUser( );
         fr.paris.lutece.portal.business.workgroup.AdminWorkgroup wg1 = newWorkgroup( "junitc1" );
         fr.paris.lutece.portal.business.workgroup.AdminWorkgroup wg2 = newWorkgroup( "junitc2" );
-        fr.paris.lutece.portal.business.workgroup.AdminWorkgroup wg3 = newWorkgroup( "junitc3" );
         AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
         fr.paris.lutece.portal.web.user.AuthenticationFilter filter = new fr.paris.lutece.portal.web.user.AuthenticationFilter( );
-        java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool( 2 );
+        java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool( 3 );
         try
         {
             MockHttpServletRequest s1 = session( stored );
             MockHttpServletRequest s2 = session( stored );
             MockHttpServletRequest s3 = session( stored );
 
-            // 1. s1 changes the account; s2 sends a request before the end of s1's request
-            java.util.concurrent.CountDownLatch changed = new java.util.concurrent.CountDownLatch( 1 );
-            java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch( 1 );
-            java.util.concurrent.Future<Boolean> f1 = executor.submit( ( ) -> pass( filter, s1, ( req, resp ) -> {
-                fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, wg1.getKey( ) );
-                changed.countDown( );
-                try
-                {
-                    release.await( );
-                }
-                catch( InterruptedException e )
-                {
-                    Thread.currentThread( ).interrupt( );
-                }
-            } ) );
-            changed.await( );
-            assertTrue( executor.submit( ( ) -> pass( filter, s2, null ) ).get( ), "request of s2 during the change of s1" );
-            release.countDown( );
-            assertTrue( f1.get( ) );
-
-            // 2. s1 and s2 change the account at the same time from the same fingerprint
+            // s1 and s2 join a workgroup each at the same time, s3 sends a request meanwhile
             java.util.concurrent.CyclicBarrier barrier = new java.util.concurrent.CyclicBarrier( 2 );
-            java.util.concurrent.Future<Boolean> fa = executor.submit( ( ) -> pass( filter, s1, ( req, resp ) -> {
-                try
-                {
-                    barrier.await( );
-                }
-                catch( Exception e )
-                {
-                    throw new IllegalStateException( e );
-                }
-                fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, wg2.getKey( ) );
-            } ) );
-            java.util.concurrent.Future<Boolean> fb = executor.submit( ( ) -> pass( filter, s2, ( req, resp ) -> {
-                try
-                {
-                    barrier.await( );
-                }
-                catch( Exception e )
-                {
-                    throw new IllegalStateException( e );
-                }
-                fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.addUserForWorkgroup( stored, wg3.getKey( ) );
-            } ) );
-            assertTrue( fa.get( ) && fb.get( ) );
-            assertTrue( pass( filter, s1, null ), "s1 after simultaneous changes" );
-            assertTrue( pass( filter, s2, null ), "s2 after simultaneous changes" );
-            assertTrue( pass( filter, s3, null ), "s3, behind all the changes" );
+            Runnable r1 = join( stored, wg1.getKey( ), barrier );
+            Runnable r2 = join( stored, wg2.getKey( ), barrier );
+            java.util.concurrent.Future<Boolean> f1 = executor.submit( ( ) -> pass( filter, s1, ( req, resp ) -> r1.run( ) ) );
+            java.util.concurrent.Future<Boolean> f2 = executor.submit( ( ) -> pass( filter, s2, ( req, resp ) -> r2.run( ) ) );
+            java.util.concurrent.Future<Boolean> f3 = executor.submit( ( ) -> pass( filter, s3, null ) );
+            assertTrue( f1.get( ) && f2.get( ) && f3.get( ) );
 
-            // 3. a change by another administrator ends the sessions; a later own change does not revive the stale ones
-            MockHttpServletRequest stale = session( stored );
-            fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeUserFromWorkgroup( stored, wg1.getKey( ) );
-            MockHttpServletRequest fresh = session( AdminUserHome.findByPrimaryKey( user.getUserId( ) ) );
-            assertTrue( pass( filter, fresh, ( req, resp ) -> fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome
-                    .removeUserFromWorkgroup( stored, wg2.getKey( ) ) ), "new login, own change" );
-            assertFalse( pass( filter, stale, null ), "session left behind by the change of another administrator" );
-            assertFalse( pass( filter, s1, null ), "s1 left behind too" );
+            // a new login holds both workgroups
+            MockHttpServletRequest s4 = session( AdminUserHome.findByPrimaryKey( user.getUserId( ) ) );
+
+            // s1 leaves its workgroup: no other session of the first logins held it
+            assertTrue( pass( filter, s1,
+                    ( req, resp ) -> fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeUserFromWorkgroup( stored, wg1.getKey( ) ) ) );
+            assertTrue( pass( filter, s1, null ), "s1 after its own withdrawal" );
+            assertTrue( pass( filter, s2, null ), "s2" );
+            assertTrue( pass( filter, s3, null ), "s3" );
+            assertFalse( pass( filter, s4, null ), "s4 held the workgroup s1 left" );
         }
         finally
         {
             executor.shutdownNow( );
-            for ( fr.paris.lutece.portal.business.workgroup.AdminWorkgroup wg : java.util.List.of( wg1, wg2, wg3 ) )
+            for ( fr.paris.lutece.portal.business.workgroup.AdminWorkgroup wg : java.util.List.of( wg1, wg2 ) )
             {
                 fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( wg.getKey( ) );
                 fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( wg.getKey( ) );

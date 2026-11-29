@@ -343,10 +343,6 @@ public final class AdminUserHome
     public static void update( LuteceDefaultAdminUser user, PasswordUpdateMode passwordMode )
     {
         _dao.store( user, passwordMode );
-        if ( passwordMode == PasswordUpdateMode.UPDATE )
-        {
-            fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.markPasswordChanged( user.getUserId( ) );
-        }
         // the sessions opened before a change of the password, the status or the level end on their next request
         fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
         AppLogService.debug( "Default user updated : User id = {}, passwordMode = {}", ( ) -> user.getUserId( ), ( ) -> passwordMode.toString( ) );

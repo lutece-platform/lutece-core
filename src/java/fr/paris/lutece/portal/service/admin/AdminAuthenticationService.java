@@ -70,8 +70,6 @@ public final class AdminAuthenticationService
      */
     private static final String ATTRIBUTE_ADMIN_USER = "lutece_admin_user";
     private static final String ATTRIBUTE_ADMIN_CREDENTIALS = "lutece_admin_credentials";
-    private static final int OWN_TRANSITION_WAIT_STEPS = 20;
-    private static final long OWN_TRANSITION_WAIT_MILLIS = 25L;
     private static final String PROPERTY_LOGIN_NEXT_URL_MAX_LENGTH = "lutece.admin.loginNextUrl.maxLength";
     private static final int DEFAULT_LOGIN_NEXT_URL_MAX_LENGTH = 2048;
     private static final String ATTRIBUTE_ADMIN_LOGIN_NEXT_URL = "luteceAdminLoginNextUrl";
@@ -309,8 +307,29 @@ public final class AdminAuthenticationService
     
     
     /**
-     * Ends the session of an administrator whose account was removed, or whose password, status, level, rights, roles or workgroups changed,
-     * after the login of this session
+     * Gives to the session the credentials read just after its request changed the account of its own administrator (a workgroup created,
+     * his password changed): the session goes on, and keeps only what the account still has. The other sessions of the account go on if
+     * they hold nothing withdrawn and if the password, the status and the level did not change.
+     *
+     * @param request
+     *            the request
+     */
+    public void refreshCredentials( HttpServletRequest request )
+    {
+        AdminUser user = getRegisteredUser( request );
+        AdminUserCredentialsService.Credentials credentials = AdminUserCredentialsService.getOwnChange( );
+
+        if ( ( user != null ) && ( credentials != null ) )
+        {
+            credentials.restrict( user );
+            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_USER, user );
+            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, credentials.account( ) );
+        }
+    }
+
+    /**
+     * Ends the session of an administrator whose account was removed, whose password, status or level changed, or who lost a right, a role
+     * or a workgroup the session holds, after the login of this session
      *
      * @param request
      *            The Http request
@@ -319,98 +338,14 @@ public final class AdminAuthenticationService
      * @throws UserNotSignedException
      *             if the session is ended
      */
-    /**
-     * @param request
-     *            the request
-     * @return the fingerprint held by the session of the request (checked by the authentication filter), or null
-     */
-    public String getSessionFingerprint( HttpServletRequest request )
-    {
-        return (String) SessionAttributeCache.getAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS );
-    }
-
-    /**
-     * Takes the current fingerprint of the administrator of the session, after a request in which he changed his own account
-     *
-     * @param request
-     *            the request
-     */
-    public void refreshCredentials( HttpServletRequest request )
-    {
-        AdminUser user = getRegisteredUser( request );
-
-        if ( user != null )
-        {
-            String strFingerprint = AdminUserCredentialsService.instance( ).getFingerprint( user.getUserId( ) );
-
-            if ( strFingerprint != null )
-            {
-                String strFormer = (String) SessionAttributeCache.getAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS );
-                SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, strFingerprint );
-
-                // the other sessions of the administrator follow a change of his own account, except a change of his password
-                if ( !AdminUserCredentialsService.isOwnPasswordChanged( ) )
-                {
-                    AdminUserCredentialsService.instance( ).recordOwnTransition( strFormer, strFingerprint );
-                }
-            }
-        }
-    }
-
-    /**
-     * Another session of the account may have just changed it (own change): its transition is recorded a few milliseconds after the change
-     * is written. Before ending a session on a fingerprint it does not know, the transition is awaited a short time.
-     *
-     * @return the current fingerprint, reached from the one of the session if possible
-     */
-    private static String awaitOwnTransition( int nUserId, String strAtLogin, String strCurrent )
-    {
-        String strLatest = strCurrent;
-
-        for ( int i = 0; i < OWN_TRANSITION_WAIT_STEPS; i++ )
-        {
-            if ( strLatest == null || strAtLogin.equals( strLatest ) || AdminUserCredentialsService.instance( ).isOwnTransition( strAtLogin, strLatest ) )
-            {
-                return strLatest;
-            }
-
-            try
-            {
-                Thread.sleep( OWN_TRANSITION_WAIT_MILLIS );
-            }
-            catch( InterruptedException e )
-            {
-                Thread.currentThread( ).interrupt( );
-                return strLatest;
-            }
-
-            strLatest = AdminUserCredentialsService.instance( ).getFingerprint( nUserId );
-        }
-
-        return strLatest;
-    }
-
     private void checkCredentials( HttpServletRequest request, AdminUser user ) throws UserNotSignedException
     {
-        String strCurrent = AdminUserCredentialsService.instance( ).getFingerprint( user.getUserId( ) );
+        AdminUserCredentialsService.Credentials current = AdminUserCredentialsService.instance( ).getCredentials( user.getUserId( ) );
         String strAtLogin = (String) SessionAttributeCache.getAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS );
 
-        if ( ( strCurrent != null ) && ( strAtLogin != null ) && !strAtLogin.equals( strCurrent ) )
+        if ( ( current == null ) || ( ( strAtLogin != null ) && !strAtLogin.equals( current.account( ) ) ) || !current.covers( user ) )
         {
-            strCurrent = awaitOwnTransition( user.getUserId( ), strAtLogin, strCurrent );
-        }
-
-        if ( ( strCurrent != null ) && ( strAtLogin != null ) && !strAtLogin.equals( strCurrent )
-                && AdminUserCredentialsService.instance( ).isOwnTransition( strAtLogin, strCurrent ) )
-        {
-            // the administrator changed his own account in another of his sessions (not his password): this session goes on
-            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, strCurrent );
-            return;
-        }
-
-        if ( ( strCurrent == null ) || ( ( strAtLogin != null ) && !strAtLogin.equals( strCurrent ) ) )
-        {
-            AppLogService.info( "Back office session ended: the account of the user {} was removed, or its password, status, level, rights, roles or workgroups changed after the login",
+            AppLogService.info( "Back office session ended: the account of the user {} was removed, its password, status or level changed, or a right, a role or a workgroup of the session was withdrawn after the login",
                     user.getUserId( ) );
             unregisterUser( request );
             throw new UserNotSignedException( );
@@ -419,7 +354,7 @@ public final class AdminAuthenticationService
         if ( strAtLogin == null )
         {
             // session opened before this check existed
-            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, strCurrent );
+            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, current.account( ) );
         }
     }
 
@@ -438,11 +373,12 @@ public final class AdminAuthenticationService
     public <T extends AdminUser> void registerUser( HttpServletRequest request,  T user ) throws AccessDeniedException, UserNotSignedException
     {
         SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_USER, bindUser( user ) );
-        // fingerprint of the credentials at the login, compared on each request (getRemoteUser)
-        String strFingerprint = ( user != null ) ? AdminUserCredentialsService.instance( ).getFingerprint( user.getUserId( ) ) : null;
-        if ( strFingerprint != null )
+        // password, status and level at the login, compared on each request (getRemoteUser) with the rights, roles and workgroups loaded
+        AdminUserCredentialsService.Credentials credentials = ( user != null ) ? AdminUserCredentialsService.instance( ).getCredentials( user.getUserId( ) )
+                : null;
+        if ( credentials != null )
         {
-            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, strFingerprint );
+            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, credentials.account( ) );
         }
     }
     

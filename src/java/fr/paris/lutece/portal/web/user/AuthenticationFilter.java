@@ -191,15 +191,15 @@ public class AuthenticationFilter implements Filter
             return;
         }
 
-        // a change of his own account by the administrator of this request keeps his session (new fingerprint taken at the end)
-        AdminUserCredentialsService.beginRequest( user.getUserId( ), AdminAuthenticationService.getInstance( ).getSessionFingerprint( req ) );
+        // a change of his own account by the administrator of this request keeps his session (credentials given to it at the end)
+        AdminUserCredentialsService.beginRequest( user.getUserId( ) );
         try
         {
             chain.doFilter( request, response );
         }
         finally
         {
-            if ( AdminUserCredentialsService.isOwnAccountChanged( ) )
+            if ( AdminUserCredentialsService.getOwnChange( ) != null )
             {
                 AdminAuthenticationService.getInstance( ).refreshCredentials( req );
             }
