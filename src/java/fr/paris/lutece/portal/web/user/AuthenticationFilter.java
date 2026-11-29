@@ -192,7 +192,7 @@ public class AuthenticationFilter implements Filter
         }
 
         // a change of his own account by the administrator of this request keeps his session (new fingerprint taken at the end)
-        AdminUserCredentialsService.beginRequest( user.getUserId( ) );
+        AdminUserCredentialsService.beginRequest( user.getUserId( ), AdminAuthenticationService.getInstance( ).getSessionFingerprint( req ) );
         try
         {
             chain.doFilter( request, response );

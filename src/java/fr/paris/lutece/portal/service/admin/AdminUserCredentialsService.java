@@ -66,18 +66,25 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     private static final ThreadLocal<Integer> CURRENT_USER = new ThreadLocal<>( );
     private static final ThreadLocal<Boolean> OWN_ACCOUNT_CHANGED = new ThreadLocal<>( );
     private static final ThreadLocal<Boolean> OWN_PASSWORD_CHANGED = new ThreadLocal<>( );
+    // the fingerprint the session of the current request holds, moved forward by each own change of the request
+    private static final ThreadLocal<String> SESSION_FINGERPRINT = new ThreadLocal<>( );
     private static final int MAX_RECORDED_TRANSITIONS = 10000;
-    // own transitions of the fingerprints (former -> new), in memory whatever the state of the cache, bounded (the oldest are forgotten)
-    private final java.util.Map<String, String> _mapTransitions = java.util.Collections.synchronizedMap( new java.util.LinkedHashMap<>( 16, 0.75f, false )
+    // own transitions of the fingerprints (former -> new ones), in memory whatever the state of the cache, bounded (the oldest are
+    // forgotten). Several sessions of an account may change it at the same time from the same fingerprint: each former fingerprint keeps all
+    // its successors.
+    // the last fingerprint each account reached by an own change: two sessions changing the account at the same time from the same
+    // fingerprint both lead to the latest one
+    private final java.util.Map<Integer, String> _mapLastOwnFingerprint = new java.util.concurrent.ConcurrentHashMap<>( );
+    private final java.util.Map<String, java.util.Set<String>> _mapTransitions = new java.util.LinkedHashMap<>( 16, 0.75f, false )
     {
         private static final long serialVersionUID = 1L;
 
         @Override
-        protected boolean removeEldestEntry( java.util.Map.Entry<String, String> eldest )
+        protected boolean removeEldestEntry( java.util.Map.Entry<String, java.util.Set<String>> eldest )
         {
             return size( ) > MAX_RECORDED_TRANSITIONS;
         }
-    } );
+    };
 
     @PostConstruct
     public void init( )
@@ -140,11 +147,19 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
      * @param nUserId
      *            the user id
      */
-    public static void beginRequest( int nUserId )
+    public static void beginRequest( int nUserId, String strSessionFingerprint )
     {
         CURRENT_USER.set( nUserId );
         OWN_ACCOUNT_CHANGED.remove( );
         OWN_PASSWORD_CHANGED.remove( );
+        if ( strSessionFingerprint != null )
+        {
+            SESSION_FINGERPRINT.set( strSessionFingerprint );
+        }
+        else
+        {
+            SESSION_FINGERPRINT.remove( );
+        }
     }
 
     /**
@@ -185,8 +200,43 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     {
         if ( ( strFormer != null ) && ( strNew != null ) && !strFormer.equals( strNew ) )
         {
-            _mapTransitions.put( strFormer, strNew );
+            synchronized( _mapTransitions )
+            {
+                _mapTransitions.computeIfAbsent( strFormer, k -> new java.util.HashSet<>( ) ).add( strNew );
+            }
         }
+    }
+
+    /**
+     * Records an own change of an account made by a session holding a fingerprint
+     *
+     * @param nUserId
+     *            the account
+     * @param strFormer
+     *            the fingerprint of the session before the change
+     * @param strNew
+     *            the fingerprint after the change
+     */
+    void recordOwnChange( int nUserId, String strFormer, String strNew )
+    {
+        if ( strNew == null )
+        {
+            return;
+        }
+
+        recordOwnTransition( strFormer, strNew );
+
+        // another session of the account changed it at the same time from the same fingerprint: its result leads here too, but only if it is
+        // on the same chain of own changes (a fingerprint left before a change by another administrator is never revived)
+        String strLast = _mapLastOwnFingerprint.get( nUserId );
+
+        if ( ( strLast != null ) && !strLast.equals( strFormer ) && !strLast.equals( strNew ) && isOwnTransition( strFormer, strLast ) )
+        {
+            recordOwnTransition( strLast, strNew );
+        }
+
+        _mapLastOwnFingerprint.put( nUserId, strNew );
+        SESSION_FINGERPRINT.set( strNew );
     }
 
     /**
@@ -204,15 +254,31 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
         // a session may be many changes behind (another session of the account busy elsewhere): the whole chain is followed, a fingerprint
         // met again (leaving the workgroup just joined) stops it
         java.util.Set<String> setVisited = new java.util.HashSet<>( );
-        String strStep = strFrom;
+        java.util.Deque<String> queue = new java.util.ArrayDeque<>( );
+        queue.add( strFrom );
+        setVisited.add( strFrom );
 
-        while ( ( strStep != null ) && setVisited.add( strStep ) )
+        while ( !queue.isEmpty( ) )
         {
-            strStep = _mapTransitions.get( strStep );
+            java.util.Set<String> setNext;
 
-            if ( strTo.equals( strStep ) )
+            synchronized( _mapTransitions )
             {
-                return true;
+                java.util.Set<String> setSuccessors = _mapTransitions.get( queue.poll( ) );
+                setNext = ( setSuccessors == null ) ? java.util.Collections.emptySet( ) : new java.util.HashSet<>( setSuccessors );
+            }
+
+            for ( String strNext : setNext )
+            {
+                if ( strTo.equals( strNext ) )
+                {
+                    return true;
+                }
+
+                if ( setVisited.add( strNext ) )
+                {
+                    queue.add( strNext );
+                }
             }
         }
 
@@ -235,6 +301,7 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
         CURRENT_USER.remove( );
         OWN_ACCOUNT_CHANGED.remove( );
         OWN_PASSWORD_CHANGED.remove( );
+        SESSION_FINGERPRINT.remove( );
     }
 
     /**
@@ -251,6 +318,15 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
         if ( ( nCurrent != null ) && ( ( nUserId == null ) || nCurrent.equals( nUserId ) ) )
         {
             OWN_ACCOUNT_CHANGED.set( Boolean.TRUE );
+
+            // the transition is recorded at once, not at the end of the request: the other sessions of the account may send a request in
+            // the meantime. Not for a change of the password (the other sessions end).
+            String strFormer = SESSION_FINGERPRINT.get( );
+
+            if ( ( strFormer != null ) && !isOwnPasswordChanged( ) )
+            {
+                instance( ).recordOwnChange( nCurrent, strFormer, readFingerprint( nCurrent ) );
+            }
         }
     }
 

@@ -318,6 +318,16 @@ public final class AdminAuthenticationService
      *             if the session is ended
      */
     /**
+     * @param request
+     *            the request
+     * @return the fingerprint held by the session of the request (checked by the authentication filter), or null
+     */
+    public String getSessionFingerprint( HttpServletRequest request )
+    {
+        return (String) SessionAttributeCache.getAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS );
+    }
+
+    /**
      * Takes the current fingerprint of the administrator of the session, after a request in which he changed his own account
      *
      * @param request
