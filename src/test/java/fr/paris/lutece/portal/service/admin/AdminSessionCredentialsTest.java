@@ -452,4 +452,26 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             AdminUserHome.remove( user.getUserId( ) );
         }
     }
+
+    /**
+     * A session many own changes behind (another session of the account busy elsewhere) still follows them, including fingerprints met
+     * again (joining then leaving a workgroup)
+     */
+    @Test
+    public void testLongChainOfOwnTransitions( )
+    {
+        AdminUserCredentialsService service = AdminUserCredentialsService.instance( );
+        String strPrefix = "junitchain" + new SecureRandom( ).nextInt( ) + "_";
+        for ( int i = 0; i < 100; i++ )
+        {
+            service.recordOwnTransition( strPrefix + i, strPrefix + ( i + 1 ) );
+            // back and forth: i+1 -> i -> i+1 recorded as a loop
+            service.recordOwnTransition( strPrefix + ( i + 1 ) + "b", strPrefix + ( i + 1 ) );
+        }
+        assertTrue( service.isOwnTransition( strPrefix + 0, strPrefix + 100 ), "100 changes behind" );
+        assertFalse( service.isOwnTransition( strPrefix + 0, "junit-unknown" ), "unknown fingerprint" );
+        service.recordOwnTransition( strPrefix + "x", strPrefix + "y" );
+        service.recordOwnTransition( strPrefix + "y", strPrefix + "x" );
+        assertFalse( service.isOwnTransition( strPrefix + "x", "junit-other" ), "a loop ends the walk" );
+    }
 }

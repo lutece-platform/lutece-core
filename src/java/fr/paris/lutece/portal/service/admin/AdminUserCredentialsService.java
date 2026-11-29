@@ -66,7 +66,6 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
     private static final ThreadLocal<Integer> CURRENT_USER = new ThreadLocal<>( );
     private static final ThreadLocal<Boolean> OWN_ACCOUNT_CHANGED = new ThreadLocal<>( );
     private static final ThreadLocal<Boolean> OWN_PASSWORD_CHANGED = new ThreadLocal<>( );
-    private static final int MAX_TRANSITIONS = 20;
     private static final int MAX_RECORDED_TRANSITIONS = 10000;
     // own transitions of the fingerprints (former -> new), in memory whatever the state of the cache, bounded (the oldest are forgotten)
     private final java.util.Map<String, String> _mapTransitions = java.util.Collections.synchronizedMap( new java.util.LinkedHashMap<>( 16, 0.75f, false )
@@ -202,9 +201,12 @@ public class AdminUserCredentialsService extends AbstractCacheableService<String
      */
     public boolean isOwnTransition( String strFrom, String strTo )
     {
+        // a session may be many changes behind (another session of the account busy elsewhere): the whole chain is followed, a fingerprint
+        // met again (leaving the workgroup just joined) stops it
+        java.util.Set<String> setVisited = new java.util.HashSet<>( );
         String strStep = strFrom;
 
-        for ( int i = 0; ( i < MAX_TRANSITIONS ) && ( strStep != null ); i++ )
+        while ( ( strStep != null ) && setVisited.add( strStep ) )
         {
             strStep = _mapTransitions.get( strStep );
 
