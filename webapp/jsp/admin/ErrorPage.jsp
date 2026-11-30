@@ -45,10 +45,8 @@
 	Locale locale = AdminUserService.getLocale( request );
     if( exception.getCause(  ) instanceof fr.paris.lutece.portal.service.admin.AccessDeniedException )
     {
-    	if ( exception.getMessage(  ) != null )
-    	{
-    		AppLogService.error( "AccessDeniedException : " + exception.getMessage() );
-    	}
+    	// a refusal is not a server error: one line in lutece.security, without stack trace
+    	fr.paris.lutece.portal.service.admin.AdminAccessDeniedLog.log( request, exception.getCause( ) );
         if ( AdminAuthenticationService.getInstance( ).getRegisteredUser( request ) == null )
         {
 			String strLoginUrl = AdminAuthenticationService.getInstance( ).getLoginPageUrl( );
