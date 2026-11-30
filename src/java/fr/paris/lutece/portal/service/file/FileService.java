@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.file;
 
+import java.util.Optional;
+
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.portal.service.util.AppException;
@@ -90,28 +92,34 @@ public class FileService
      * get the FileStoreService provider
      * 
      * @param strFileStoreServiceProviderName
-     * @return the current FileStoreService provider
+     *            the name of the provider, or null for the default one
+     * @return the provider
+     * @throws AppException
+     *             if there is no such provider
      */
     public IFileStoreServiceProvider getFileStoreServiceProvider( String strFileStoreServiceProviderName )
     {
-        Instance<IFileStoreServiceProvider> fileServiceProviders = CDI.current( ).select( IFileStoreServiceProvider.class );
+        return findFileStoreServiceProvider( strFileStoreServiceProviderName ).orElseThrow( ( ) -> new AppException( MSG_NO_FILE_SERVICE ) );
+    }
 
-        if ( fileServiceProviders.stream( ).count( ) == 0 )
-        {
-            throw new AppException( MSG_NO_FILE_SERVICE );
-        }
-        ;
+    /**
+     * Finds a FileStoreService provider, for callers that handle a missing provider themselves (a download link naming an unknown
+     * provider): no exception, so nothing is logged as an error
+     * 
+     * @param strFileStoreServiceProviderName
+     *            the name of the provider, or null for the default one
+     * @return the provider, or an empty Optional if there is no such provider
+     */
+    public Optional<IFileStoreServiceProvider> findFileStoreServiceProvider( String strFileStoreServiceProviderName )
+    {
+        Instance<IFileStoreServiceProvider> fileServiceProviders = CDI.current( ).select( IFileStoreServiceProvider.class );
 
         if ( StringUtils.isNotEmpty( strFileStoreServiceProviderName ) )
         {
-            return fileServiceProviders.stream( ).filter( fss -> strFileStoreServiceProviderName.equals( fss.getName( ) ) ).findFirst( )
-                    .orElseThrow( ( ) -> new AppException( MSG_NO_FILE_SERVICE ) );
+            return fileServiceProviders.stream( ).filter( fss -> strFileStoreServiceProviderName.equals( fss.getName( ) ) ).findFirst( );
         }
-        else
-        {
-            // search default file service provider
-            return fileServiceProviders.stream( ).filter( IFileStoreServiceProvider::isDefault ).findFirst( )
-                    .orElseThrow( ( ) -> new AppException( MSG_NO_FILE_SERVICE ) );
-        }
+
+        // search default file service provider
+        return fileServiceProviders.stream( ).filter( IFileStoreServiceProvider::isDefault ).findFirst( );
     }
 }

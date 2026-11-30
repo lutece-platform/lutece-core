@@ -451,4 +451,17 @@ public class FileServiceTest extends LuteceTestCase
 
         AdminAuthenticationService.getInstance( ).registerUser( request, adminUser );
     }
+
+    /**
+     * An unknown provider is found as empty, without exception (a download link naming it shows a message, nothing logged as an error);
+     * getFileStoreServiceProvider keeps throwing
+     */
+    @Test
+    public void testFindUnknownProvider( )
+    {
+        assertTrue( _fileService.findFileStoreServiceProvider( "junitUnknownProvider" ).isEmpty( ) );
+        assertTrue( _fileService.findFileStoreServiceProvider( null ).isPresent( ), "default provider" );
+        assertThrows( fr.paris.lutece.portal.service.util.AppException.class,
+                ( ) -> _fileService.getFileStoreServiceProvider( "junitUnknownProvider" ) );
+    }
 }

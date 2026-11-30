@@ -51,7 +51,6 @@ import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.message.SiteMessageService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
-import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.web.PortalJspBean;
@@ -137,15 +136,14 @@ public abstract class AbstractDownloadServlet extends HttpServlet
      */
     private static IFileStoreServiceProvider findFileStoreServiceProvider( String strProviderName )
     {
-        try
-        {
-            return CDI.current( ).select( FileService.class ).get( ).getFileStoreServiceProvider( strProviderName );
-        }
-        catch( AppException e )
+        IFileStoreServiceProvider provider = CDI.current( ).select( FileService.class ).get( ).findFileStoreServiceProvider( strProviderName )
+                .orElse( null );
+
+        if ( provider == null )
         {
             AppLogService.debug( "No file store service provider named {}", strProviderName );
-
-            return null;
         }
+
+        return provider;
     }
 }
