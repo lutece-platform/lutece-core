@@ -43,6 +43,11 @@ if (typeof themeDatepicker === 'undefined') { window.themeDatepicker = window.th
 /*  - a value that does not match the picker format is invalid        */
 /*  - a non-existent date (31/02, month 14, ...) is invalid           */
 /*  - the error message clears as soon as the value becomes valid     */
+/*  - extra rules (e.g. a range end before its start) are pushed by    */
+/*    other scripts in dialog.validators: fn(date, input) returns an   */
+/*    error message, or null/'' when the value is fine                 */
+/*  - a submit button with formnovalidate (e.g. "Effacer") and a reset */
+/*    button are never blocked                                         */
 /* ------------------------------------------------------------------ */
 (function () {
   if (typeof DatepickerDialog === 'undefined') return;
@@ -53,7 +58,8 @@ if (typeof themeDatepicker === 'undefined') { window.themeDatepicker = window.th
   var DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   function daysInMonth(y, m) { return (m === 1 && isLeapYear(y)) ? 29 : DAYS_IN_MONTH[m]; }
 
-  // Strict check: value must follow the format AND be an existing date
+  // Strict check: value must follow the format AND be an existing date.
+  // Returns that date (local midnight), or false
   function isValidDate(str, fmt) {
     var sep = fmt.replace(/[a-zA-Z]/g, '').charAt(0) || '/';
     var fmtParts = fmt.toLowerCase().split(sep);
@@ -75,7 +81,7 @@ if (typeof themeDatepicker === 'undefined') { window.themeDatepicker = window.th
     if (d === null || m === null || y === null) return false;
     if (m < 1 || m > 12) return false;
     if (d < 1 || d > daysInMonth(y, m - 1)) return false;
-    return true;
+    return new Date(y, m - 1, d);
   }
 
   // Build the format hint from the localized Day/Month/Year initials provided by
@@ -99,6 +105,28 @@ if (typeof themeDatepicker === 'undefined') { window.themeDatepicker = window.th
 
   function getGroup(input) { return input.closest('.input-group') || input; }
 
+  // aria-describedby may already name other elements (help text, range
+  // description): add / remove only the error message id
+  function addDescribedBy(input, id) {
+    var ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    if (ids.indexOf(id) === -1) ids.push(id);
+    input.setAttribute('aria-describedby', ids.join(' '));
+  }
+  function removeDescribedBy(input, id) {
+    var ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (t) { return t && t !== id; });
+    if (ids.length) input.setAttribute('aria-describedby', ids.join(' '));
+    else input.removeAttribute('aria-describedby');
+  }
+
+  // Buttons that must work whatever the date typed: a submit button carrying
+  // formnovalidate (e.g. a filter "Effacer" button) and a reset button
+  function isBypassButton(el) {
+    if (!el || !el.closest) return false;
+    var btn = el.closest('button, input[type="submit"], input[type="reset"], input[type="image"]');
+    if (!btn) return false;
+    return btn.type === 'reset' || btn.hasAttribute('formnovalidate');
+  }
+
   function showError(input, msg) {
     input.classList.add('is-invalid');
     input.setAttribute('aria-invalid', 'true');
@@ -114,15 +142,15 @@ if (typeof themeDatepicker === 'undefined') { window.themeDatepicker = window.th
       input._dpFeedback = fb;
     }
     fb.lastChild.nodeValue = msg;
-    if (fb.id) input.setAttribute('aria-describedby', fb.id);
+    if (fb.id) addDescribedBy(input, fb.id);
   }
 
   function clearError(input) {
     input.classList.remove('is-invalid');
     input.removeAttribute('aria-invalid');
-    input.removeAttribute('aria-describedby');
-    if (input._dpFeedback && input._dpFeedback.parentNode) {
-      input._dpFeedback.parentNode.removeChild(input._dpFeedback);
+    if (input._dpFeedback) {
+      if (input._dpFeedback.id) removeDescribedBy(input, input._dpFeedback.id);
+      if (input._dpFeedback.parentNode) input._dpFeedback.parentNode.removeChild(input._dpFeedback);
     }
     input._dpFeedback = null;
   }
@@ -140,11 +168,22 @@ if (typeof themeDatepicker === 'undefined') { window.themeDatepicker = window.th
     input.classList.add('lutece-datepicker');
     input.closest('.input-group').classList.add('lutece-datepicker');
 
+    if (!this.validators) this.validators = [];
+    var formatError = false;
     var run = function () {
       var v = (input.value || '').trim();
-      if (v === '' || isValidDate(v, fmt)) { clearError(input); return true; }
-      showError(input, msg);
-      return false;
+      var date = v === '' ? null : isValidDate(v, fmt);
+      formatError = date === false;
+      if (formatError) { showError(input, msg); return false; }
+      // Format fine (or empty): apply the extra rules pushed by other scripts.
+      // The date comes from the typed text: selectedDate is synced by a later
+      // input listener and may still hold the previous value here
+      for (var i = 0; i < self.validators.length; i++) {
+        var err = self.validators[i](date, input);
+        if (err) { showError(input, err); return false; }
+      }
+      clearError(input);
+      return true;
     };
     this._dpValidate = run;
 
@@ -154,10 +193,15 @@ if (typeof themeDatepicker === 'undefined') { window.themeDatepicker = window.th
     input.addEventListener('focusout', function (e) {
       if (e.relatedTarget && self.dialog && self.dialog.contains(e.relatedTarget)) return;
       touched = true;
+      // Focus going to a reset / formnovalidate button: show the error but
+      // do not keep the user in the field, the button must stay reachable
+      var bypass = isBypassButton(e.relatedTarget);
       setTimeout(function () {
         var active = document.activeElement;
         if (active && self.dialog && self.dialog.contains(active)) return;
-        if (run()) {
+        // Only a malformed date keeps the user in the field: an extra rule
+        // (end before start) is often fixed in another field (the start)
+        if (run() || bypass || !formatError) {
           // Valid or empty: let the focus go and close the calendar behind
           if (self.isOpen && active !== input) self.close(false);
           return;
@@ -178,11 +222,18 @@ if (typeof themeDatepicker === 'undefined') { window.themeDatepicker = window.th
     var form = input.closest('form');
     if (form) {
       form.addEventListener('submit', function (e) {
+        // "Effacer"-like buttons (formnovalidate) submit whatever the dates
+        if (isBypassButton(e.submitter)) return;
         touched = true;
         if (input.offsetParent !== null && !run()) {
           e.preventDefault();
           input.focus();
         }
+      });
+      // A reset brings back the initial values: drop the error state
+      form.addEventListener('reset', function () {
+        touched = false;
+        clearError(input);
       });
     }
   };

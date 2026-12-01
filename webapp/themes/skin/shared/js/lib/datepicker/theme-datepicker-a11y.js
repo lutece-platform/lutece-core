@@ -65,6 +65,28 @@
     return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   }
 
+  /**
+   * Convert a bound (minDate / maxDate) to a local Date at midnight.
+   * Accepts a Date, an ISO string (yyyy-mm-dd, time ignored, read as a local
+   * date so it never shifts by one day), a string in the picker format, or
+   * anything the Date constructor understands. Returns null when empty/invalid.
+   */
+  function toDate(v, fmt) {
+    if (v == null || v === '') return null;
+    let d = null;
+    if (v instanceof Date) {
+      d = v;
+    } else if (typeof v === 'string') {
+      const iso = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
+      d = parseLocaleDate(v, fmt || 'dd/mm/yyyy') || new Date(v);
+    } else {
+      d = new Date(v);
+    }
+    if (!d || isNaN(d.getTime())) return null;
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
   /** Get locale day/month names via Intl */
   function getLocaleData(lang) {
     const loc = lang || navigator.language || 'fr';
@@ -121,11 +143,7 @@
         labelKeyboardHelp: loc.keyboardHelp,
       }, options);
 
-      // Normalise daysOfWeekDisabled: accept a single number or an array,
-      // values coerced to numbers (0 = Sunday … 6 = Saturday)
-      const dow = this.options.daysOfWeekDisabled;
-      this.options.daysOfWeekDisabled = (Array.isArray(dow) ? dow : (dow == null ? [] : [dow]))
-        .map(Number).filter(function (n) { return !isNaN(n); });
+      this._normaliseOptions();
 
       // Use locale day/month names if available, otherwise fallback to Intl
       this.locale = (loc.days && loc.months)
@@ -145,6 +163,29 @@
 
       this._buildDOM();
       this._attachInputEvents();
+    }
+
+    /**
+     * Normalise the options the grid reads on every render:
+     * daysOfWeekDisabled (a single number or an array, coerced to numbers,
+     * 0 = Sunday … 6 = Saturday) and the minDate / maxDate bounds (local Date
+     * at midnight, see toDate).
+     */
+    _normaliseOptions() {
+      const o = this.options;
+      const dow = o.daysOfWeekDisabled;
+      o.daysOfWeekDisabled = (Array.isArray(dow) ? dow : (dow == null ? [] : [dow]))
+        .map(Number).filter(function (n) { return !isNaN(n); });
+      o.minDate = toDate(o.minDate, o.format);
+      o.maxDate = toDate(o.maxDate, o.format);
+    }
+
+    /** Current bounds, read again on every call (options may be set directly) */
+    _bounds() {
+      return {
+        min: toDate(this.options.minDate, this.options.format),
+        max: toDate(this.options.maxDate, this.options.format)
+      };
     }
 
     /* ---- DOM Construction ---- */
@@ -402,16 +443,18 @@
       // Footer buttons
       if (this.todayBtn) {
         this.todayBtn.addEventListener('click', () => {
+          // Today may be outside the minDate / maxDate bounds
+          if (this._isDisabled(new Date())) return;
           this.focusedDate = new Date();
           this.selectedDate = new Date();
           this._updateInput();
           if (this.options.autohide) this.close(); else this._updateGrid();
         });
       }
-      // OK button — validate focused date and close
+      // OK button — validate focused date and close. A disabled focused day
+      // (outside the bounds) is not selected and the dialog stays open.
       this.okBtn.addEventListener('click', () => {
-        this._selectFocused();
-        this.close();
+        if (this._selectFocused()) this.close();
       });
 
       if (this.clearBtn) {
@@ -538,6 +581,7 @@
       const targetDay = keepDay ? this.lastDayOfMonth : d.getDate();
       const maxDay = daysInMonth(newDate.getFullYear(), newDate.getMonth());
       newDate.setDate(Math.min(targetDay, maxDay));
+      // Keep the focus inside the minDate / maxDate bounds
       this.focusedDate = this._nearestEnabledDay(newDate);
       this._updateGrid();
       if (keepDay) this._setGridFocus();
@@ -560,8 +604,9 @@
       const startDate = new Date(y, m, 1 - startDay);
 
       const today = new Date();
-      const minDate = this.options.minDate ? new Date(this.options.minDate) : null;
-      const maxDate = this.options.maxDate ? new Date(this.options.maxDate) : null;
+      const bounds = this._bounds();
+      const minDate = bounds.min;
+      const maxDate = bounds.max;
 
       let hideSixthRow = true;
 
@@ -645,8 +690,9 @@
     }
 
     _isDisabled(d) {
-      const min = this.options.minDate ? new Date(this.options.minDate) : null;
-      const max = this.options.maxDate ? new Date(this.options.maxDate) : null;
+      const b = this._bounds();
+      const min = b.min;
+      const max = b.max;
       if (min && d < min && !sameDay(d, min)) return true;
       if (max && d > max && !sameDay(d, max)) return true;
       if (this._isDayOfWeekDisabled(d)) return true;
@@ -657,9 +703,21 @@
       return this.options.daysOfWeekDisabled.indexOf(d.getDay()) !== -1;
     }
 
-    /** Nearest enabled day (day-of-week wise), scanning forward then backward */
+    /** The date brought back inside the minDate / maxDate bounds */
+    _clampToBounds(d) {
+      const b = this._bounds();
+      if (b.min && d < b.min) return new Date(b.min);
+      if (b.max && d > b.max && !sameDay(d, b.max)) return new Date(b.max);
+      return d;
+    }
+
+    /**
+     * Nearest enabled day: brought inside the bounds first, then scanning
+     * forward then backward past the disabled week days
+     */
     _nearestEnabledDay(d) {
-      if (!this._isDayOfWeekDisabled(d)) return d;
+      d = this._clampToBounds(d);
+      if (!this._isDisabled(d)) return d;
       for (let i = 1; i < 7; i++) {
         const fwd = new Date(d); fwd.setDate(d.getDate() + i);
         if (!this._isDisabled(fwd)) return fwd;
@@ -679,11 +737,14 @@
       if (this.options.autohide) this.close(); else this._updateGrid();
     }
 
+    /** Select the focused day; returns false (nothing selected) when it is disabled */
     _selectFocused() {
+      if (this._isDisabled(this.focusedDate)) return false;
       this.selectedDate = new Date(this.focusedDate);
       this.lastDayOfMonth = 0;
       this._updateInput();
       if (this.options.autohide) this.close();
+      return true;
     }
 
     _updateInput() {
@@ -711,7 +772,8 @@
       if (!this.focusedDate || isNaN(this.focusedDate.getTime())) {
         this.focusedDate = new Date();
       }
-      // Never open with the focus on a disabled week day (e.g. today is a weekend)
+      // Never open with the focus on a disabled day: outside the minDate /
+      // maxDate bounds, or a disabled week day (e.g. today is a weekend)
       this.focusedDate = this._nearestEnabledDay(this.focusedDate);
       this.lastDayOfMonth = 0;
 
@@ -781,6 +843,25 @@
     }
 
     /* ---- Public API (compat with vanillajs-datepicker) ---- */
+
+    /**
+     * Change options after initialisation and refresh the grid if it is open.
+     * Meant for the options the grid reads on every render: minDate, maxDate,
+     * daysOfWeekDisabled, todayHighlight. A bound is a Date, an ISO string
+     * (yyyy-mm-dd), a string in the picker format, or null to remove it.
+     *   input.datepicker.setOptions({ minDate: '2026-01-01', maxDate: null });
+     */
+    setOptions(opts) {
+      if (!opts) return this;
+      Object.assign(this.options, opts);
+      this._normaliseOptions();
+      if (this.isOpen) {
+        this.focusedDate = this._nearestEnabledDay(this.focusedDate);
+        this._updateGrid();
+      }
+      return this;
+    }
+
     getDate(fmt) {
       if (!this.selectedDate) return '';
       if (fmt) return formatDate(this.selectedDate, fmt);
@@ -852,6 +933,11 @@
       this.datepicker = new DatepickerDialog(dateInput, options);
       this.element = dateInput;
 
+      // Expose the instance on both fields, so the page can reach it later:
+      //   document.getElementById('myDate').datepicker.setOptions({ minDate: d });
+      dateInput.datepicker = this;
+      element.datepicker = this;
+
       // Sync display -> hidden (ISO)
       if (element.value) {
         const parsed = parseLocaleDate(dateInput.value, fmt);
@@ -872,12 +958,27 @@
         this.datepicker.selectedDate = ok ? parsed : null;
         element.value = ok ? formatISO(parsed, options.dataFormat) : '';
       });
+
+      // Form reset: the browser restores the display field to its initial
+      // attribute (the raw server value, possibly ISO); reformat it, resync
+      // the hidden field and notify the listeners (range bounds, validation)
+      const form = dateInput.form;
+      if (form) {
+        this._onFormReset = () => {
+          setTimeout(() => { this.datepicker.setDate(toDate(dateInput.value, fmt)); }, 0);
+        };
+        form.addEventListener('reset', this._onFormReset);
+      }
     }
 
     getDate(fmt) { return this.datepicker.getDate(fmt); }
     setDate(v, t) { this.datepicker.setDate(v, t); }
+    /** See DatepickerDialog#setOptions */
+    setOptions(opts) { this.datepicker.setOptions(opts); return this; }
 
     destroy() {
+      if (this._onFormReset && this.element.form) this.element.form.removeEventListener('reset', this._onFormReset);
+      delete this.originalElement.datepicker;
       this.datepicker.destroy();
       this.element.remove();
       this.originalElement.type = this.originalElementType;
