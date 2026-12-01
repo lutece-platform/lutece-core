@@ -316,6 +316,22 @@ public abstract class AdminFeaturesPageJspBean implements Serializable
     }
 
     /**
+     * Populates a bean with the editable properties of the request only (see BeanUtil.populate with editable properties): to be used on a bean
+     * loaded from the database, so that no parameter can change its identifier or the identifier of its parent
+     *
+     * @param bean
+     *            bean to populate
+     * @param request
+     *            http request
+     * @param setEditableProperties
+     *            the names of the editable properties of the bean, as the bean names them (e.g. label, idWorkflow)
+     */
+    protected void populateEditable( Object bean, HttpServletRequest request, Set<String> setEditableProperties )
+    {
+        BeanUtil.populate( bean, request, getLocale( ), setEditableProperties );
+    }
+
+    /**
      * Validates a bean.
      *
      * @param <T>

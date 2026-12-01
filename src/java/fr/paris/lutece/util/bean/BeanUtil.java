@@ -56,6 +56,8 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
+import java.util.function.Predicate;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -143,6 +145,65 @@ public final class BeanUtil
      */
     public static void populate( Object bean, HttpServletRequest request, Locale locale )
     {
+        populate( bean, convertMap( request.getParameterMap( ) ), locale, field -> true );
+    }
+
+    /**
+     * Populates a bean with the editable properties of the request only. A bean loaded from the database must be populated this way: its
+     * identifier, the identifier of its parent and its nested objects are never editable, so no parameter (whatever its spelling: id_unit,
+     * idUnit, id__unit... all name the property idUnit) can make the update write on another row than the one whose rights were checked. The
+     * editable boolean properties absent from the request are set to false (an unchecked box is not posted); the others keep their value.
+     *
+     * @param bean
+     *            bean to populate
+     * @param request
+     *            http request
+     * @param locale
+     *            the locale of the date formats, or null
+     * @param setEditableProperties
+     *            the names of the editable properties of the bean, as the bean names them (e.g. label, idWorkflow)
+     */
+    public static void populate( Object bean, HttpServletRequest request, Locale locale, Set<String> setEditableProperties )
+    {
+        Map<String, String [ ]> mapEditable = new HashMap<>( );
+
+        for ( Entry<String, String [ ]> entry : convertMap( request.getParameterMap( ) ).entrySet( ) )
+        {
+            if ( setEditableProperties.contains( entry.getKey( ) ) )
+            {
+                mapEditable.put( entry.getKey( ), entry.getValue( ) );
+            }
+        }
+
+        // an editable box that is not checked is not posted: false
+        for ( String strProperty : setEditableProperties )
+        {
+            if ( !mapEditable.containsKey( strProperty ) && isBooleanProperty( bean, strProperty ) )
+            {
+                mapEditable.put( strProperty, new String [ ] {
+                        Boolean.FALSE.toString( )
+                } );
+            }
+        }
+
+        populate( bean, mapEditable, locale, field -> false );
+    }
+
+    private static boolean isBooleanProperty( Object bean, String strProperty )
+    {
+        try
+        {
+            Class<?> type = PropertyUtils.getPropertyType( bean, strProperty );
+            return ( type == boolean.class || type == Boolean.class ) && PropertyUtils.isWriteable( bean, strProperty );
+        }
+        catch( ReflectiveOperationException | IllegalArgumentException e )
+        {
+            return false;
+        }
+    }
+
+    private static void populate( Object bean, Map<String, String [ ]> mapParameters, Locale locale, Predicate<Field> resetBoolean )
+    {
         Field [ ] declaredFields = bean.getClass( ).getDeclaredFields( );
         if ( isProxiedBean( bean ) )
         {
@@ -154,7 +215,8 @@ public final class BeanUtil
             try
             {
                 // for all boolean field, init to false
-                if ( Boolean.class.isAssignableFrom( field.getType( ) ) || boolean.class.isAssignableFrom( field.getType( ) ) )
+                if ( ( Boolean.class.isAssignableFrom( field.getType( ) ) || boolean.class.isAssignableFrom( field.getType( ) ) )
+                        && resetBoolean.test( field ) )
                 {
                     field.setAccessible( true );
                     field.set( bean, false );
@@ -176,7 +238,7 @@ public final class BeanUtil
                 beanUtilsBean = BeanUtilsBean.getInstance( );
             }
 
-            beanUtilsBean.populate( bean, convertMap( request.getParameterMap( ) ) );
+            beanUtilsBean.populate( bean, mapParameters );
         }
         catch( InvocationTargetException | IllegalAccessException e )
         {
