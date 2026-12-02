@@ -35,6 +35,8 @@ package fr.paris.lutece.portal.web.features;
 
 import java.math.BigInteger;
 import java.security.SecureRandom;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Random;
 
 import org.junit.jupiter.api.AfterEach;
@@ -625,5 +627,234 @@ public class ExternalFeaturesJspBeanTest extends LuteceTestCase
             Right right = RightHome.findByPrimaryKey( TEST_EXTERNAL_FEATURE_ID );
             assertNotNull( right );
         }
+    }
+
+    /**
+     * Builds a creation request filled as the creation form fills it, with a valid token
+     *
+     * @param strId
+     *            the identifier of the external feature
+     * @param strOmittedParameter
+     *            a parameter left out of the request, or null
+     * @return the request
+     */
+    private MockHttpServletRequest getCreationRequest( String strId, String strOmittedParameter ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        Map<String, String> parameters = new LinkedHashMap<>( );
+        parameters.put( "id", strId );
+        parameters.put( "name_key", strId );
+        parameters.put( "url", strId );
+        parameters.put( "description_key", strId );
+        parameters.put( "level_id", "0" );
+        parameters.put( "feature_group_id", FEATUREGROUP );
+        parameters.remove( strOmittedParameter );
+        parameters.forEach( request::setParameter );
+        request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
+                _securityTokenService.getToken( request, "admin/features/create_external_feature.html" ) );
+
+        return request;
+    }
+
+    /**
+     * A creation posted with a valid token but no field is refused with an error message
+     */
+    @Test
+    public void testDoCreateExternalFeatureWithoutParameters( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
+                _securityTokenService.getToken( request, "admin/features/create_external_feature.html" ) );
+
+        ExternalFeaturesJspBean instance = new ExternalFeaturesJspBean( );
+        instance.init( request, ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        instance.doCreateExternalFeature( request );
+
+        assertEquals( AdminMessage.TYPE_STOP, AdminMessageService.getMessage( request ).getType( ) );
+    }
+
+    /**
+     * A creation with an unknown feature group is refused and creates nothing
+     */
+    @Test
+    public void testDoCreateExternalFeatureUnknownFeatureGroup( ) throws AccessDeniedException
+    {
+        String strRandom = getRandomName( );
+        MockHttpServletRequest request = getCreationRequest( strRandom, null );
+        request.setParameter( "feature_group_id", getRandomName( ) );
+
+        ExternalFeaturesJspBean instance = new ExternalFeaturesJspBean( );
+        instance.init( request, ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        try
+        {
+            instance.doCreateExternalFeature( request );
+
+            assertEquals( AdminMessage.TYPE_STOP, AdminMessageService.getMessage( request ).getType( ) );
+            assertNull( RightHome.findByPrimaryKey( strRandom ) );
+        }
+        finally
+        {
+            RightHome.remove( strRandom );
+        }
+    }
+
+    /**
+     * A creation without a feature group is refused and creates nothing
+     */
+    @Test
+    public void testDoCreateExternalFeatureWithoutFeatureGroup( ) throws AccessDeniedException
+    {
+        String strRandom = getRandomName( );
+        MockHttpServletRequest request = getCreationRequest( strRandom, "feature_group_id" );
+
+        ExternalFeaturesJspBean instance = new ExternalFeaturesJspBean( );
+        instance.init( request, ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        try
+        {
+            instance.doCreateExternalFeature( request );
+
+            assertEquals( AdminMessage.TYPE_STOP, AdminMessageService.getMessage( request ).getType( ) );
+            assertNull( RightHome.findByPrimaryKey( strRandom ) );
+        }
+        finally
+        {
+            RightHome.remove( strRandom );
+        }
+    }
+
+    /**
+     * A creation with a level that is not a number is refused and creates nothing
+     */
+    @Test
+    public void testDoCreateExternalFeatureInvalidLevel( ) throws AccessDeniedException
+    {
+        String strRandom = getRandomName( );
+        MockHttpServletRequest request = getCreationRequest( strRandom, null );
+        request.setParameter( "level_id", "abc" );
+
+        ExternalFeaturesJspBean instance = new ExternalFeaturesJspBean( );
+        instance.init( request, ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        try
+        {
+            instance.doCreateExternalFeature( request );
+
+            assertEquals( AdminMessage.TYPE_STOP, AdminMessageService.getMessage( request ).getType( ) );
+            assertNull( RightHome.findByPrimaryKey( strRandom ) );
+        }
+        finally
+        {
+            RightHome.remove( strRandom );
+        }
+    }
+
+    /**
+     * A creation with the identifier of an existing right is refused and leaves that right unchanged
+     */
+    @Test
+    public void testDoCreateExternalFeatureExistingId( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = getCreationRequest( CORE_RIGHT_ID, null );
+        Right coreRight = RightHome.findByPrimaryKey( CORE_RIGHT_ID );
+
+        ExternalFeaturesJspBean instance = new ExternalFeaturesJspBean( );
+        instance.init( request, ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        instance.doCreateExternalFeature( request );
+
+        assertEquals( AdminMessage.TYPE_STOP, AdminMessageService.getMessage( request ).getType( ) );
+        Right stored = RightHome.findByPrimaryKey( CORE_RIGHT_ID );
+        assertEquals( coreRight.getNameKey( ), stored.getNameKey( ) );
+        assertFalse( stored.isExternalFeature( ) );
+    }
+
+    /**
+     * Builds a modification request of the test external feature, with a valid token
+     *
+     * @param strValue
+     *            the value given to the text fields
+     * @param strOmittedParameter
+     *            a parameter left out of the request, or null
+     * @return the request
+     */
+    private MockHttpServletRequest getModificationRequest( String strValue, String strOmittedParameter ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        Map<String, String> parameters = new LinkedHashMap<>( );
+        parameters.put( PARAMETER_ID_EXTERNAL_FEATURE, TEST_EXTERNAL_FEATURE_ID );
+        parameters.put( "external_feature_order", "100" );
+        parameters.put( "name_key", strValue );
+        parameters.put( "url", strValue );
+        parameters.put( "description_key", strValue );
+        parameters.put( "level_id", "0" );
+        parameters.put( "feature_group_id", FEATUREGROUP );
+        parameters.remove( strOmittedParameter );
+        parameters.forEach( request::setParameter );
+        request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
+                _securityTokenService.getToken( request, "admin/features/modify_external_feature.html" ) );
+
+        return request;
+    }
+
+    /**
+     * Asserts that the test external feature was refused and left unchanged
+     *
+     * @param request
+     *            the request of the modification
+     */
+    private void assertModificationRefused( MockHttpServletRequest request )
+    {
+        assertEquals( AdminMessage.TYPE_STOP, AdminMessageService.getMessage( request ).getType( ) );
+        Right stored = RightHome.findByPrimaryKey( TEST_EXTERNAL_FEATURE_ID );
+        assertEquals( NAMEKEY, stored.getNameKey( ) );
+        assertEquals( URL, stored.getUrl( ) );
+    }
+
+    /**
+     * A modification with an unknown feature group is refused
+     */
+    @Test
+    public void testDoModifyExternalFeatureUnknownFeatureGroup( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = getModificationRequest( getRandomName( ), null );
+        request.setParameter( "feature_group_id", getRandomName( ) );
+
+        ExternalFeaturesJspBean instance = new ExternalFeaturesJspBean( );
+        instance.init( request, ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        instance.doModifyExternalFeature( request );
+
+        assertModificationRefused( request );
+    }
+
+    /**
+     * A modification with a level that is not a number is refused
+     */
+    @Test
+    public void testDoModifyExternalFeatureInvalidLevel( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = getModificationRequest( getRandomName( ), null );
+        request.setParameter( "level_id", "abc" );
+
+        ExternalFeaturesJspBean instance = new ExternalFeaturesJspBean( );
+        instance.init( request, ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        instance.doModifyExternalFeature( request );
+
+        assertModificationRefused( request );
+    }
+
+    /**
+     * A modification without an order is refused
+     */
+    @Test
+    public void testDoModifyExternalFeatureWithoutOrder( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = getModificationRequest( getRandomName( ), "external_feature_order" );
+
+        ExternalFeaturesJspBean instance = new ExternalFeaturesJspBean( );
+        instance.init( request, ExternalFeaturesJspBean.RIGHT_EXTERNAL_FEATURES_MANAGEMENT );
+        instance.doModifyExternalFeature( request );
+
+        assertModificationRefused( request );
     }
 }

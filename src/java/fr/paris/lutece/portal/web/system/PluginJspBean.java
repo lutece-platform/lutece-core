@@ -207,12 +207,18 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
      *
      * @param request
      *            The Http Request
-     * @return the HTML page
+     * @return the URL of the confirmation message, or the URL of the plugins list when the plugin does not exist
      */
     public String getConfirmUninstallPlugin( HttpServletRequest request )
     {
         String strPluginName = request.getParameter( PARAM_PLUGIN_NAME );
         Plugin plugin = PluginService.getPlugin( strPluginName );
+
+        if ( plugin == null )
+        {
+            return getHomeUrl( request );
+        }
+
         Collection<PortletType> listPortletTypes = plugin.getPortletTypes( );
         String strMessageKey = PROPERTY_PLUGIN_MESSAGE;
         Map<String, Object> parameters = new HashMap<>( );

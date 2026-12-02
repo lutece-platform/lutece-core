@@ -122,7 +122,7 @@ public class LevelsJspBean extends AdminFeaturesPageJspBean
         String strId = request.getParameter( Parameters.LEVEL_ID );
         
         // Mandatory fields
-        if ( strId.equals( "" ) || strName.equals( "" ) )
+        if ( StringUtils.isEmpty( strId ) || StringUtils.isEmpty( strName ) )
         {
             return AdminMessageService.getMessageUrlReturningTo( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP,
                     AppPathService.getBaseUrl( request ) + JSP_CREATE_LEVEL );
@@ -198,7 +198,7 @@ public class LevelsJspBean extends AdminFeaturesPageJspBean
         String strName = request.getParameter( Parameters.LEVEL_NAME );
 
         // Mandatory fields
-        if ( strName.equals( "" ) )
+        if ( StringUtils.isEmpty( strName ) )
         {
             return AdminMessageService.getMessageUrlReturningTo( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP,
                     AppPathService.getBaseUrl( request ) + JSP_MODIFY_LEVEL + "?" + Parameters.LEVEL_ID + "=" + NumberUtils.toInt( strId ) );
@@ -208,7 +208,15 @@ public class LevelsJspBean extends AdminFeaturesPageJspBean
             throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
 
-        Level level = LevelHome.findByPrimaryKey( Integer.parseInt( strId ) );
+        Level level = LevelHome.findByPrimaryKey( NumberUtils.toInt( strId, -1 ) );
+
+        if ( level == null )
+        {
+            return AdminMessageService.getMessageUrlReturningTo( request, Messages.MESSAGE_INVALID_ENTRY, new Object [ ] {
+                    Parameters.LEVEL_ID
+            }, AdminMessage.TYPE_STOP, getAdminDashboardsUrl( request, ANCHOR_RIGHT_LEVELS ) );
+        }
+
         level.setName( strName );
         LevelHome.update( level );
 

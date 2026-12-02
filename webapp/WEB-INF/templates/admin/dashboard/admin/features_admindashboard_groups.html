@@ -9,9 +9,9 @@
                     <@manageFeatureItemColumn flex=false cols='12 col-md-4'>
                         <@p><strong>${group.id}</strong></@p>
                         <@p class='mb-1 text-truncate mw-lg'>#i18n{portal.features.manage_groups.labelName}:</@p>
-                        <@p class='mb-1 text-truncate mw-lg'><small>${group.labelKey}</small></@p>
+                        <@p class='mb-1 text-truncate mw-lg'><small>${group.label}</small></@p>
                         <@p class='mb-1 text-truncate mw-lg'>#i18n{portal.features.manage_groups.labelDescription}: </@p>
-                        <@p class='mb-0 text-truncate mw-lg'><small>${group.descriptionKey}</small></@p>
+                        <@p class='mb-0 text-truncate mw-lg'><small>${group.description}</small></@p>
                     </@manageFeatureItemColumn>
                     <@manageFeatureItemColumn align='end'>
                         <@tform type='inline' align="middle" method='post' action='jsp/admin/features/DoDispatchFeatureGroup.jsp'>

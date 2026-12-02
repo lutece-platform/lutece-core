@@ -50,6 +50,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Named;
@@ -295,16 +296,21 @@ public class AliasPortletJspBean extends PortletJspBean
      *
      * @param request
      *            The Http request
-     * @return The HTML form
+     * @return The HTML form, or a message telling that no alias portlet has this id
      */
     @Override
     public String getModify( HttpServletRequest request )
     {
         String strIdPortlet = request.getParameter( PARAMETER_PORTLET_ID );
-        int idPortlet = Integer.parseInt( strIdPortlet );
-        Portlet portlet = PortletHome.findByPrimaryKey( idPortlet );
-        AliasPortlet aliasPortlet = (AliasPortlet) portlet;
+        Portlet portlet = PortletHome.findByPrimaryKey( NumberUtils.toInt( strIdPortlet, -1 ) );
         Map<String, Object> model = new HashMap<>( );
+
+        if ( !( portlet instanceof AliasPortlet aliasPortlet ) )
+        {
+            // No alias portlet has this id: the page tells it instead of the form
+            return getModifyTemplate( null, model ).getHtml( );
+        }
+
         model.put( MARK_ALIAS_PORTLETS_LIST, buildAliasPortletList( ) );
         model.put( MARK_ALIAS_PORTLET, aliasPortlet.getAliasId( ) );
 
