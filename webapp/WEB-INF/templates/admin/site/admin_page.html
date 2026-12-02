@@ -24,7 +24,7 @@
 		<div id="lutece-admin-site-preview-box" class="lutece-site-ws">
 			<#-- Tree of the site -->
 			<aside class="lutece-site-tree" aria-labelledby="lutece-site-tree-title">
-				<h1 class="h2"><span class="avatar avatar-sm bg-blue-lt me-2" aria-hidden="true"><i class="ti ti-sitemap"></i></span> #i18n{portal.site.adminFeature.admin_site.name}</h1>
+				<h1 class="h3"><span class="avatar avatar-sm bg-blue-lt me-2" aria-hidden="true"><i class="ti ti-sitemap"></i></span> #i18n{portal.site.adminFeature.admin_site.name}</h1>
 				<div class="lutece-site-tree-head">
 					<h2 class="lutece-site-label" id="lutece-site-tree-title">#i18n{portal.site.admin_page.tabAdminMapSite}</h2>
 					<button type="button" class="btn btn-sm btn-ghost-secondary btn-icon lutece-site-tree-toggle" id="lutece-site-tree-toggle" aria-expanded="true" aria-controls="lutece-site-tree-body" title="#i18n{portal.site.admin_page.buttonCollapseTree}" data-text-collapse="#i18n{portal.site.admin_page.buttonCollapseTree}" data-text-expand="#i18n{portal.site.admin_page.buttonExpandTree}"><i class="ti ti-layout-sidebar-left-collapse" aria-hidden="true"></i><span class="visually-hidden">#i18n{portal.site.admin_page.buttonCollapseTree}</span></button>
@@ -238,6 +238,7 @@
 .lutece-site-pages li.lutece-site-drop-after > a { box-shadow: inset 0 -2px 0 var( --tblr-primary ); }
 .lutece-site-pages li.lutece-site-drop-inside > a { background: var( --tblr-primary-lt, #e7f0fc ); outline: 1px dashed var( --tblr-primary ); outline-offset: -1px; }
 .lutece-site-tree-collapsed .lutece-site-tree { padding-inline: .5rem; }
+.lutece-site-tree-collapsed .lutece-site-tree > h1{ display: none; }
 .lutece-site-tree-collapsed .lutece-site-tree-head { justify-content: center; }
 .lutece-site-tree-collapsed .lutece-site-tree-head .lutece-site-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset( 50% ); white-space: nowrap; }
 .lutece-site-inspector { display: grid; grid-template-rows: auto 1fr; align-content: start; border-inline-start: 1px solid var( --lutece-site-line ); }
