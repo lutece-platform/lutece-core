@@ -320,4 +320,59 @@ public class LevelsJspBeanTest extends LuteceTestCase
         assertNotNull( message );
         assertTrue( message.getBackUrl( ).endsWith( "jsp/admin/features/CreateLevel.jsp" ), message.getBackUrl( ) );
     }
+
+    /**
+     * A creation form posted without its fields ends in the message of the mandatory fields, not in an error
+     */
+    @Test
+    public void testDoCreateLevelWithoutParameters( ) throws AccessDeniedException
+    {
+        instance.doCreateLevel( request );
+
+        AdminMessage message = AdminMessageService.getMessage( request );
+        assertNotNull( message );
+        assertEquals( AdminMessage.TYPE_STOP, message.getType( ) );
+    }
+
+    /**
+     * A modification form posted without its fields ends in the message of the mandatory fields, not in an error
+     */
+    @Test
+    public void testDoModifyLevelWithoutParameters( ) throws AccessDeniedException
+    {
+        instance.doModifyLevel( request );
+
+        AdminMessage message = AdminMessageService.getMessage( request );
+        assertNotNull( message );
+        assertEquals( AdminMessage.TYPE_STOP, message.getType( ) );
+    }
+
+    /**
+     * A modification posted for a level that does not exist, or with an id that is not a number, ends in the message of the
+     * invalid entry and creates nothing
+     */
+    @Test
+    public void testDoModifyLevelUnknownOrInvalidId( ) throws AccessDeniedException
+    {
+        for ( String strId : new String [ ] {
+                "-12345", "abc", null
+        } )
+        {
+            MockHttpServletRequest req = new MockHttpServletRequest( );
+            AdminUserUtils.registerAdminUserWithRight( req, new AdminUser( ), LevelsJspBean.RIGHT_MANAGE_LEVELS );
+            if ( strId != null )
+            {
+                req.setParameter( Parameters.LEVEL_ID, strId );
+            }
+            req.setParameter( Parameters.LEVEL_NAME, getRandomName( ) );
+            req.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( req, TEMPLATE_MODIFY_LEVEL ) );
+
+            instance.doModifyLevel( req );
+
+            AdminMessage message = AdminMessageService.getMessage( req );
+            assertNotNull( message, "id " + strId );
+            assertEquals( AdminMessage.TYPE_STOP, message.getType( ) );
+            assertTrue( message.getBackUrl( ).contains( "AdminTechnicalMenu.jsp" ), message.getBackUrl( ) );
+        }
+    }
 }

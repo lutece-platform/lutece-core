@@ -120,10 +120,15 @@ public final class RoleHome
      *
      * @param strRole
      *            The mode primary key
-     * @return an instance of a role
+     * @return an instance of a role, or null when no role is given or none has this key
      */
     public static Role findByPrimaryKey( String strRole )
     {
+        if ( strRole == null )
+        {
+            return null;
+        }
+
         Role role = getDefaultRole( );
 
         if ( !strRole.equals( role.getRole( ) ) )

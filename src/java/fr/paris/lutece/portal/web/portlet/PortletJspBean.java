@@ -126,6 +126,7 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
     // Templates
     private static final String TEMPLATE_CREATE_PORTLET = "admin/portlet/create_portlet.html";
     private static final String TEMPLATE_PORTLET_TYPE_NOT_FOUND = "admin/portlet/portlet_type_not_found.html";
+    private static final String TEMPLATE_PORTLET_NOT_FOUND = "admin/portlet/portlet_not_found.html";
     private static final String TEMPLATE_MODIFY_PORTLET = "admin/portlet/modify_portlet.html";
 
     // Properties
@@ -601,7 +602,7 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
      *
      * @param portlet
      *            the object to update
-     * @return the update template filled
+     * @return the update template filled, or a message telling that the portlet does not exist when it is null
      */
     protected HtmlTemplate getModifyTemplate( Portlet portlet )
     {
@@ -615,10 +616,15 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
      *            the object to update
      * @param model
      *            The Data model
-     * @return the update template filled
+     * @return the update template filled, or a message telling that the portlet does not exist when it is null
      */
     protected HtmlTemplate getModifyTemplate( Portlet portlet, Map<String, Object> model )
     {
+        if ( portlet == null )
+        {
+            return AppTemplateService.getTemplate( TEMPLATE_PORTLET_NOT_FOUND, getLocale( ) );
+        }
+
         PortletType portletType = PortletTypeHome.findByPrimaryKey( portlet.getPortletTypeId( ) );
         portletType.setLocale( getLocale( ) );
         model.put( MARK_PORTLET_TYPE, portletType );
