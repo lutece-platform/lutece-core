@@ -404,6 +404,11 @@ img.admin-feature-icon { width: 1.25rem; height: 1.25rem; object-fit: contain; v
 #main-menu .dropdown-item { white-space: normal; overflow-wrap: anywhere; align-items: flex-start; line-height: 1.3; }
 /* The icons, images or glyphs, on the same width: the labels start at the same place */
 #main-menu .dropdown-item > .admin-feature-icon, #main-menu .dropdown-item > i { flex-shrink: 0; width: 1.25rem; text-align: center; }
+/* The horizontal menus: the groups that do not fit in the width go on a second line instead of widening the page */
+@media (min-width: 768px) {
+	.navbar-expand-md #navbar-menu { min-width: 0; }
+	.navbar-expand-md #main-menu { flex-wrap: wrap; min-width: 0; }
+}
 /* The Apps menu of the header: a grid of the shortcuts, their icons larger than in the menu */
 .lutece-apps .card { width: min( 20rem, 90vw ); }
 .lutece-apps .lutece-apps-icon { font-size: 1.75rem; line-height: 1; }
