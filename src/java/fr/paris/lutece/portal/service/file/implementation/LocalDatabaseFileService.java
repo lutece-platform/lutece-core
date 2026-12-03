@@ -75,6 +75,39 @@ public class LocalDatabaseFileService implements IFileStoreService
 
     /**
      * {@inheritDoc}
+     * <p>
+     * The file is only deleted when it was stored by this provider, as it is only read by this provider: a file of another provider, or
+     * a file without origin, is left as it is.
+     * </p>
+     */
+    @Override
+    public void delete( String strKey, String strProviderName )
+    {
+        if ( StringUtils.isBlank( strKey ) )
+        {
+            return;
+        }
+
+        File file = FileHome.findByPrimaryKey( Integer.parseInt( strKey ) );
+
+        if ( file == null )
+        {
+            return;
+        }
+
+        if ( ( file.getOrigin( ) == null ) ? ( strProviderName != null ) : !file.getOrigin( ).equals( strProviderName ) )
+        {
+            AppLogService.error( "The file {} is not deleted: its origin is {}, not the provider {} that asks for its deletion", strKey,
+                    file.getOrigin( ), strProviderName );
+
+            return;
+        }
+
+        FileHome.remove( file.getIdFile( ) );
+    }
+
+    /**
+     * {@inheritDoc}
      */
     @Override
     public File getFile( String strKey, String strProviderName )

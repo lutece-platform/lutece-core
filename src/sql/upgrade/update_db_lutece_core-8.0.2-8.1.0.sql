@@ -124,3 +124,12 @@ DELETE FROM core_datastore WHERE entity_key = 'portal.theme.site_property.banner
 -- comment The failures of an access code lock this access code only; locking an address is optional (0: off)
 -- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM core_datastore WHERE entity_key = 'core.advanced_parameters.access_failures_max_ip'
 INSERT INTO core_datastore (entity_key, entity_value) VALUES ('core.advanced_parameters.access_failures_max_ip', '0');
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev17.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment The image of an attribute of an administrator is stored, read and removed by defaultDatabaseFileStoreProvider, which only
+-- comment knows the files that have its name as origin. The files stored before 7.0.7 have no origin: those referenced by an attribute
+-- comment get it, by reference only. No file that already has an origin is changed. Run again, it changes nothing.
+UPDATE core_file SET origin = 'defaultDatabaseFileStoreProvider'
+WHERE origin IS NULL
+  AND id_file IN ( SELECT id_file FROM core_admin_user_field WHERE id_file IS NOT NULL );

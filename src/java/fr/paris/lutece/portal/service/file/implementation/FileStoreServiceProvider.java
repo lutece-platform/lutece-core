@@ -134,7 +134,7 @@ public class FileStoreServiceProvider implements IFileStoreServiceProvider
     @Override
     public void delete( String strKey ) throws FileServiceException
     {
-        _fsService.delete( strKey );
+        _fsService.delete( strKey, getName( ) );
     }
 
     @Override

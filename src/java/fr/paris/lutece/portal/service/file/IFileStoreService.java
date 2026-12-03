@@ -63,6 +63,20 @@ public interface IFileStoreService
     void delete( String strKey );
 
     /**
+     * Delete a file on behalf of a provider. A service that keeps with each file the name of the provider that stored it only deletes
+     * the files of that provider. By default the file is deleted whatever its provider.
+     * 
+     * @param strKey
+     *            the key of the file
+     * @param strProviderName
+     *            the name of the provider that asks for the deletion
+     */
+    default void delete( String strKey, String strProviderName )
+    {
+        delete( strKey );
+    }
+
+    /**
      * {@inheritDoc}
      */
     fr.paris.lutece.portal.business.file.File getFileMetaData( String strKey, String strProviderName );

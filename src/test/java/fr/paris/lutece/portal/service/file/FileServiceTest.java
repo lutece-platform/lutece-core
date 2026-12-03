@@ -46,6 +46,8 @@ import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.business.file.File;
+import fr.paris.lutece.portal.business.file.FileHome;
+import fr.paris.lutece.portal.service.file.implementation.DefaultFileStoreServiceProviderProducer;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
@@ -105,6 +107,41 @@ public class FileServiceTest extends LuteceTestCase
             fail( e.getMessage( ) );
         }
 
+    }
+
+    /**
+     * A provider only deletes the files it stored: a file of another provider, or a file without origin, is left as it is.
+     */
+    @Test
+    public void testAProviderOnlyDeletesItsOwnFiles( ) throws Exception
+    {
+        IFileStoreServiceProvider defaultProvider = _fileService.getFileStoreServiceProvider( );
+        IFileStoreServiceProvider publicImageProvider = _fileService
+                .getFileStoreServiceProvider( DefaultFileStoreServiceProviderProducer.PUBLIC_IMAGE_PROVIDER_NAME );
+
+        String strFileId = defaultProvider.storeFile( getOneLuteceFile( ) );
+        int nIdFileWithoutOrigin = FileHome.create( getOneLuteceFile( ) );
+
+        try
+        {
+            publicImageProvider.delete( strFileId );
+            assertNotNull( FileHome.findByPrimaryKey( Integer.parseInt( strFileId ) ) );
+
+            defaultProvider.delete( String.valueOf( nIdFileWithoutOrigin ) );
+            assertNotNull( FileHome.findByPrimaryKey( nIdFileWithoutOrigin ) );
+
+            defaultProvider.delete( strFileId );
+            assertNull( FileHome.findByPrimaryKey( Integer.parseInt( strFileId ) ) );
+
+            // nothing to delete: no error
+            defaultProvider.delete( strFileId );
+            defaultProvider.delete( "" );
+        }
+        finally
+        {
+            FileHome.remove( Integer.parseInt( strFileId ) );
+            FileHome.remove( nIdFileWithoutOrigin );
+        }
     }
 
     /**
