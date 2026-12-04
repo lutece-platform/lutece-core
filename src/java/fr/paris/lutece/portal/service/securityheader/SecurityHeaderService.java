@@ -60,7 +60,8 @@ import net.sf.ehcache.Element;
  */
 public class SecurityHeaderService 
 {
-	Map<String, Map<String, List<SecurityHeader>>> _mapActiveSecurityHeadersByType = new HashMap<String, Map<String, List<SecurityHeader>>>( );
+	// replaced whole, never changed in place : the requests reading it while another one rebuilds it keep the map they got
+	volatile Map<String, Map<String, List<SecurityHeader>>> _mapActiveSecurityHeadersByType = new HashMap<String, Map<String, List<SecurityHeader>>>( );
 	
 	private Logger _logger = LogManager.getLogger( "lutece.securityHeader" );
 	
@@ -121,9 +122,10 @@ public class SecurityHeaderService
 			refreshActiveSecurityHeadersMapByType( securityHeadersList );
 		}
 		
-		if( _mapActiveSecurityHeadersByType.get( strType ) != null )
+		Map<String, Map<String, List<SecurityHeader>>> mapActiveSecurityHeadersByType = _mapActiveSecurityHeadersByType;
+		if( mapActiveSecurityHeadersByType.get( strType ) != null )
 		{
-			return _mapActiveSecurityHeadersByType.get( strType ).get( strPageCategory );
+			return mapActiveSecurityHeadersByType.get( strType ).get( strPageCategory );
 		}
 		return null;
 	}
@@ -336,31 +338,35 @@ public class SecurityHeaderService
 	 */
 	private void refreshActiveSecurityHeadersMapByType( Collection<SecurityHeader> securityHeadersList )
 	{
-		_mapActiveSecurityHeadersByType.clear( );
+		// the first requests after a start all find the cache empty and rebuild the map together : cleared and filled in place, it was changed under
+		// the requests iterating its lists, which failed with a ConcurrentModificationException. With the cache disabled, every request rebuilds it
+		Map<String, Map<String, List<SecurityHeader>>> mapActiveSecurityHeadersByType = new HashMap<>( );
 		for( SecurityHeader securityHeader : securityHeadersList )
 		{			
 			if( securityHeader.isActive( ) )
 			{
-				_mapActiveSecurityHeadersByType.put( securityHeader.getType( ), addHeaderToTypeMap( securityHeader ) );
+				mapActiveSecurityHeadersByType.put( securityHeader.getType( ), addHeaderToTypeMap( mapActiveSecurityHeadersByType, securityHeader ) );
 			}					
 		}
+		_mapActiveSecurityHeadersByType = mapActiveSecurityHeadersByType;
 		_logger.debug( "Security header map refreshed" );
 	}
 	
 	/**
 	 * Adds a security header in the map of active security headers of the same type as the security header passed in parameter
 	 * 
+	 * @param mapActiveSecurityHeadersByType the map being built
 	 * @param securityHeader Security header to add to the map
 	 * @return map of active security headers of the same type as the security header passed in parameter updated with this security header
 	 */
-	private Map<String, List<SecurityHeader>> addHeaderToTypeMap( SecurityHeader securityHeader )
+	private Map<String, List<SecurityHeader>> addHeaderToTypeMap( Map<String, Map<String, List<SecurityHeader>>> mapActiveSecurityHeadersByType, SecurityHeader securityHeader )
 	{
 		//In _mapActiveSecurityHeadersByType, 2 keys are necessary to retrieve a list of security headers.
 		//For Page headers, those keys are respectively type and page category
 		//For Rest api headers, those keys are respectively type and null value. 
 		//As page category is irrelevant for rest api headers, they are grouped using the null key. 
 		String firstKey = securityHeader.getType( );
-		Map<String, List<SecurityHeader>> mapHeadersForType = _mapActiveSecurityHeadersByType.get( firstKey );
+		Map<String, List<SecurityHeader>> mapHeadersForType = mapActiveSecurityHeadersByType.get( firstKey );
 		List<SecurityHeader> headersListToUpdate = null;
 		
 		String secondKey = null;					
