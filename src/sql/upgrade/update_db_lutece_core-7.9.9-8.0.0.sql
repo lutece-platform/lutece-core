@@ -1,5 +1,6 @@
 --liquibase formatted sql
 --changeset core:update_db_lutece_core-7.9.9-8.0.0.sql
+--validCheckSum: ANY
 --preconditions onFail:MARK_RAN onError:WARN
 ALTER TABLE core_level_right ALTER COLUMN id_level DROP DEFAULT;
 DROP TABLE IF EXISTS core_mode;
@@ -21,7 +22,7 @@ CREATE TABLE IF NOT EXISTS core_theme (
   theme_licence varchar(255) COLLATE utf8_unicode_ci NOT NULL,
   path_js varchar(255) COLLATE utf8_unicode_ci NOT NULL,
   PRIMARY KEY (code_theme)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+);
 
 DELETE FROM core_theme;
 
