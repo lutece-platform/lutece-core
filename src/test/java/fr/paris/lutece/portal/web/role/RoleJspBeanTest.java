@@ -376,4 +376,21 @@ public class RoleJspBeanTest extends LuteceTestCase
         assertNotNull( message );
         assertTrue( message.getBackUrl( ).endsWith( "jsp/admin/role/CreatePageRole.jsp" ), message.getBackUrl( ) );
     }
+
+    /**
+     * The modification form of a role opened without a role, or with a role that does not exist, shows the roles list
+     */
+    @Test
+    public void testGetModifyPageRoleWithoutOrUnknownRole( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), RoleJspBean.RIGHT_ROLES_MANAGEMENT );
+        bean.init( request, RoleJspBean.RIGHT_ROLES_MANAGEMENT );
+        String strManagePage = bean.getManagePageRole( request );
+
+        assertEquals( strManagePage, bean.getModifyPageRole( request ) );
+
+        request.addParameter( PARAMETER_PAGE_ROLE, "unknown_" + getRandomName( ) );
+        assertEquals( strManagePage, bean.getModifyPageRole( request ) );
+    }
 }

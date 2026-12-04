@@ -88,6 +88,8 @@ public class FeaturesAdminDashboardComponent extends AdminDashboardComponent
         }
 
         List<FeatureGroup> listGroups = FeatureGroupHome.getFeatureGroupsList( );
+        // The groups list shows the labels in the language of the user
+        listGroups.forEach( group -> group.setLocale( user.getLocale( ) ) );
         ISecurityTokenService securityTokenService = CDI.current( ).select( ISecurityTokenService.class ).get( );
 
         Map<String, Object> model = new HashMap<>( );

@@ -893,4 +893,32 @@ public class RoleManagementJspBeanTest extends LuteceTestCase
         assertNotNull( message );
         assertTrue( message.getBackUrl( ).endsWith( "jsp/admin/rbac/CreateRole.jsp" ), message.getBackUrl( ) );
     }
+
+    /**
+     * The screens of the addition of a control to a role, opened without a resource type or with a resource type that does
+     * not exist, show the roles list instead of failing
+     */
+    @Test
+    public void testSelectionScreensWithoutOrUnknownResourceType( ) throws AccessDeniedException
+    {
+        for ( String strResourceType : new String [ ] {
+                null, "UNKNOWN_RESOURCE_TYPE"
+        } )
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), RoleManagementJspBean.RIGHT_MANAGE_ROLES );
+            request.addParameter( "role_key", "all_site_manager" );
+            request.addParameter( "select_resources", "all" );
+            if ( strResourceType != null )
+            {
+                request.addParameter( "resource_type", strResourceType );
+            }
+            bean.init( request, RoleManagementJspBean.RIGHT_MANAGE_ROLES );
+            String strManagePage = bean.getManageRoles( request );
+
+            assertEquals( strManagePage, bean.getAddControlToRole( request ), "getAddControlToRole " + strResourceType );
+            assertEquals( strManagePage, bean.getSelectSpecificIds( request ), "getSelectSpecificIds " + strResourceType );
+            assertEquals( strManagePage, bean.getSelectPermissions( request ), "getSelectPermissions " + strResourceType );
+        }
+    }
 }

@@ -717,4 +717,121 @@ public class FeaturesGroupJspBeanTest extends LuteceTestCase
             FeatureGroupHome.remove( strGroupName );
         }
     }
+
+    /**
+     * The removal confirmation of an unknown group leads back to the feature groups list, no confirmation is asked
+     */
+    @Test
+    public void testGetRemoveGroupUnknownId( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( PARAMETER_GROUP_ID, "nope" );
+        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), FeaturesGroupJspBean.RIGHT_FEATURES_MANAGEMENT );
+
+        instance.init( request, FeaturesGroupJspBean.RIGHT_FEATURES_MANAGEMENT );
+        String strUrl = instance.getRemoveGroup( request );
+
+        assertTrue( strUrl.contains( "AdminTechnicalMenu.jsp" ), strUrl );
+        assertNull( AdminMessageService.getMessage( request ) );
+    }
+
+    /**
+     * The removal confirmation without a group identifier leads back to the feature groups list
+     */
+    @Test
+    public void testGetRemoveGroupWithoutId( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), FeaturesGroupJspBean.RIGHT_FEATURES_MANAGEMENT );
+
+        instance.init( request, FeaturesGroupJspBean.RIGHT_FEATURES_MANAGEMENT );
+        String strUrl = instance.getRemoveGroup( request );
+
+        assertTrue( strUrl.contains( "AdminTechnicalMenu.jsp" ), strUrl );
+        assertNull( AdminMessageService.getMessage( request ) );
+    }
+
+    /**
+     * A creation posted without any parameter is refused with the mandatory fields message
+     */
+    @Test
+    public void testDoCreateGroupWithoutParameters( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        int nCount = FeatureGroupHome.getFeatureGroupsCount( );
+
+        instance.doCreateGroup( request );
+
+        assertEquals( AdminMessage.TYPE_STOP, AdminMessageService.getMessage( request ).getType( ) );
+        assertEquals( nCount, FeatureGroupHome.getFeatureGroupsCount( ) );
+    }
+
+    /**
+     * A modification posted without any parameter is refused with the mandatory fields message
+     */
+    @Test
+    public void testDoModifyGroupWithoutParameters( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+
+        instance.doModifyGroup( request );
+
+        assertEquals( AdminMessage.TYPE_STOP, AdminMessageService.getMessage( request ).getType( ) );
+    }
+
+    /**
+     * The modification of an unknown group is refused with an error message
+     */
+    @Test
+    public void testDoModifyGroupUnknownId( ) throws AccessDeniedException
+    {
+        String strGroupName = getRandomName( );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "group_id", strGroupName );
+        request.addParameter( "group_name", strGroupName );
+        request.addParameter( "group_description", strGroupName );
+        request.addParameter( "group_order", "1" );
+        request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                _securityTokenService.getToken( request, AdminDashboardJspBean.TEMPLATE_MANAGE_DASHBOARDS ) );
+
+        instance.doModifyGroup( request );
+
+        assertEquals( AdminMessage.TYPE_STOP, AdminMessageService.getMessage( request ).getType( ) );
+        assertNull( FeatureGroupHome.findByPrimaryKey( strGroupName ) );
+    }
+
+    /**
+     * Dispatching an unknown feature leads back to the list
+     */
+    @Test
+    public void testDoDispatchFeatureUnknownRight( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "right_id", getRandomName( ) );
+        request.addParameter( "group_name", featureGroup.getId( ) );
+        request.addParameter( "order_id", "1" );
+        request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                _securityTokenService.getToken( request, AdminDashboardJspBean.TEMPLATE_MANAGE_DASHBOARDS ) );
+
+        String strUrl = instance.doDispatchFeature( request );
+
+        assertTrue( strUrl.contains( "AdminTechnicalMenu.jsp" ), strUrl );
+    }
+
+    /**
+     * Dispatching an unknown feature group leads back to the list
+     */
+    @Test
+    public void testDoDispatchFeatureGroupUnknownId( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "group_id", getRandomName( ) );
+        request.addParameter( "order_id", "1" );
+        request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                _securityTokenService.getToken( request, AdminDashboardJspBean.TEMPLATE_MANAGE_DASHBOARDS ) );
+
+        String strUrl = instance.doDispatchFeatureGroup( request );
+
+        assertTrue( strUrl.contains( "AdminTechnicalMenu.jsp" ), strUrl );
+    }
 }
