@@ -52,6 +52,8 @@ import javax.security.auth.login.LoginException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
+import org.apache.commons.lang3.StringUtils;
+
 /**
  * This class provides a security service to register and check user authentication
  */
@@ -351,6 +353,18 @@ public final class SecurityService
      */
     public void registerUser( HttpServletRequest request, LuteceUser user )
     {
+        // a user signing in gets a new session id: a session id known before the login is no longer valid. The same user registered again
+        // (user data refreshed by an authentication module, external authentication) keeps it
+        if ( ( user != null ) && ( request.getSession( false ) != null ) )
+        {
+            LuteceUser previous = getRegisteredUser( request );
+
+            if ( ( previous == null ) || !StringUtils.equals( previous.getName( ), user.getName( ) ) )
+            {
+                request.changeSessionId( );
+            }
+        }
+
         HttpSession session = request.getSession( true );
         session.setAttribute( ATTRIBUTE_LUTECE_USER, user );
         
