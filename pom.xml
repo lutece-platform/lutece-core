@@ -2,7 +2,7 @@
     <parent>
         <artifactId>lutece-global-pom</artifactId>
         <groupId>fr.paris.lutece.tools</groupId>
-        <version>8.1.0-SNAPSHOT</version>
+        <version>8.1.0</version>
         <relativePath />
     </parent>
 
@@ -231,13 +231,13 @@
         <dependency>
 		    <groupId>fr.paris.lutece.plugins</groupId>
 		    <artifactId>library-lutece-unit-testing-common</artifactId>
-		    <version>1.0.1-SNAPSHOT</version>
+		    <version>1.0.1</version>
 		</dependency>
         <!-- Lutece search indexing -->
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-lucene</artifactId>
-            <version>6.0.1-SNAPSHOT</version>
+            <version>6.0.1-beta-01</version>
             <type>lutece-plugin</type>
         </dependency>
         
@@ -245,7 +245,7 @@
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-user-api</artifactId>
-            <version>2.0.1-SNAPSHOT</version>
+            <version>2.0.1-beta-01</version>
             <type>jar</type> 
         </dependency>
 
@@ -253,7 +253,7 @@
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-rbac-api</artifactId>
-            <version>2.0.1-SNAPSHOT</version>
+            <version>2.0.1-beta-01</version>
             <type>jar</type> 
         </dependency>
         
@@ -261,13 +261,13 @@
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-workflow-core</artifactId>
-            <version>4.0.3-SNAPSHOT</version>
+            <version>4.0.3-beta-01</version>
             <type>jar</type>
         </dependency>
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-workgroup-api</artifactId>
-            <version>2.0.1-SNAPSHOT</version>
+            <version>2.0.1-beta-01</version>
             <type>jar</type> 
         </dependency>        
         <!-- Owasp XSS sanitizer -->
@@ -282,20 +282,20 @@
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-freemarker</artifactId>
-            <version>2.2.0-SNAPSHOT</version>
+            <version>2.2.0-beta-01</version>
             <type>jar</type>            
         </dependency>
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-lutece-resources</artifactId>
-            <version>1.0.1-SNAPSHOT</version>
+            <version>1.0.1-beta-01</version>
             <type>jar</type>
         </dependency>
 
 		<dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-priority-extension</artifactId>
-            <version>1.0.1-SNAPSHOT</version>
+            <version>1.0.1-beta-01</version>
             <type>jar</type> 
         </dependency>
 
@@ -303,7 +303,7 @@
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-core-utils</artifactId>
-            <version>1.0.2-SNAPSHOT</version>
+            <version>1.0.2</version>
             <type>jar</type> 
         </dependency>
         <!-- LUT-33380 : ships the runAfter ordering (RunAfterOrdering, RunAfterResourceComparator) into WEB-INF/lib
