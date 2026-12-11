@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.portal.web.admin;
 
+import fr.paris.lutece.portal.business.right.FeatureGroup;
+import fr.paris.lutece.portal.business.right.FeatureGroupHome;
+import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserDAO;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
@@ -57,8 +60,10 @@ import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
 
 import java.security.SecureRandom;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import javax.security.auth.login.FailedLoginException;
 import javax.security.auth.login.LoginException;
@@ -96,6 +101,53 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
         AdminMenuJspBean instance = new AdminMenuJspBean( );
         assertNotNull( instance.getAdminMenuHeader( request ) );
+    }
+
+    /**
+     * Test that getAdminMenuHeader hides the features of plugins that are not deployed.
+     */
+    public void testGetAdminMenuHeaderHidesMissingPluginFeatures( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        getUser( request );
+
+        List<FeatureGroup> listFeatureGroups = FeatureGroupHome.getFeatureGroupsList( );
+        assertFalse( listFeatureGroups.isEmpty( ) );
+
+        String strFeatureGroup = listFeatureGroups.get( 0 ).getId( );
+        Right missingPluginRight = createRight( "TEST_MISSING_PLUGIN_RIGHT", "missingplugin", strFeatureGroup );
+        Right coreRight = createRight( "TEST_CORE_RIGHT", "", strFeatureGroup );
+        Right corePluginNameRight = createRight( "TEST_CORE_PLUGIN_NAME_RIGHT", "core", strFeatureGroup );
+        Right externalRight = createRight( "TEST_EXTERNAL_RIGHT", "missingplugin", strFeatureGroup );
+        externalRight.setExternalFeature( true );
+
+        Map<String, Right> rights = new HashMap<>( _user.getRights( ) );
+        rights.put( missingPluginRight.getId( ), missingPluginRight );
+        rights.put( coreRight.getId( ), coreRight );
+        rights.put( corePluginNameRight.getId( ), corePluginNameRight );
+        rights.put( externalRight.getId( ), externalRight );
+        _user.setRights( rights );
+        Utils.registerAdminUser( request, _user );
+
+        String strHeader = new AdminMenuJspBean( ).getAdminMenuHeader( request );
+
+        assertFalse( strHeader.contains( missingPluginRight.getUrl( ) ) );
+        assertTrue( strHeader.contains( coreRight.getUrl( ) ) );
+        assertTrue( strHeader.contains( corePluginNameRight.getUrl( ) ) );
+        assertTrue( strHeader.contains( externalRight.getUrl( ) ) );
+    }
+
+    private Right createRight( String strId, String strPluginName, String strFeatureGroup )
+    {
+        Right right = new Right( );
+        right.setId( strId );
+        right.setNameKey( "portal.users.adminFeature.users_management.name" );
+        right.setUrl( "jsp/admin/" + strId + ".jsp" );
+        right.setPluginName( strPluginName );
+        right.setFeatureGroup( strFeatureGroup );
+        right.setLevel( 0 );
+
+        return right;
     }
 
     /**
