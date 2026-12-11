@@ -34,6 +34,7 @@
 package fr.paris.lutece.portal.web.user;
 
 import java.security.SecureRandom;
+import java.sql.Timestamp;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -75,7 +76,10 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
     private static final String PROPERTY_BASE_URL = "lutece.base.url";
     private static final String PROPERTY_ALLOWED_HOSTS = "lutece.security.allowedHosts";
     private static final String FORGED_HOST = "forged-host.example.test";
+    private static final String ADMIN_ACCESS_CODE = "admin";
     private LuteceDefaultAdminUser user;
+    private int _nAdminUserId;
+    private Timestamp _adminAccountMaxValidDate;
     private @Inject IPasswordFactory passwordFactory;
     private @Inject IAdminUserDAO adminUserDAO;
     private @Inject AdminLoginJspBean bean;
@@ -94,11 +98,16 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
         user.setLastName( randomUsername );
         user.setEmail( randomUsername + "@lutece.fr" );
         adminUserDAO.insert( user );
+
+        // A successful login of the "admin" account extends its validity date: keep it to restore it after the test
+        _nAdminUserId = AdminUserHome.findUserByLogin( ADMIN_ACCESS_CODE ).getUserId( );
+        _adminAccountMaxValidDate = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( _nAdminUserId ).getAccountMaxValidDate( );
     }
 
     @AfterEach
     public void tearDown( ) throws Exception
     {
+        AdminUserHome.updateUserExpirationDate( _nAdminUserId, _adminAccountMaxValidDate );
         AdminUserHome.remove( user.getUserId( ) );
         AdminUserHome.removeAllPasswordHistoryForUser( user.getUserId( ) );
     }
