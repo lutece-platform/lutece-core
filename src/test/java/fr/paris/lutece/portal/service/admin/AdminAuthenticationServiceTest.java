@@ -33,10 +33,15 @@
  */
 package fr.paris.lutece.portal.service.admin;
 
+import java.sql.Timestamp;
+
 import javax.security.auth.login.LoginException;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 
@@ -45,13 +50,31 @@ import fr.paris.lutece.test.mocks.MockHttpServletRequest;
  */
 public class AdminAuthenticationServiceTest extends LuteceTestCase
 {
+    private static final String ADMIN_ACCESS_CODE = "admin";
+    private int _nAdminUserId;
+    private Timestamp _adminAccountMaxValidDate;
+
+    @BeforeEach
+    public void setUp( )
+    {
+        // The login of the "admin" account extends its validity date: keep it to restore it after the test
+        _nAdminUserId = AdminUserHome.findUserByLogin( ADMIN_ACCESS_CODE ).getUserId( );
+        _adminAccountMaxValidDate = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( _nAdminUserId ).getAccountMaxValidDate( );
+    }
+
+    @AfterEach
+    public void tearDown( )
+    {
+        AdminUserHome.updateUserExpirationDate( _nAdminUserId, _adminAccountMaxValidDate );
+    }
+
     @Test
     public void testLoginUserRenewsSessionId( ) throws LoginException
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
         String strSessionId = request.getSession( true ).getId( );
 
-        AdminAuthenticationService.getInstance( ).loginUser( request, "admin", "adminadmin" );
+        AdminAuthenticationService.getInstance( ).loginUser( request, ADMIN_ACCESS_CODE, "adminadmin" );
 
         assertNotEquals( strSessionId, request.getSession( false ).getId( ) );
         assertNotNull( AdminUserService.getAdminUser( request ) );
