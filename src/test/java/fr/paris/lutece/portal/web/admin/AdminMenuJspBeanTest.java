@@ -45,6 +45,8 @@ import javax.security.auth.login.LoginException;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.right.FeatureGroup;
+import fr.paris.lutece.portal.business.right.FeatureGroupHome;
 import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.right.RightHome;
 import fr.paris.lutece.portal.business.user.AdminUser;
@@ -114,6 +116,54 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
         
         assertNotNull( instance.getAdminMenuHeader( request ) );
+    }
+
+    /**
+     * Test that getAdminMenuHeader hides the features of plugins that are not deployed.
+     */
+    @Test
+    public void testGetAdminMenuHeaderHidesMissingPluginFeatures( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        getUser( request );
+
+        List<FeatureGroup> listFeatureGroups = FeatureGroupHome.getFeatureGroupsList( );
+        assertFalse( listFeatureGroups.isEmpty( ) );
+
+        String strFeatureGroup = listFeatureGroups.get( 0 ).getId( );
+        Right missingPluginRight = createRight( "TEST_MISSING_PLUGIN_RIGHT", "missingplugin", strFeatureGroup );
+        Right coreRight = createRight( "TEST_CORE_RIGHT", "", strFeatureGroup );
+        Right corePluginNameRight = createRight( "TEST_CORE_PLUGIN_NAME_RIGHT", "core", strFeatureGroup );
+        Right externalRight = createRight( "TEST_EXTERNAL_RIGHT", "missingplugin", strFeatureGroup );
+        externalRight.setExternalFeature( true );
+
+        Map<String, Right> rights = new HashMap<>( _user.getRights( ) );
+        rights.put( missingPluginRight.getId( ), missingPluginRight );
+        rights.put( coreRight.getId( ), coreRight );
+        rights.put( corePluginNameRight.getId( ), corePluginNameRight );
+        rights.put( externalRight.getId( ), externalRight );
+        _user.setRights( rights );
+        AdminUserUtils.registerAdminUser( request, _user );
+
+        String strHeader = instance.getAdminMenuHeader( request );
+
+        assertFalse( strHeader.contains( missingPluginRight.getUrl( ) ) );
+        assertTrue( strHeader.contains( coreRight.getUrl( ) ) );
+        assertTrue( strHeader.contains( corePluginNameRight.getUrl( ) ) );
+        assertTrue( strHeader.contains( externalRight.getUrl( ) ) );
+    }
+
+    private Right createRight( String strId, String strPluginName, String strFeatureGroup )
+    {
+        Right right = new Right( );
+        right.setId( strId );
+        right.setNameKey( "portal.users.adminFeature.users_management.name" );
+        right.setUrl( "jsp/admin/" + strId + ".jsp" );
+        right.setPluginName( strPluginName );
+        right.setFeatureGroup( strFeatureGroup );
+        right.setLevel( 0 );
+
+        return right;
     }
 
     /**

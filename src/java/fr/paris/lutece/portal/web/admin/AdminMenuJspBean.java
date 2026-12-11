@@ -41,6 +41,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.enterprise.inject.spi.CDI;
@@ -85,6 +87,7 @@ import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.user.menu.AdminUserMenuService;
+import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Markers;
@@ -181,6 +184,7 @@ public class AdminMenuJspBean implements Serializable
     private static String _strJavascripts;
     private boolean _bAdminAvatar = PluginService.isPluginEnable( "adminavatar" );
     private static Logger _loggerAccess = LogManager.getLogger( LOGGER_ACCESS );
+    private static final Set<String> _setRightsHiddenFromMenu = ConcurrentHashMap.newKeySet( );
     @Inject
     private DashboardService _dashboardService;
     @Inject
@@ -353,10 +357,10 @@ public class AdminMenuJspBean implements Serializable
 
         List<Right> rightsToDelete = new ArrayList<>( );
 
-        // delete features which have a null URL : these features does not have to be displayed in the menu
+        // delete features which have a null URL or whose plugin is no longer deployed : these features do not have to be displayed in the menu
         for ( Right right : features )
         {
-            if ( right.getUrl( ) == null )
+            if ( right.getUrl( ) == null || isPluginMissing( right ) )
             {
                 rightsToDelete.add( right );
             }
@@ -418,6 +422,37 @@ public class AdminMenuJspBean implements Serializable
         }
 
         return aOutFeatureGroupList;
+    }
+
+    /**
+     * Checks if the right belongs to a plugin that is no longer deployed.
+     *
+     * @param right
+     *            The right
+     * @return true if the plugin of the right is not deployed, false otherwise
+     */
+    private static boolean isPluginMissing( Right right )
+    {
+        String strPluginName = right.getPluginName( );
+
+        if ( right.isExternalFeature( ) || StringUtils.isBlank( strPluginName ) || PluginService.getPlugin( strPluginName ) != null )
+        {
+            return false;
+        }
+
+        Plugin core = PluginService.getCore( );
+
+        if ( core != null && strPluginName.equals( core.getName( ) ) )
+        {
+            return false;
+        }
+
+        if ( _setRightsHiddenFromMenu.add( right.getId( ) ) )
+        {
+            AppLogService.info( "Feature {} hidden from the menu : plugin {} not deployed", right.getId( ), strPluginName );
+        }
+
+        return true;
     }
 
     /**
