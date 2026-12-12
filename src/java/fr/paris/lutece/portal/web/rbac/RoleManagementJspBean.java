@@ -580,7 +580,7 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
      * 
      * @param request
      *            the HTTP request
-     * @return the HTML content for the resource selection method choice
+     * @return the HTML content for the resource selection method choice, or the roles list when the resource type is unknown
      */
     public String getAddControlToRole( HttpServletRequest request )
     {
@@ -592,6 +592,11 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
         String strResourceType = request.getParameter( PARAMETER_RESOURCE_TYPE );
 
         ResourceType resourceType = ResourceTypeManager.getResourceType( strResourceType );
+
+        if ( resourceType == null )
+        {
+            return getManageRoles( request );
+        }
 
         boolean bResourceListAvailable = true;
         ReferenceList listResources = resourceType.getResourceIdService( ).getResourceIdList( getLocale( ) );
@@ -658,7 +663,7 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
      * 
      * @param request
      *            the http request
-     * @return the html code for the list of ids to select
+     * @return the html code for the list of ids to select, or the roles list when the resource type is unknown
      */
     public String getSelectSpecificIds( HttpServletRequest request )
     {
@@ -669,6 +674,11 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
         String strSelectionMethod = request.getParameter( PARAMETER_SELECT_RESOURCES_METHOD );
 
         ResourceType resourceType = ResourceTypeManager.getResourceType( strResourceType );
+
+        if ( resourceType == null )
+        {
+            return getManageRoles( request );
+        }
 
         Map<String, Object> model = new HashMap<>( );
 
@@ -788,7 +798,7 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
      * 
      * @param request
      *            the http request
-     * @return the html code for the permission selection page.
+     * @return the html code for the permission selection page, or the roles list when the resource type is unknown
      */
     public String getSelectPermissions( HttpServletRequest request )
     {
@@ -799,6 +809,11 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
         String strSelectionMethod = request.getParameter( PARAMETER_SELECT_RESOURCES_METHOD );
 
         String [ ] strArrayResourceIds = request.getParameterValues( PARAMETER_RESOURCE_ID );
+
+        if ( ResourceTypeManager.getResourceType( strResourceType ) == null )
+        {
+            return getManageRoles( request );
+        }
 
         // load the permission list for permission selection
         ReferenceList listPermissions = ResourceTypeManager.getPermissionsList( strResourceType, getLocale( ) );

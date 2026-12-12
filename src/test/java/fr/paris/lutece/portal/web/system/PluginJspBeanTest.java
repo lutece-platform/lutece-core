@@ -239,4 +239,24 @@ public class PluginJspBeanTest extends LuteceTestCase
             assertTrue( PluginService.isPluginEnable( PLUGIN_NAME ) );
         }
     }
+
+    /**
+     * The confirmation of the uninstallation of a plugin that does not exist leads back to the plugins list, not to an error
+     */
+    @Test
+    public void testGetConfirmUninstallUnknownPlugin( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), PluginJspBean.RIGHT_MANAGE_PLUGINS );
+        instance.init( request, PluginJspBean.RIGHT_MANAGE_PLUGINS );
+
+        String strUrl = instance.getConfirmUninstallPlugin( request );
+
+        assertNotNull( strUrl );
+        assertNull( AdminMessageService.getMessage( request ) );
+
+        request.addParameter( "plugin_name", "unknown-plugin-" + System.nanoTime( ) );
+        assertEquals( strUrl, instance.getConfirmUninstallPlugin( request ) );
+        assertNull( AdminMessageService.getMessage( request ) );
+    }
 }
