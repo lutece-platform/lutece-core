@@ -47,7 +47,8 @@ import org.junit.jupiter.api.Test;
  */
 public class UserPreferencesServiceTest extends LuteceTestCase
 {
-    private final static String USER_ID_1 = "1";
+    // a user of the test only: the preferences of the users of the initial data are left untouched
+    private final static String USER_ID_1 = "junit-" + Long.toHexString( new java.security.SecureRandom( ).nextLong( ) );
     private final static String KEY1 = "KEY1";
     private final static String KEY2 = "KEY2";
     private final static String KEY3 = "KEY3";
@@ -72,6 +73,7 @@ public class UserPreferencesServiceTest extends LuteceTestCase
     @AfterEach
     protected void tearDown( ) throws Exception
     {
+        UserPreferencesService.instance( ).clear( USER_ID_1 );
         service.enableCache( bCacheStatus );
     }
 

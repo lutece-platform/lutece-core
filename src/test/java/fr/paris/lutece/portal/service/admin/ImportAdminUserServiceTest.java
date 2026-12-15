@@ -41,6 +41,7 @@ import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUser;
@@ -84,7 +85,7 @@ public class ImportAdminUserServiceTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 

@@ -38,6 +38,7 @@ import java.sql.Timestamp;
 
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.business.user.parameter.DefaultUserParameterHome;
@@ -68,7 +69,7 @@ public class AdminUserServiceExpirationTest extends LuteceTestCase
         finally
         {
             DefaultUserParameterHome.update( AdminUserService.DSKEY_ACCOUNT_LIFE_TIME, strLifeTime );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -96,7 +97,7 @@ public class AdminUserServiceExpirationTest extends LuteceTestCase
                 }
                 finally
                 {
-                    AdminUserHome.remove( user.getUserId( ) );
+                    AdminUserTestUtils.removeUser( user );
                 }
             }
         }

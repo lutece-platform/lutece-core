@@ -36,6 +36,8 @@ package fr.paris.lutece.portal.web.dashboard;
 import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.util.Random;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +59,8 @@ import fr.paris.lutece.test.AdminUserUtils;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.inject.Inject;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
+import fr.paris.lutece.util.password.IPasswordFactory;
 
 /**
  * AdminDashboardJspBean Test Class
@@ -64,16 +68,27 @@ import jakarta.inject.Inject;
  */
 public class AdminDashboardJspBeanTest extends LuteceTestCase
 {
+    private @Inject IPasswordFactory _passwordFactory;
+    private AdminUser _administrator;
 
     @Inject
     private AdminDashboardJspBean instance;
     private IAdminDashboardComponent _dashboard;
+    private final Map<String, int [ ]> _mapSavedPositions = new HashMap<>( );
     @Inject
     private ISecurityTokenService _securityTokenService;
 
     @BeforeEach
     protected void setUp( ) throws Exception
     {
+        // an administrator of the test, so that the "admin" account of the initial data is never used
+        _administrator = AdminUserTestUtils.createAdministrator( _passwordFactory );
+        // moving a dashboard moves the others: their positions are put back after the test
+        _mapSavedPositions.clear( );
+        for ( IAdminDashboardComponent component : AdminDashboardHome.findAll( ) )
+        {
+            _mapSavedPositions.put( component.getName( ), new int [ ] { component.getOrder( ), component.getZone( ) } );
+        }
         _dashboard = new TestAdminDashboardComponent( );
         _dashboard.setName( getRandomName( ) );
         AdminDashboardFactory.registerDashboardComponent( _dashboard );
@@ -84,7 +99,18 @@ public class AdminDashboardJspBeanTest extends LuteceTestCase
     protected void tearDown( ) throws Exception
     {
         AdminDashboardHome.remove( _dashboard.getName( ) );
+        for ( IAdminDashboardComponent component : AdminDashboardHome.findAll( ) )
+        {
+            int [ ] position = _mapSavedPositions.get( component.getName( ) );
+            if ( ( position != null ) && ( ( component.getOrder( ) != position [0] ) || ( component.getZone( ) != position [1] ) ) )
+            {
+                component.setOrder( position [0] );
+                component.setZone( position [1] );
+                AdminDashboardHome.update( component );
+            }
+        }
         // TODO : dashboard should be unregistered
+        AdminUserTestUtils.removeUser( _administrator );
     }
 
     private String getRandomName( )
@@ -105,7 +131,7 @@ public class AdminDashboardJspBeanTest extends LuteceTestCase
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
 
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         AdminAuthenticationService.getInstance( ).registerUser( request, user );
 
         // should not throw on freemarker templating

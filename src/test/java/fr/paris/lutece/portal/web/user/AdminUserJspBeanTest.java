@@ -45,6 +45,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import org.apache.commons.lang3.StringUtils;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.business.rbac.RBACRole;
@@ -55,6 +57,7 @@ import fr.paris.lutece.portal.business.role.Role;
 import fr.paris.lutece.portal.business.role.RoleHome;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUser;
 import fr.paris.lutece.portal.business.user.parameter.DefaultUserParameterHome;
 import fr.paris.lutece.portal.business.workgroup.AdminWorkgroup;
@@ -62,6 +65,7 @@ import fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
+import fr.paris.lutece.portal.service.datastore.DatastoreTestUtils;
 import fr.paris.lutece.portal.service.admin.PasswordResetException;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import freemarker.core.HTMLOutputFormat;
@@ -99,7 +103,26 @@ public class AdminUserJspBeanTest extends LuteceTestCase
     private @Inject IPasswordFactory passwordFactory;
     private @Inject AdminUserJspBean bean;
     private @Inject ISecurityTokenService _securityTokenService;
-    
+    private static final String PREFIX_SECURITY_PARAMETERS = "core.advanced_parameters.";
+    private LuteceDefaultAdminUser _administrator;
+    private Map<String, String> _mapSecurityParameters;
+
+    @BeforeEach
+    public void setUp( )
+    {
+        // the security parameters the tests change are put back as they were
+        _mapSecurityParameters = DatastoreTestUtils.save( PREFIX_SECURITY_PARAMETERS );
+        // an administrator of the test: the "admin" account of the initial data is left as the other tests expect it
+        _administrator = AdminUserTestUtils.createAdministrator( passwordFactory );
+    }
+
+    @AfterEach
+    public void tearDown( )
+    {
+        AdminUserTestUtils.removeUser( _administrator );
+        DatastoreTestUtils.restore( PREFIX_SECURITY_PARAMETERS, _mapSecurityParameters );
+    }
+
     @Test
     public void testDoCreateAdminUser( ) throws PasswordResetException, AccessDeniedException, UserNotSignedException
     {
@@ -156,7 +179,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             assertEquals( I18nService.getLocalizedString( Messages.MANDATORY_FIELDS, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
 
             request = new MockHttpServletRequest( );
-            request.addParameter( "access_code", "admin" );
+            request.addParameter( "access_code", _administrator.getAccessCode( ) );
             request.addParameter( "last_name", randomUserName );
             request.addParameter( "first_name", randomUserName );
             request.addParameter( "email", randomUserName + "@lutece.fr" );
@@ -172,7 +195,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             request.addParameter( "access_code", randomUserName );
             request.addParameter( "last_name", randomUserName );
             request.addParameter( "first_name", randomUserName );
-            request.addParameter( "email", "admin@lutece.fr" );
+            request.addParameter( "email", _administrator.getEmail( ) );
             request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                     _securityTokenService.getToken( request, "jsp/admin/user/CreateUser.jsp" ) );
             bean.doCreateAdminUser( request );
@@ -270,7 +293,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             AdminUser user = AdminUserHome.findUserByLogin( randomUserName );
             if ( user != null )
             {
-                AdminUserHome.remove( user.getUserId( ) );
+                AdminUserTestUtils.removeUser( user );
             }
         }
     }
@@ -309,7 +332,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             AdminUser user = AdminUserHome.findUserByLogin( randomUserName );
             if ( user != null )
             {
-                AdminUserHome.remove( user.getUserId( ) );
+                AdminUserTestUtils.removeUser( user );
             }
         }
     }
@@ -346,7 +369,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             AdminUser user = AdminUserHome.findUserByLogin( randomUserName );
             if ( user != null )
             {
-                AdminUserHome.remove( user.getUserId( ) );
+                AdminUserTestUtils.removeUser( user );
             }
         }
     }
@@ -389,7 +412,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             }
 
             request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                     _securityTokenService.getToken( request, "jsp/admin/user/ModifyUser.jsp" ) );
@@ -401,7 +424,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             final String modifiedName = userToModify.getAccessCode( ) + "_mod";
 
             request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             request.addParameter( "access_code", modifiedName );
             request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
@@ -412,7 +435,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             assertEquals( I18nService.getLocalizedString( Messages.MANDATORY_FIELDS, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
 
             request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             request.addParameter( "access_code", modifiedName );
             request.addParameter( "last_name", modifiedName );
@@ -424,7 +447,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             assertEquals( I18nService.getLocalizedString( Messages.MANDATORY_FIELDS, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
 
             request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             request.addParameter( "access_code", modifiedName );
             request.addParameter( "last_name", modifiedName );
@@ -437,7 +460,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             assertEquals( I18nService.getLocalizedString( Messages.MANDATORY_FIELDS, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
 
             request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             request.addParameter( "access_code", modifiedName );
             request.addParameter( "last_name", modifiedName );
@@ -451,9 +474,9 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             assertEquals( I18nService.getLocalizedString( Messages.MANDATORY_FIELDS, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
 
             request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
-            request.addParameter( "access_code", "admin" );
+            request.addParameter( "access_code", _administrator.getAccessCode( ) );
             request.addParameter( "last_name", modifiedName );
             request.addParameter( "first_name", modifiedName );
             request.addParameter( "email", modifiedName + "@lutece.fr" );
@@ -466,12 +489,12 @@ public class AdminUserJspBeanTest extends LuteceTestCase
                     message.getText( Locale.FRENCH ) );
 
             request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             request.addParameter( "access_code", modifiedName );
             request.addParameter( "last_name", modifiedName );
             request.addParameter( "first_name", modifiedName );
-            request.addParameter( "email", "admin@lutece.fr" );
+            request.addParameter( "email", _administrator.getEmail( ) );
             request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                     _securityTokenService.getToken( request, "jsp/admin/user/ModifyUser.jsp" ) );
             bean.doModifyAdminUser( request );
@@ -491,7 +514,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         try
         {
             MockHttpServletRequest request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             final String modifiedName = userToModify.getAccessCode( ) + "_mod";
             request.addParameter( "access_code", modifiedName );
@@ -526,7 +549,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         try
         {
             MockHttpServletRequest request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             final String modifiedName = userToModify.getAccessCode( ) + "_mod";
             request.addParameter( "access_code", modifiedName );
@@ -561,7 +584,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         {
             MockHttpServletRequest request = new MockHttpServletRequest( );
             request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             final String modifiedName = userToModify.getAccessCode( ) + "_mod";
             request.addParameter( "access_code", modifiedName );
@@ -591,6 +614,16 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         }
     }
 
+    /**
+     * @return an administrator of level 1 without any right, in the session only
+     */
+    private AdminUser getLevel1AdminUserWithoutRight( )
+    {
+        AdminUser user = new AdminUser( );
+        user.setUserLevel( 1 );
+        return user;
+    }
+
     private AdminUser getUserToModify( )
     {
         String randomName = "User_" + new SecureRandom( ).nextLong( );
@@ -610,9 +643,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
 
     private void disposeOfUser( AdminUser user )
     {
-        AdminUserHome.removeAllRolesForUser( user.getUserId( ) );
-        AdminUserHome.removeAllOwnRightsForUser( user );
-        AdminUserHome.remove( user.getUserId( ) );
+        AdminUserTestUtils.removeUser( user );
     }
     @Test
     public void testDoUseAdvancedSecurityParametersDoNotChangePassword( ) throws AccessDeniedException, UserNotSignedException
@@ -620,8 +651,8 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         boolean bUseAdvancesSecurityParameters = AdminUserService.getBooleanSecurityParameter( AdminUserService.DSKEY_USE_ADVANCED_SECURITY_PARAMETERS );
         try
         {
-            LuteceDefaultAdminUser admin = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( 1 );
-            assertTrue( admin.getPassword( ).check( "adminadmin" ) );
+            LuteceDefaultAdminUser admin = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( _administrator.getUserId( ) );
+            assertTrue( admin.getPassword( ).check( AdminUserTestUtils.PASSWORD ) );
             MockHttpServletRequest request = new MockHttpServletRequest( );
             registerAdminUserAdmin( request );
             bean.init( request, RIGHT_CORE_USERS_MANAGEMENT );
@@ -629,8 +660,8 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
                     _securityTokenService.getToken( request, AdminDashboardJspBean.TEMPLATE_MANAGE_DASHBOARDS ) );
             bean.doUseAdvancedSecurityParameters( request );
-            admin = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( 1 );
-            assertTrue( admin.getPassword( ).check( "adminadmin" ) );
+            admin = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( _administrator.getUserId( ) );
+            assertTrue( admin.getPassword( ).check( AdminUserTestUtils.PASSWORD ) );
         }
         finally
         {
@@ -678,7 +709,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
     public void testGetModifyUserPasswordNotDefaultModule( ) throws AccessDeniedException, UserNotSignedException
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.setParameter( "id_user", Integer.toString( 1 ) );
+        request.setParameter( "id_user", Integer.toString( _administrator.getUserId( ) ) );
         ReflectionTestUtils.setField( AdminAuthenticationService.getInstance( ), "_bUseDefaultModule", Boolean.FALSE );
         try
         {
@@ -698,8 +729,8 @@ public class AdminUserJspBeanTest extends LuteceTestCase
     public void testGetModifyUserPasswordNoRight( ) throws AccessDeniedException, UserNotSignedException
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.getSession( true ).setAttribute( "lutece_admin_user", AdminUserHome.findUserByLogin( "lutece" ) );
-        request.setParameter( "id_user", Integer.toString( 1 ) );
+        request.getSession( true ).setAttribute( "lutece_admin_user", getLevel1AdminUserWithoutRight( ) );
+        request.setParameter( "id_user", Integer.toString( _administrator.getUserId( ) ) );
         try
         {
             bean.getModifyUserPassword( request );
@@ -718,7 +749,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         try
         {
             AdminAuthenticationService.getInstance( ).registerUser( request, user );
-            request.setParameter( "id_user", Integer.toString( 1 ) );
+            request.setParameter( "id_user", Integer.toString( _administrator.getUserId( ) ) );
             bean.init( request, RIGHT_CORE_USERS_MANAGEMENT );
             String html = bean.getModifyUserPassword( request );
             assertNotNull( html );
@@ -733,8 +764,8 @@ public class AdminUserJspBeanTest extends LuteceTestCase
     public void testDoModifyAdminUserPasswordNoRight( )
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.getSession( true ).setAttribute( "lutece_admin_user", AdminUserHome.findUserByLogin( "lutece" ) );
-        request.setParameter( "id_user", Integer.toString( 1 ) );
+        request.getSession( true ).setAttribute( "lutece_admin_user", getLevel1AdminUserWithoutRight( ) );
+        request.setParameter( "id_user", Integer.toString( _administrator.getUserId( ) ) );
         try
         {
             bean.doModifyAdminUserPassword( request );
@@ -3032,14 +3063,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
      */
     private void registerAdminUserAdmin( HttpServletRequest request ) throws AccessDeniedException, UserNotSignedException
     {
-        AdminUser adminUser = AdminUserHome.findUserByLogin( "admin" );
-        adminUser.setStatus( 0 );
-        adminUser.setUserLevel( 0 );
-        adminUser.setPasswordReset( false );
-
-        AdminUserHome.update( adminUser );
-
-        AdminAuthenticationService.getInstance( ).registerUser( request, adminUser );
+        AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
     }
 
     /**
@@ -3068,7 +3092,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         try
         {
             MockHttpServletRequest request = new MockHttpServletRequest( );
-            AdminAuthenticationService.getInstance( ).registerUser( request, AdminUserHome.findUserByLogin( "admin" ) );
+            AdminAuthenticationService.getInstance( ).registerUser( request, _administrator );
             request.addParameter( "id_user", Integer.toString( userToModify.getUserId( ) ) );
             request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                     _securityTokenService.getToken( request, "jsp/admin/user/ModifyUser.jsp" ) );
@@ -3153,8 +3177,7 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.removeAllOwnRightsForUser( user );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 

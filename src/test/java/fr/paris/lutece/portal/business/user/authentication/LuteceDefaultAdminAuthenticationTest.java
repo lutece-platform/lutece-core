@@ -41,6 +41,7 @@ import javax.security.auth.login.LoginException;
 
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.business.user.IAdminUserDAO;
@@ -116,7 +117,7 @@ public class LuteceDefaultAdminAuthenticationTest extends LuteceTestCase
         }
         finally
         {
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -158,7 +159,7 @@ public class LuteceDefaultAdminAuthenticationTest extends LuteceTestCase
             }
             finally
             {
-                adminUserDAO.delete( user.getUserId( ) );
+                AdminUserTestUtils.removeUser( user );
             }
         }
     }
@@ -204,7 +205,7 @@ public class LuteceDefaultAdminAuthenticationTest extends LuteceTestCase
         {
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, strMaxFailed );
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, strInterval );
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -355,8 +356,9 @@ public class LuteceDefaultAdminAuthenticationTest extends LuteceTestCase
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, strMaxFailed );
             AdminUserService.updateSecurityParameter( strMaxIpKey, strMaxFailedIp == null ? "0" : strMaxFailedIp );
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, strInterval );
-            adminUserDAO.delete( locked.getUserId( ) );
-            adminUserDAO.delete( other.getUserId( ) );
+            AdminUserTestUtils.removeUser( locked );
+            AdminUserTestUtils.removeUser( other );
+            AdminUserTestUtils.removeConnectionLogsFromAddress( strIp );
         }
     }
 

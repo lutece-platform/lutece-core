@@ -55,7 +55,7 @@ public class ThemeFramesetFooterJsTest extends LuteceTestCase
     @Test
     public void testBrowserWarningIsGone( )
     {
-        String strSaved = DatastoreService.getDataValue( KEY_BROWSER_WARNING, "0" );
+        String strSaved = DatastoreService.existsKey( KEY_BROWSER_WARNING ) ? DatastoreService.getDataValue( KEY_BROWSER_WARNING, null ) : null;
 
         try
         {
@@ -72,7 +72,15 @@ public class ThemeFramesetFooterJsTest extends LuteceTestCase
         }
         finally
         {
-            DatastoreService.setDataValue( KEY_BROWSER_WARNING, strSaved );
+            // the key is left as it was found: absent if it was absent
+            if ( strSaved != null )
+            {
+                DatastoreService.setDataValue( KEY_BROWSER_WARNING, strSaved );
+            }
+            else
+            {
+                DatastoreService.removeData( KEY_BROWSER_WARNING );
+            }
         }
     }
 }

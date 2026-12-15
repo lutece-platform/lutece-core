@@ -43,7 +43,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.log.UserLogHome;
 import fr.paris.lutece.portal.business.user.log.UserLog;
 import fr.paris.lutece.portal.business.user.IAdminUserDAO;
@@ -76,10 +78,7 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
     private static final String PROPERTY_BASE_URL = "lutece.base.url";
     private static final String PROPERTY_ALLOWED_HOSTS = "lutece.security.allowedHosts";
     private static final String FORGED_HOST = "forged-host.example.test";
-    private static final String ADMIN_ACCESS_CODE = "admin";
     private LuteceDefaultAdminUser user;
-    private int _nAdminUserId;
-    private Timestamp _adminAccountMaxValidDate;
     private @Inject IPasswordFactory passwordFactory;
     private @Inject IAdminUserDAO adminUserDAO;
     private @Inject AdminLoginJspBean bean;
@@ -98,46 +97,53 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
         user.setLastName( randomUsername );
         user.setEmail( randomUsername + "@lutece.fr" );
         adminUserDAO.insert( user );
-
-        // A successful login of the "admin" account extends its validity date: keep it to restore it after the test
-        _nAdminUserId = AdminUserHome.findUserByLogin( ADMIN_ACCESS_CODE ).getUserId( );
-        _adminAccountMaxValidDate = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( _nAdminUserId ).getAccountMaxValidDate( );
     }
 
     @AfterEach
     public void tearDown( ) throws Exception
     {
-        AdminUserHome.updateUserExpirationDate( _nAdminUserId, _adminAccountMaxValidDate );
-        AdminUserHome.remove( user.getUserId( ) );
-        AdminUserHome.removeAllPasswordHistoryForUser( user.getUserId( ) );
+        AdminUserTestUtils.removeUser( user );
     }
     @Test
     public void testDoLogin( ) throws Exception
     {
+        // a user whose password has expired is asked to change it
+        LuteceDefaultAdminUser expiredPasswordUser = AdminUserTestUtils.createUser( passwordFactory, 0 );
+        try
+        {
+            expiredPasswordUser.setPasswordMaxValidDate( new Timestamp( System.currentTimeMillis( ) - 60000L ) );
+            AdminUserHome.update( expiredPasswordUser );
 
-        MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
-        bean.doLogin( request );
-        AdminMessage message = AdminMessageService.getMessage( request );
-        assertNotNull( message );
-        assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_AUTH_FAILURE, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
+            bean.doLogin( request );
+            AdminMessage message = AdminMessageService.getMessage( request );
+            assertNotNull( message );
+            assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_AUTH_FAILURE, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
 
-        request = new MockHttpServletRequest( );
-        request.addParameter( Parameters.ACCESS_CODE, "admin" );
-        request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
-        bean.doLogin( request );
-        message = AdminMessageService.getMessage( request );
-        assertNotNull( message );
-        assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_AUTH_FAILURE, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
+            request = new MockHttpServletRequest( );
+            request.addParameter( Parameters.ACCESS_CODE, expiredPasswordUser.getAccessCode( ) );
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
+            bean.doLogin( request );
+            message = AdminMessageService.getMessage( request );
+            assertNotNull( message );
+            assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_AUTH_FAILURE, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
 
-        request = new MockHttpServletRequest( );
-        request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
-        request.addParameter( Parameters.ACCESS_CODE, "admin" );
-        request.addParameter( Parameters.PASSWORD, "adminadmin" );
-        bean.doLogin( request );
-        message = AdminMessageService.getMessage( request );
-        assertNotNull( message );
-        assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_USER_MUST_CHANGE_PASSWORD, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
+            request = new MockHttpServletRequest( );
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
+            request.addParameter( Parameters.ACCESS_CODE, expiredPasswordUser.getAccessCode( ) );
+            request.addParameter( Parameters.PASSWORD, AdminUserTestUtils.PASSWORD );
+            bean.doLogin( request );
+            message = AdminMessageService.getMessage( request );
+            assertNotNull( message );
+            assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_USER_MUST_CHANGE_PASSWORD, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
+        }
+        finally
+        {
+            AdminUserTestUtils.removeUser( expiredPasswordUser );
+            // the login without access code is logged as a failure of an empty access code
+            AdminUserTestUtils.removeConnectionLogs( "" );
+        }
     }
     @Test
     public void testDoLoginRefusedDuringTheLockIsNotCountedAsAFailure( ) throws Exception
@@ -184,8 +190,8 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
     {
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.addParameter( Parameters.ACCESS_CODE, "admin" );
-        request.addParameter( Parameters.PASSWORD, "adminadmin" );
+        request.addParameter( Parameters.ACCESS_CODE, user.getAccessCode( ) );
+        request.addParameter( Parameters.PASSWORD, PASSWORD );
         try
         {
             bean.doLogin( request );
@@ -202,8 +208,8 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) + "b" );
-        request.addParameter( Parameters.ACCESS_CODE, "admin" );
-        request.addParameter( Parameters.PASSWORD, "adminadmin" );
+        request.addParameter( Parameters.ACCESS_CODE, user.getAccessCode( ) );
+        request.addParameter( Parameters.PASSWORD, PASSWORD );
         try
         {
             bean.doLogin( request );
@@ -220,12 +226,7 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
-        request.addParameter( Parameters.ACCESS_CODE, "lutece" );
-        request.addParameter( Parameters.PASSWORD, "adminadmin" );
-        bean.doLogin( request );
-        AdminMessage message = AdminMessageService.getMessage( request );
-        assertNotNull( message );
-        assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_AUTH_FAILURE, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
+        assertDisabledUserLoginFails( request, 1 );
     }
     @Test
     public void testDoLoginDisabledRedacUser( ) throws Exception
@@ -233,12 +234,7 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
-        request.addParameter( Parameters.ACCESS_CODE, "redac" );
-        request.addParameter( Parameters.PASSWORD, "adminadmin" );
-        bean.doLogin( request );
-        AdminMessage message = AdminMessageService.getMessage( request );
-        assertNotNull( message );
-        assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_AUTH_FAILURE, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
+        assertDisabledUserLoginFails( request, 2 );
     }
     @Test
     public void testDoLoginDisabledValidUser( ) throws Exception
@@ -246,13 +242,31 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
-        request.addParameter( Parameters.ACCESS_CODE, "valid" );
-        request.addParameter( Parameters.PASSWORD, "adminadmin" );
-        bean.doLogin( request );
-        AdminMessage message = AdminMessageService.getMessage( request );
-        assertNotNull( message );
-        assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_AUTH_FAILURE, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
+        assertDisabledUserLoginFails( request, 3 );
     }
+    /**
+     * The login of a disabled user of the given level, created for the test, fails
+     */
+    private void assertDisabledUserLoginFails( MockHttpServletRequest request, int nLevel ) throws Exception
+    {
+        LuteceDefaultAdminUser disabledUser = AdminUserTestUtils.createUser( passwordFactory, nLevel );
+        try
+        {
+            disabledUser.setStatus( AdminUser.NOT_ACTIVE_CODE );
+            AdminUserHome.update( disabledUser );
+            request.addParameter( Parameters.ACCESS_CODE, disabledUser.getAccessCode( ) );
+            request.addParameter( Parameters.PASSWORD, AdminUserTestUtils.PASSWORD );
+            bean.doLogin( request );
+            AdminMessage message = AdminMessageService.getMessage( request );
+            assertNotNull( message );
+            assertEquals( I18nService.getLocalizedString( Messages.MESSAGE_AUTH_FAILURE, Locale.FRENCH ), message.getText( Locale.FRENCH ) );
+        }
+        finally
+        {
+            AdminUserTestUtils.removeUser( disabledUser );
+        }
+    }
+
     @Test
     public void testDoForgotPasswordNoParam( ) throws Exception
     {

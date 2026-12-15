@@ -35,6 +35,7 @@ package fr.paris.lutece.portal.business.user.authentication;
 
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
@@ -50,13 +51,21 @@ public class LuteceDefaultAdminUserDAOTest extends LuteceTestCase
     @Test
     public void testLoadPassword( )
     {
-        IPassword password = dao.loadPassword( "admin" );
-        assertNotNull( password );
-        assertTrue( password.check( "adminadmin" ) );
+        LuteceDefaultAdminUser user = AdminUserTestUtils.createUser( passwordFactory, 0 );
+        try
+        {
+            IPassword password = dao.loadPassword( user.getAccessCode( ) );
+            assertNotNull( password );
+            assertTrue( password.check( AdminUserTestUtils.PASSWORD ) );
 
-        password = dao.loadPassword( "adminDOES_NOT_EXIST" );
-        assertNotNull( password );
-        assertFalse( password.check( "adminadmin" ) );
+            password = dao.loadPassword( user.getAccessCode( ) + "DOES_NOT_EXIST" );
+            assertNotNull( password );
+            assertFalse( password.check( AdminUserTestUtils.PASSWORD ) );
+        }
+        finally
+        {
+            AdminUserTestUtils.removeUser( user );
+        }
     }
 
     @Test

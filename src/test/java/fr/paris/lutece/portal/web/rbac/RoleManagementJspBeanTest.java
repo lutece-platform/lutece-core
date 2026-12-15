@@ -57,6 +57,10 @@ import fr.paris.lutece.test.AdminUserUtils;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.inject.Inject;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
+import fr.paris.lutece.util.password.IPasswordFactory;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 
 /**
  * StyleSheetJspBean Test Class
@@ -64,8 +68,23 @@ import jakarta.inject.Inject;
  */
 public class RoleManagementJspBeanTest extends LuteceTestCase
 {
+    private @Inject IPasswordFactory _passwordFactory;
+    private AdminUser _administrator;
     private @Inject ISecurityTokenService _securityTokenService;
     private @Inject RoleManagementJspBean bean;
+
+    @BeforeEach
+    public void setUpAdministrator( )
+    {
+        // an administrator of the test, so that the "admin" account of the initial data is never used
+        _administrator = AdminUserTestUtils.createAdministrator( _passwordFactory );
+    }
+
+    @AfterEach
+    public void removeAdministrator( )
+    {
+        AdminUserTestUtils.removeUser( _administrator );
+    }
 
     /**
      * Test of getManageRoles method, of class fr.paris.lutece.portal.web.rbac.RoleManagementJspBean.
@@ -788,7 +807,7 @@ public class RoleManagementJspBeanTest extends LuteceTestCase
         role.setKey( getRandomName( ) );
         role.setDescription( role.getKey( ) );
         RBACRoleHome.create( role );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         int userId = user.getUserId( );
         AdminUserHome.createRoleForUser( userId, role.getKey( ) );
         MockHttpServletRequest request = new MockHttpServletRequest( );
@@ -816,7 +835,7 @@ public class RoleManagementJspBeanTest extends LuteceTestCase
         role.setKey( getRandomName( ) );
         role.setDescription( role.getKey( ) );
         RBACRoleHome.create( role );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         int userId = user.getUserId( );
         AdminUserHome.createRoleForUser( userId, role.getKey( ) );
         MockHttpServletRequest request = new MockHttpServletRequest( );
@@ -848,7 +867,7 @@ public class RoleManagementJspBeanTest extends LuteceTestCase
         role.setKey( getRandomName( ) );
         role.setDescription( role.getKey( ) );
         RBACRoleHome.create( role );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         int userId = user.getUserId( );
         AdminUserHome.createRoleForUser( userId, role.getKey( ) );
         MockHttpServletRequest request = new MockHttpServletRequest( );

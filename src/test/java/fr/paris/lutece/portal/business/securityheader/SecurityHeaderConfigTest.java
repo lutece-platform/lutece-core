@@ -33,6 +33,10 @@
  */
 package fr.paris.lutece.portal.business.securityheader;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.test.LuteceTestCase;
@@ -51,6 +55,22 @@ public class SecurityHeaderConfigTest extends LuteceTestCase
 	
 	private static final String MODIFIED_HEADER_CUSTOM_VALUE = "modified_test_custom_value";
 	private static final String MODIFIED_URL_PATTERN = "modified_test_url_pattern";
+
+	private final List<Integer> _listCreatedHeaders = new ArrayList<>( );
+
+    /**
+     * Removes the headers created by the test, with their configuration, even when the test failed before deleting them
+     */
+    @AfterEach
+    public void tearDown( )
+    {
+        for ( int nId : _listCreatedHeaders )
+        {
+            SecurityHeaderConfigHome.removeForSecurityHeader( nId );
+            SecurityHeaderHome.remove( nId );
+        }
+        _listCreatedHeaders.clear( );
+    }
 	
 	@Test
 	public void testBusinessSecurityHeader( )
@@ -65,6 +85,7 @@ public class SecurityHeaderConfigTest extends LuteceTestCase
     	
     	// Create test
     	securityHeader = SecurityHeaderHome.create( securityHeader );
+    	_listCreatedHeaders.add( securityHeader.getId( ) );
     	assertNotNull( securityHeader );
     	
     	// Find by Primary Key test
@@ -117,6 +138,7 @@ public class SecurityHeaderConfigTest extends LuteceTestCase
     	securityHeader.setType( SecurityHeaderType.PAGE.getCode( ) );
     	
     	securityHeader = SecurityHeaderHome.create( securityHeader );
+    	_listCreatedHeaders.add( securityHeader.getId( ) );
     	
         // Initialize an object
     	SecurityHeaderConfigItem securityHeaderConfigItem = new SecurityHeaderConfigItem( );

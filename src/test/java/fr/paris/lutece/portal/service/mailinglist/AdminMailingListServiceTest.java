@@ -42,6 +42,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.mailinglist.MailingList;
 import fr.paris.lutece.portal.business.mailinglist.MailingListHome;
 import fr.paris.lutece.portal.business.mailinglist.MailingListUsersFilter;
@@ -86,7 +87,7 @@ public class AdminMailingListServiceTest extends LuteceTestCase
 
         for ( AdminUser user : _listUsers )
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 

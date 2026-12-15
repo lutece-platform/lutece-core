@@ -37,6 +37,7 @@ import java.security.SecureRandom;
 
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.business.user.PasswordUpdateMode;
@@ -89,7 +90,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -122,7 +123,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -157,7 +158,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -191,7 +192,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -206,7 +207,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -224,7 +225,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -240,7 +241,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         finally
         {
             AdminUserHome.removeAllRightsForUser( user.getUserId( ) );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -256,7 +257,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         finally
         {
             AdminUserHome.removeAllRolesForUser( user.getUserId( ) );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -279,7 +280,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         {
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( workgroup.getKey( ) );
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( workgroup.getKey( ) );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -323,7 +324,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( workgroup.getKey( ) );
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( workgroup.getKey( ) );
             AdminUserHome.removeAllRightsForUser( user.getUserId( ) );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -345,7 +346,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         finally
         {
             AdminUserHome.removeAllRolesForUser( user.getUserId( ) );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -375,7 +376,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -401,7 +402,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -462,7 +463,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( workgroup.getKey( ) );
             fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( workgroup.getKey( ) );
             AdminUserHome.removeAllRightsForUser( user.getUserId( ) );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -546,7 +547,7 @@ public class AdminSessionCredentialsTest extends LuteceTestCase
                 fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.removeAllUsersForWorkgroup( wg.getKey( ) );
                 fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome.remove( wg.getKey( ) );
             }
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 }

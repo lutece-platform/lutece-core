@@ -39,6 +39,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.service.user.attribute.AttributeService;
@@ -105,7 +106,7 @@ public class AdminUserFieldSearchTest extends LuteceTestCase
         finally
         {
             AdminUserFieldHome.removeUserFieldsFromIdUser( user.getUserId( ) );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
             _attributeService.removeAttribute( attribute.getIdAttribute( ) );
         }
     }

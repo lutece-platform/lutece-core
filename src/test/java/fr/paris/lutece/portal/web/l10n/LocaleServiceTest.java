@@ -89,7 +89,15 @@ public class LocaleServiceTest extends LuteceTestCase
         }
         finally
         {
-            DatastoreService.setInstanceDataValue( strKey, ( strSaved != null ) ? strSaved : "fr" );
+            // the key is left as it was found: absent if it was absent
+            if ( strSaved != null )
+            {
+                DatastoreService.setInstanceDataValue( strKey, strSaved );
+            }
+            else
+            {
+                DatastoreService.removeInstanceData( strKey );
+            }
         }
     }
 }

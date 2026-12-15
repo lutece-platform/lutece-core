@@ -46,6 +46,7 @@ import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.right.RightHome;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.IAdminUserDAO;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminAuthentication;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUser;
@@ -341,7 +342,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         }
         finally
         {
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
             AdminUserHome.removeAllPasswordHistoryForUser( user.getUserId( ) );
         }
 
@@ -380,6 +381,10 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
             LuteceDefaultAdminUser stored = adminUserDAO.loadDefaultAdminUser( user.getUserId( ) );
             assertTrue( stored.getPassword( ).check( password ) );
         }
+        finally
+        {
+            AdminUserTestUtils.removeUser( user );
+        }
     }
     @Test
     public void testDoModifyDefaultAdminUserPasswordNoToken( ) throws AccessDeniedException
@@ -413,6 +418,10 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
             assertEquals( 0, history.size( ) );
             LuteceDefaultAdminUser stored = adminUserDAO.loadDefaultAdminUser( user.getUserId( ) );
             assertTrue( stored.getPassword( ).check( password ) );
+        }
+        finally
+        {
+            AdminUserTestUtils.removeUser( user );
         }
     }
     @Test
@@ -747,7 +756,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         }
         finally
         {
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -784,7 +793,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         {
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, strMax );
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, strInterval );
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 }

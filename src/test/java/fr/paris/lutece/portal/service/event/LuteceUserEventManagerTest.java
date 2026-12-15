@@ -57,26 +57,38 @@ public class LuteceUserEventManagerTest extends LuteceTestCase
     @Test
     public void test( )
     {
-    	DatastoreService.setDataValue( KEY1, VALUE_DEFAULT );
-  
-    	MokeLuteceUser user = new MokeLuteceUser( USER_NAME, new MokeLuteceAuthentication( ) );
+        DatastoreService.setDataValue( KEY1, VALUE_DEFAULT );
+        LuteceUserEventObserver._bListening = true;
+        try
+        {
+            MokeLuteceUser user = new MokeLuteceUser( USER_NAME, new MokeLuteceAuthentication( ) );
 
-    	// notify an event
-    	CDI.current( ).getBeanManager( ).getEvent( ).fire( new LuteceUserEvent( user, LuteceUserEvent.EventType.LOGIN_SUCCESSFUL ) );
+            // notify an event
+            CDI.current( ).getBeanManager( ).getEvent( ).fire( new LuteceUserEvent( user, LuteceUserEvent.EventType.LOGIN_SUCCESSFUL ) );
 
-    	// check if the datastore value has been changed
-    	String strValue = DatastoreService.getDataValue( KEY1, VALUE_DEFAULT );
-    	assertEquals( strValue, NEW_VALUE );
-
-    	DatastoreService.removeData( KEY1 );
+            // check if the datastore value has been changed
+            String strValue = DatastoreService.getDataValue( KEY1, VALUE_DEFAULT );
+            assertEquals( strValue, NEW_VALUE );
+        }
+        finally
+        {
+            LuteceUserEventObserver._bListening = false;
+            DatastoreService.removeData( KEY1 );
+        }
     }
     
     @ApplicationScoped
     public static class LuteceUserEventObserver {
-    	
-    	public void processLuteceEvent( @Observes LuteceUserEvent event )
+
+        // the observer is a bean of every test class: it reacts only during the test above, not to the logins of the other tests
+        private static volatile boolean _bListening;
+
+        public void processLuteceEvent( @Observes LuteceUserEvent event )
         {
-        	DatastoreService.setDataValue( KEY1, NEW_VALUE );
+            if ( _bListening )
+            {
+                DatastoreService.setDataValue( KEY1, NEW_VALUE );
+            }
         }
     }
 }

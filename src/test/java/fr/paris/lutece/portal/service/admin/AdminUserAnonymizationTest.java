@@ -39,6 +39,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.test.LuteceTestCase;
@@ -86,8 +87,8 @@ public class AdminUserAnonymizationTest extends LuteceTestCase
         }
         finally
         {
-            AdminUserHome.remove( user1.getUserId( ) );
-            AdminUserHome.remove( user2.getUserId( ) );
+            AdminUserTestUtils.removeUser( user1 );
+            AdminUserTestUtils.removeUser( user2 );
             status.forEach( AdminUserHome::updateAnonymizationStatusUserStaticField );
         }
     }
