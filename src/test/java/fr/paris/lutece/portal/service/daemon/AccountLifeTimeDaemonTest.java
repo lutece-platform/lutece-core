@@ -228,6 +228,9 @@ public class AccountLifeTimeDaemonTest extends LuteceTestCase
     {
         Calendar calendar = Calendar.getInstance( );
         calendar.add( Calendar.MONTH, -nMonths );
+        // whole seconds: the last login is stored in a column that keeps no milliseconds on some databases (MariaDB, MySQL), and the
+        // daemon computes the new expiration date from the stored value
+        calendar.set( Calendar.MILLISECOND, 0 );
         return new Timestamp( calendar.getTimeInMillis( ) );
     }
 

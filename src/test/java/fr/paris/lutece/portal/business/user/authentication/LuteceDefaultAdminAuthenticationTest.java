@@ -128,6 +128,9 @@ public class LuteceDefaultAdminAuthenticationTest extends LuteceTestCase
     public void testLoginRenewsOnlyAnActiveAccount( ) throws LoginException
     {
         java.sql.Timestamp past = new java.sql.Timestamp( 1000L );
+        // the active account must not be expired before the login by the AccountLifeTimeDaemon, which runs during the tests: it starts
+        // with a date in the future, not yet in the alert delay
+        java.sql.Timestamp inAWeek = new java.sql.Timestamp( ( ( System.currentTimeMillis( ) / 1000L ) + ( 7L * 24L * 3600L ) ) * 1000L );
         for ( int nStatus : new int [ ] {
                 AdminUser.EXPIRED_CODE, AdminUser.NOT_ACTIVE_CODE, AdminUser.ACTIVE_CODE
         } )
@@ -143,14 +146,15 @@ public class LuteceDefaultAdminAuthenticationTest extends LuteceTestCase
             adminUserDAO.insert( user );
             try
             {
-                AdminUserHome.updateUserExpirationDate( user.getUserId( ), past );
+                java.sql.Timestamp initialDate = ( nStatus == AdminUser.ACTIVE_CODE ) ? inAWeek : past;
+                AdminUserHome.updateUserExpirationDate( user.getUserId( ), initialDate );
 
                 adminAuth.login( randomUsername, PASSWORD, new MockHttpServletRequest( ) );
 
                 java.sql.Timestamp date = adminUserDAO.loadDefaultAdminUser( user.getUserId( ) ).getAccountMaxValidDate( );
                 if ( nStatus == AdminUser.ACTIVE_CODE )
                 {
-                    assertFalse( past.equals( date ), "an active account is renewed" );
+                    assertFalse( initialDate.equals( date ), "an active account is renewed" );
                 }
                 else
                 {
