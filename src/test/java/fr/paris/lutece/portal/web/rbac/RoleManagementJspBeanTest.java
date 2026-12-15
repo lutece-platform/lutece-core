@@ -552,6 +552,9 @@ public class RoleManagementJspBeanTest extends LuteceTestCase
     public void testDoAssignUsers( ) throws AccessDeniedException
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
+        // the bean is session scoped: initialize it in this test, never rely on a previous test
+        AdminUserUtils.registerAdminUser( request, _administrator );
+        bean.init( request, RoleManagementJspBean.RIGHT_MANAGE_ROLES );
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "AssignUsersRole.jsp" ) );
         Collection<AdminUser> users = AdminUserHome.findUserList( );
         for ( AdminUser user : users )
@@ -811,6 +814,9 @@ public class RoleManagementJspBeanTest extends LuteceTestCase
         int userId = user.getUserId( );
         AdminUserHome.createRoleForUser( userId, role.getKey( ) );
         MockHttpServletRequest request = new MockHttpServletRequest( );
+        // the bean is session scoped: initialize it in this test, never rely on a previous test
+        AdminUserUtils.registerAdminUser( request, _administrator );
+        bean.init( request, RoleManagementJspBean.RIGHT_MANAGE_ROLES );
         request.setParameter( "role_key", role.getKey( ) );
         request.setParameter( "id_user", Integer.toString( userId ) );
         request.setParameter( "anchor", "anchor" );
