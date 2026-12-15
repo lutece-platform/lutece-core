@@ -348,21 +348,6 @@
 		</dependency>
 		
 	</dependencies>
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <systemPropertyVariables>
-                        <!-- the persistent caches of the tests in the target folder of the project, not in the shared java.io.tmpdir/ehcache/:
-                             a test run started while another Lutece JVM of the machine holds the lock of that folder fails to start its caches -->
-                        <lutece.cache.default.persistenceDirectory>${project.build.directory}/ehcache/</lutece.cache.default.persistenceDirectory>
-                    </systemPropertyVariables>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
     <scm>
         <connection>scm:git:https://github.com/lutece-platform/lutece-core.git</connection>
         <developerConnection>scm:git:https://github.com/lutece-platform/lutece-core.git</developerConnection>
