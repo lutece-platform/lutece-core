@@ -24,6 +24,9 @@ public class LuteceCacheProducer {
 	@Inject
     protected ILuteceCacheManager luteceCacheManager;
     private static final Logger logger = LogManager.getLogger(CacheConfigUtil.CACHE_LOGGER_NAME);	
+    // the lookup of an existing cache and the creation of a new one are one step: two requests creating the same cache at the same time
+    // must not both see no cache, the second one would then fail with "A cache named [...] already exists"
+    private static final Object CREATION_LOCK = new Object( );
 
     /**
 	 * Retrieves a cache instance using @LuteceCache(cacheName = "cacheName", keyType = keyType, ValueType = keyType, enable=enable).
@@ -49,16 +52,19 @@ public class LuteceCacheProducer {
         if (qualifier == null || qualifier.cacheName() == null || qualifier.cacheName().isEmpty( )) {
             throw new IllegalStateException("The LuteceCache annotation is missing.");
         }
-        Lutece107Cache<K, V> cache= (Lutece107Cache<K, V>) luteceCacheManager.getCache(qualifier.cacheName(), qualifier.keyType(), qualifier.valueType( ));
-        if( cache == null ) {
-        	cache= new Default107Cache<>(qualifier.cacheName(), (Class<K>) qualifier.keyType(), (Class<V>) qualifier.valueType( ), qualifier.enable( ), qualifier.preventGlobalReset( ),
-        			qualifier.required( ), qualifier.preventReset( ) );
-    		logger.info("The new cache '{}' is created", cache.getName() );
-        	return cache;
-        }
-		logger.info("The cache '{}' is retrieved from the luteceCacheManager", cache.getName() );
+        synchronized ( CREATION_LOCK )
+        {
+            Lutece107Cache<K, V> cache= (Lutece107Cache<K, V>) luteceCacheManager.getCache(qualifier.cacheName(), qualifier.keyType(), qualifier.valueType( ));
+            if( cache == null ) {
+            	cache= new Default107Cache<>(qualifier.cacheName(), (Class<K>) qualifier.keyType(), (Class<V>) qualifier.valueType( ), qualifier.enable( ), qualifier.preventGlobalReset( ),
+            			qualifier.required( ), qualifier.preventReset( ) );
+        		logger.info("The new cache '{}' is created", cache.getName() );
+            	return cache;
+            }
+    		logger.info("The cache '{}' is retrieved from the luteceCacheManager", cache.getName() );
 
-        return cache;
+            return cache;
+        }
 	}
 	/**
 	 * Retrieves a cache instance using luteceCacheManager.createcache(cacheName cacheName, Configuration c ,enable enable).
@@ -74,13 +80,16 @@ public class LuteceCacheProducer {
         if (parameterHolder.getCacheName() == null || parameterHolder.getCacheName( ).isEmpty( )) {
             throw new IllegalStateException("The LuteceCacheWithConfiguration annotation is missing.");
         }
-        Lutece107Cache<K, V> cache= (Lutece107Cache<K, V>) luteceCacheManager.getCache(parameterHolder.getCacheName( ), parameterHolder.getConfig().getKeyType(), parameterHolder.getConfig().getValueType( ));
-        if( cache == null ) {
-        	cache= new Default107Cache<>( parameterHolder.getCacheName(), parameterHolder.getConfig(), parameterHolder.isEnable( ), parameterHolder.isPreventGlobalReset( ) );
-    		logger.info("The new cache '{}' is created", cache.getName() );
-    		return cache;
+        synchronized ( CREATION_LOCK )
+        {
+            Lutece107Cache<K, V> cache= (Lutece107Cache<K, V>) luteceCacheManager.getCache(parameterHolder.getCacheName( ), parameterHolder.getConfig().getKeyType(), parameterHolder.getConfig().getValueType( ));
+            if( cache == null ) {
+            	cache= new Default107Cache<>( parameterHolder.getCacheName(), parameterHolder.getConfig(), parameterHolder.isEnable( ), parameterHolder.isPreventGlobalReset( ) );
+        		logger.info("The new cache '{}' is created", cache.getName() );
+        		return cache;
+            }
+    		logger.info("The cache '{}' is retrieved from the luteceCacheManager", cache.getName() );
+            return cache;
         }
-		logger.info("The cache '{}' is retrieved from the luteceCacheManager", cache.getName() );
-        return cache;
 	}
 }
