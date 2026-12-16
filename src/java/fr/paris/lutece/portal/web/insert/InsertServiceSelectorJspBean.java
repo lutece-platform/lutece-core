@@ -296,7 +296,7 @@ public class InsertServiceSelectorJspBean extends AdminFeaturesPageJspBean
 
         HtmlTemplate template;
 
-        if ( strMode.compareTo( "2" ) == 0 )
+        if ( "2".equals( strMode ) )
         {
             template = AppTemplateService.getTemplate( TEMPLATE_INSERT_INTO_ELEMENT2, getLocale( ), model );
         }

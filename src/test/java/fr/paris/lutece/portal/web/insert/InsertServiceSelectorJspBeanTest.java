@@ -137,4 +137,41 @@ public class InsertServiceSelectorJspBeanTest extends LuteceTestCase
             fr.paris.lutece.portal.service.insert.InsertServiceManager.unregisterInsertService( service );
         }
     }
+
+    /**
+     * The insert page renders when the request has no input parameter (an insert service that does not pass it): TinyMCE insert,
+     * no InvalidReferenceException.
+     */
+    @Test
+    public void testDoInsertIntoElementWithoutInput( )
+    {
+        for ( String strMode : new String [ ] {
+                "1", "2"
+        } )
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.addParameter( "mode", strMode );
+            request.addParameter( "insert", "<p>junit</p>" );
+
+            String strHtml = new InsertServiceSelectorJspBean( ).doInsertIntoElement( request );
+
+            assertTrue( strHtml.contains( "junit" ), "mode " + strMode + ": " + strHtml );
+        }
+    }
+
+    /**
+     * Without a mode parameter, the insert page is the default one (mode 1), not a NullPointerException.
+     */
+    @Test
+    public void testDoInsertIntoElementWithoutMode( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "input", "tinymce" );
+        request.getSession( true ).setAttribute( InsertServiceSelectorJspBean.SESSION_INSERT, "<p>junit</p>" );
+
+        String strHtml = new InsertServiceSelectorJspBean( ).doInsertIntoElement( request );
+
+        assertTrue( strHtml.contains( "switch ( isIt )" ), strHtml );
+        assertTrue( strHtml.contains( "junit" ), strHtml );
+    }
 }
