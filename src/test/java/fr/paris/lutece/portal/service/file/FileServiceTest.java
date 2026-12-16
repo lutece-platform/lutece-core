@@ -38,11 +38,14 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import org.apache.commons.io.FileUtils;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.business.file.File;
@@ -70,6 +73,32 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class FileServiceTest extends LuteceTestCase
 {
+    private final List<String> _listStoredFileIds = new ArrayList<>( );
+
+    /**
+     * Removes the files stored by the test, the ones it deleted itself included (nothing is left to remove then)
+     */
+    @AfterEach
+    public void removeStoredFiles( )
+    {
+        for ( String strFileId : _listStoredFileIds )
+        {
+            FileHome.remove( Integer.parseInt( strFileId ) );
+        }
+        _listStoredFileIds.clear( );
+    }
+
+    /**
+     * @param strFileId
+     *            the id of a file stored by the test
+     * @return the same id, kept to remove the file after the test
+     */
+    private String stored( String strFileId )
+    {
+        _listStoredFileIds.add( strFileId );
+        return strFileId;
+    }
+
     @Inject
     @Named( "defaultDatabaseFileStoreProvider" )
     private IFileStoreServiceProvider _fileServiceProvider;
@@ -89,7 +118,7 @@ public class FileServiceTest extends LuteceTestCase
         
         try
         {
-            String strFileId = _fileService.getFileStoreServiceProvider( ).storeFile( file );
+            String strFileId = stored( _fileService.getFileStoreServiceProvider( ).storeFile( file ) );
 
             File storedFile = _fileService.getFileStoreServiceProvider( ).getFile( strFileId );
 
@@ -119,7 +148,7 @@ public class FileServiceTest extends LuteceTestCase
         IFileStoreServiceProvider publicImageProvider = _fileService
                 .getFileStoreServiceProvider( DefaultFileStoreServiceProviderProducer.PUBLIC_IMAGE_PROVIDER_NAME );
 
-        String strFileId = defaultProvider.storeFile( getOneLuteceFile( ) );
+        String strFileId = stored( defaultProvider.storeFile( getOneLuteceFile( ) ) );
         int nIdFileWithoutOrigin = FileHome.create( getOneLuteceFile( ) );
 
         try
@@ -156,7 +185,7 @@ public class FileServiceTest extends LuteceTestCase
 
         try
         {
-            String strFileId = _fileServiceProvider.storeFile( file );
+            String strFileId = stored( _fileServiceProvider.storeFile( file ) );
 
             File storedFile = _fileServiceProvider.getFile( strFileId );
 
@@ -189,7 +218,7 @@ public class FileServiceTest extends LuteceTestCase
             java.io.File file = getOneFile( );
             byte [ ] fileInBytes = FileUtils.readFileToByteArray( file );
 
-            String strFileId = _fileServiceProvider.storeBytes( fileInBytes );
+            String strFileId = stored( _fileServiceProvider.storeBytes( fileInBytes ) );
 
             File storedFile = _fileServiceProvider.getFile( strFileId );
 
@@ -217,7 +246,7 @@ public class FileServiceTest extends LuteceTestCase
 
             byte [ ] fileInBytes = FileUtils.readFileToByteArray( file );
 
-            String strFileId = _fileServiceProvider.storeFileItem( fileItem );
+            String strFileId = stored( _fileServiceProvider.storeFileItem( fileItem ) );
 
             File storedFile = _fileServiceProvider.getFile( strFileId );
 
@@ -244,7 +273,7 @@ public class FileServiceTest extends LuteceTestCase
 
         try
         {
-            String strFileId = _fileServiceProvider.storeFile( file );
+            String strFileId = stored( _fileServiceProvider.storeFile( file ) );
 
             Map<String, String> data = new HashMap<>( );
             data.put( DefaultFileDownloadService.PARAMETER_RESOURCE_ID, "123" );
@@ -285,7 +314,7 @@ public class FileServiceTest extends LuteceTestCase
 
         try
         {
-            String strFileId = _fileServiceProvider.storeFile( file );
+            String strFileId = stored( _fileServiceProvider.storeFile( file ) );
 
             Map<String, String> data = new HashMap<>( );
             data.put( DefaultFileDownloadService.PARAMETER_RESOURCE_ID, "123" );
@@ -317,7 +346,7 @@ public class FileServiceTest extends LuteceTestCase
     public void testBackOfficeLinkRefusedByTheFrontOffice( ) throws Exception
     {
         File file = getOneLuteceFile( );
-        String strFileId = _fileServiceProvider.storeFile( file );
+        String strFileId = stored( _fileServiceProvider.storeFile( file ) );
         String strUrl = _fileServiceProvider.getFileDownloadUrlBO( strFileId, new HashMap<>( ) );
 
         MockHttpServletRequest request = new MockHttpServletRequest( );

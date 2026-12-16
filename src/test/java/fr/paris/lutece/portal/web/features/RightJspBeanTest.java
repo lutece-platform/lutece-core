@@ -56,9 +56,13 @@ import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.util.html.AbstractPaginator;
 import jakarta.inject.Inject;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
+import fr.paris.lutece.util.password.IPasswordFactory;
 
 public class RightJspBeanTest extends LuteceTestCase
 {
+    private @Inject IPasswordFactory _passwordFactory;
+    private AdminUser _administrator;
     private static final String PARAMETER_SEARCH = "search";
     private static final String PARAMETER_LEVEL = "level";
     private static final String PARAMETER_PLUGIN = "plugin";
@@ -73,6 +77,8 @@ public class RightJspBeanTest extends LuteceTestCase
     @BeforeEach
     protected void setUp( ) throws Exception
     {
+        // an administrator of the test, so that the "admin" account of the initial data is never used
+        _administrator = AdminUserTestUtils.createAdministrator( _passwordFactory );
         right = new Right( );
         right.setId( getRandomName( ) );
         right.setNameKey( getRandomName( ) );
@@ -87,6 +93,7 @@ public class RightJspBeanTest extends LuteceTestCase
     {
         RightHome.remove( right.getId( ) );
         listCreatedRights.forEach( createdRight -> RightHome.remove( createdRight.getId( ) ) );
+        AdminUserTestUtils.removeUser( _administrator );
     }
     @Test
     public void testDoAssignUsers( ) throws AccessDeniedException
@@ -94,7 +101,7 @@ public class RightJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         login( request );
         request.setParameter( "id_right", right.getId( ) );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         request.setParameter( "available_users_list", Integer.toString( user.getUserId( ) ) );
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, "admin/features/assign_users_right.html" ) );
@@ -109,7 +116,7 @@ public class RightJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         login( request );
         request.setParameter( "id_right", right.getId( ) );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         request.setParameter( "available_users_list", Integer.toString( user.getUserId( ) ) );
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, "admin/features/assign_users_right.html" ) + "b" );
@@ -131,7 +138,7 @@ public class RightJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         login( request );
         request.setParameter( "id_right", right.getId( ) );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         request.setParameter( "available_users_list", Integer.toString( user.getUserId( ) ) );
 
         assertFalse( AdminUserHome.getRightsListForUser( user.getUserId( ) ).keySet( ).contains( right.getId( ) ) );
@@ -148,7 +155,7 @@ public class RightJspBeanTest extends LuteceTestCase
     @Test
     public void testDoUnAssignUser( ) throws AccessDeniedException
     {
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         AdminUserHome.createRightForUser( user.getUserId( ), right.getId( ) );
         MockHttpServletRequest request = new MockHttpServletRequest( );
         login( request );
@@ -172,7 +179,7 @@ public class RightJspBeanTest extends LuteceTestCase
     @Test
     public void testDoUnAssignUserInvalidToken( ) throws AccessDeniedException
     {
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         AdminUserHome.createRightForUser( user.getUserId( ), right.getId( ) );
         MockHttpServletRequest request = new MockHttpServletRequest( );
         login( request );
@@ -200,7 +207,7 @@ public class RightJspBeanTest extends LuteceTestCase
     @Test
     public void testDoUnAssignUserNoToken( ) throws AccessDeniedException
     {
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         AdminUserHome.createRightForUser( user.getUserId( ), right.getId( ) );
         MockHttpServletRequest request = new MockHttpServletRequest( );
         login( request );
@@ -376,7 +383,7 @@ public class RightJspBeanTest extends LuteceTestCase
         finally
         {
             AdminUserHome.removeAllOwnRightsForUser( user );
-            AdminUserHome.remove( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 

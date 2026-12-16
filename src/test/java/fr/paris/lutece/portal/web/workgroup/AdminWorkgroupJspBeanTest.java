@@ -56,9 +56,13 @@ import fr.paris.lutece.test.AdminUserUtils;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.inject.Inject;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
+import fr.paris.lutece.util.password.IPasswordFactory;
 
 public class AdminWorkgroupJspBeanTest extends LuteceTestCase
 {
+    private @Inject IPasswordFactory _passwordFactory;
+    private AdminUser _administrator;
     private AdminWorkgroup adminWorkgroup;
     private @Inject AdminWorkgroupJspBean bean;
     private @Inject ISecurityTokenService _securityTokenService;
@@ -66,6 +70,8 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
     @BeforeEach
     protected void setUp( ) throws Exception
     {
+        // an administrator of the test, so that the "admin" account of the initial data is never used
+        _administrator = AdminUserTestUtils.createAdministrator( _passwordFactory );
         adminWorkgroup = new AdminWorkgroup( );
         adminWorkgroup.setKey( getRandomName( ) );
         adminWorkgroup.setDescription( adminWorkgroup.getKey( ) );
@@ -142,6 +148,8 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
         }
         finally
         {
+            // the users of the workgroup first: a creation through the bean adds its creator
+            AdminWorkgroupHome.removeAllUsersForWorkgroup( other.getKey( ) );
             AdminWorkgroupHome.remove( other.getKey( ) );
         }
     }
@@ -152,7 +160,7 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         login( request, getLevel1User( ) );
         request.setParameter( "workgroup_key", adminWorkgroup.getKey( ) );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         request.setParameter( "list_users", Integer.toString( user.getUserId( ) ) );
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, "admin/workgroup/assign_users_workgroup.html" ) );
@@ -167,7 +175,7 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         login( request, getLevel1User( adminWorkgroup.getKey( ) ) );
         request.setParameter( "workgroup_key", adminWorkgroup.getKey( ) );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         request.setParameter( "list_users", Integer.toString( user.getUserId( ) ) );
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, "admin/workgroup/assign_users_workgroup.html" ) );
@@ -181,6 +189,7 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
     {
         AdminWorkgroupHome.removeAllUsersForWorkgroup( adminWorkgroup.getKey( ) );
         AdminWorkgroupHome.remove( adminWorkgroup.getKey( ) );
+        AdminUserTestUtils.removeUser( _administrator );
     }
     @Test
     public void testDoAssignUsers( ) throws AccessDeniedException
@@ -188,7 +197,7 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         loginAdmin( request );
         request.setParameter( "workgroup_key", adminWorkgroup.getKey( ) );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         request.setParameter( "list_users", Integer.toString( user.getUserId( ) ) );
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, "admin/workgroup/assign_users_workgroup.html" ) );
@@ -203,7 +212,7 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         loginAdmin( request );
         request.setParameter( "workgroup_key", adminWorkgroup.getKey( ) );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         request.setParameter( "list_users", Integer.toString( user.getUserId( ) ) );
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, "admin/workgroup/assign_users_workgroup.html" ) + "b" );
@@ -225,7 +234,7 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         loginAdmin( request );
         request.setParameter( "workgroup_key", adminWorkgroup.getKey( ) );
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         request.setParameter( "list_users", Integer.toString( user.getUserId( ) ) );
 
         assertFalse( AdminWorkgroupHome.isUserInWorkgroup( user, adminWorkgroup.getKey( ) ) );
@@ -271,6 +280,8 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
         bean.doCreateWorkgroup( request );
         assertTrue( AdminWorkgroupHome.checkExistWorkgroup( key ) );
 
+        // the users of the workgroup first: a creation through the bean adds its creator
+        AdminWorkgroupHome.removeAllUsersForWorkgroup( key );
         AdminWorkgroupHome.remove( key );
     }
     @Test
@@ -298,6 +309,8 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
             assertFalse( AdminWorkgroupHome.checkExistWorkgroup( key ) );
         }
 
+        // the users of the workgroup first: a creation through the bean adds its creator
+        AdminWorkgroupHome.removeAllUsersForWorkgroup( key );
         AdminWorkgroupHome.remove( key );
     }
     @Test
@@ -323,6 +336,8 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
             assertFalse( AdminWorkgroupHome.checkExistWorkgroup( key ) );
         }
 
+        // the users of the workgroup first: a creation through the bean adds its creator
+        AdminWorkgroupHome.removeAllUsersForWorkgroup( key );
         AdminWorkgroupHome.remove( key );
     }
     @Test
@@ -473,7 +488,7 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
     @Test
     public void testDoUnAssignUser( ) throws AccessDeniedException
     {
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         AdminWorkgroupHome.addUserForWorkgroup( user, adminWorkgroup.getKey( ) );
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
@@ -490,7 +505,7 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
     @Test
     public void testDoUnAssignUserInvalidToken( ) throws AccessDeniedException
     {
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         AdminWorkgroupHome.addUserForWorkgroup( user, adminWorkgroup.getKey( ) );
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
@@ -514,7 +529,7 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
     @Test
     public void testDoUnAssignUserNoToken( ) throws AccessDeniedException
     {
-        AdminUser user = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser user = _administrator;
         AdminWorkgroupHome.addUserForWorkgroup( user, adminWorkgroup.getKey( ) );
 
         MockHttpServletRequest request = new MockHttpServletRequest( );

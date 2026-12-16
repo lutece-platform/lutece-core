@@ -106,13 +106,23 @@ public class CacheCreationTest extends LuteceTestCase
     @Test
     public void testConcurrentCreationOfDisabledCache( ) throws Exception
     {
-        ExecutorService pool = Executors.newFixedThreadPool( 8 );
+        int nThreads = 8;
+        ExecutorService pool = Executors.newFixedThreadPool( nThreads );
         try
         {
-            Callable<Lutece107Cache<String, String>> create = ( ) -> _cacheManager.createCache( "junit-disabled-concurrent", String.class, String.class );
-            for ( Future<Lutece107Cache<String, String>> future : pool.invokeAll( IntStream.range( 0, 32 ).mapToObj( i -> create ).collect( Collectors.toList( ) ) ) )
+            // the threads start together (barrier), on a new cache name each round: the creation is checked many times
+            for ( int nRound = 0; nRound < 10; nRound++ )
             {
-                assertNotNull( future.get( 10, TimeUnit.SECONDS ) );
+                String strName = "junit-disabled-concurrent-" + nRound;
+                CyclicBarrier barrier = new CyclicBarrier( nThreads );
+                Callable<Lutece107Cache<String, String>> create = ( ) -> {
+                    barrier.await( );
+                    return _cacheManager.createCache( strName, String.class, String.class );
+                };
+                for ( Future<Lutece107Cache<String, String>> future : pool.invokeAll( IntStream.range( 0, nThreads ).mapToObj( i -> create ).collect( Collectors.toList( ) ) ) )
+                {
+                    assertNotNull( future.get( 10, TimeUnit.SECONDS ) );
+                }
             }
         }
         finally

@@ -94,7 +94,7 @@ public class AdminUserHomeTest extends LuteceTestCase
     @AfterEach
     public void tearDown( ) throws Exception
     {
-        AdminUserHome.remove( user.getUserId( ) );
+        AdminUserTestUtils.removeUser( user );
         AdminUserHome.removeAllPasswordHistoryForUser( user.getUserId( ) );
     }
 

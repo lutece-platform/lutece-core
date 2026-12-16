@@ -240,9 +240,31 @@ public class LuceneSearchEngine implements SearchEngine
         return null;
     }
 
+    /**
+     * Searches the index. A query without words matches nothing: the index is then not opened, it may not exist yet (no indexing
+     * done), which would log an error at each display of the empty search page.
+     *
+     * @param strTagFilter
+     *            the tag filter
+     * @param strQuery
+     *            the query typed by the user
+     * @param allFilter
+     *            the filter of the results, or null
+     * @param request
+     *            the HTTP request
+     * @param bFilterResult
+     *            true if the results are filtered by the roles of the user
+     * @return the results
+     */
     private List<SearchResult> search( String strTagFilter, String strQuery, Query allFilter, HttpServletRequest request, boolean bFilterResult )
     {
         List<SearchItem> listResults = new ArrayList<>( );
+
+        if ( StringUtils.isBlank( strQuery ) )
+        {
+            return convertList( listResults );
+        }
+
         try ( Directory directory = IndexationService.getDirectoryIndex( ) ; IndexReader ir = DirectoryReader.open( directory ) ; )
         {
             IndexSearcher searcher = new IndexSearcher( ir );

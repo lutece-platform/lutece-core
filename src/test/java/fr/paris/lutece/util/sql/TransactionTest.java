@@ -37,6 +37,8 @@ import fr.paris.lutece.test.LuteceTestCase;
 
 import java.sql.SQLException;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -48,6 +50,30 @@ public class TransactionTest extends LuteceTestCase
     private static final String SQL_CREATE_TABLE = "CREATE TABLE test_transaction ( id integer )";
     private static final String SQL_INSERT = "INSERT INTO test_transaction VALUES ( ? )";
 
+    /**
+     * Each test has its own table: the rollback test does not depend on the commit test having run before it
+     */
+    @BeforeEach
+    public void setUp( )
+    {
+        execute( SQL_DROP_TABLE );
+        execute( SQL_CREATE_TABLE );
+    }
+
+    @AfterEach
+    public void tearDown( )
+    {
+        execute( SQL_DROP_TABLE );
+    }
+
+    private static void execute( String strSql )
+    {
+        try ( DAOUtil daoUtil = new DAOUtil( strSql ) )
+        {
+            daoUtil.executeUpdate( );
+        }
+    }
+
     @Test
     public void testCommit( )
     {
@@ -58,11 +84,6 @@ public class TransactionTest extends LuteceTestCase
         {
         	try
             {
-                transaction.prepareStatement( SQL_DROP_TABLE );
-                transaction.executeStatement( );
-                transaction.prepareStatement( SQL_CREATE_TABLE );
-                transaction.executeStatement( );
-
                 for ( int i = 0; i < 3; i++ )
                 {
                     transaction.prepareStatement( SQL_INSERT );

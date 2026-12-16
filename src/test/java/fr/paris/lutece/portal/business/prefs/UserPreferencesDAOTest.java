@@ -37,6 +37,7 @@ import fr.paris.lutece.test.LuteceTestCase;
 
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -44,7 +45,8 @@ import org.junit.jupiter.api.Test;
  */
 public class UserPreferencesDAOTest extends LuteceTestCase
 {
-    private final static String USER_ID_1 = "1";
+    // a user of the test only: the preferences of the users of the initial data are left untouched
+    private final static String USER_ID_1 = "junit-" + Long.toHexString( new java.security.SecureRandom( ).nextLong( ) );
     private final static String KEY1 = "KEY1";
     private final static String DEFAULT = "default";
     private final static String VALUE1 = "Value 1";
@@ -66,5 +68,11 @@ public class UserPreferencesDAOTest extends LuteceTestCase
         // List Test
         List<?> list = dao.keys( USER_ID_1 );
         assertTrue( list.size( ) > 0 );
+    }
+
+    @AfterEach
+    public void tearDown( )
+    {
+        new UserPreferencesDAO( ).remove( USER_ID_1 );
     }
 }

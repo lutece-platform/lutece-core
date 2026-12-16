@@ -33,39 +33,37 @@
  */
 package fr.paris.lutece.portal.service.admin;
 
-import java.sql.Timestamp;
-
 import javax.security.auth.login.LoginException;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import fr.paris.lutece.portal.business.user.AdminUserHome;
+import fr.paris.lutece.portal.business.user.AdminUser;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
+import fr.paris.lutece.util.password.IPasswordFactory;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
+import jakarta.inject.Inject;
 
 /**
  * Tests of {@link AdminAuthenticationService}
  */
 public class AdminAuthenticationServiceTest extends LuteceTestCase
 {
-    private static final String ADMIN_ACCESS_CODE = "admin";
-    private int _nAdminUserId;
-    private Timestamp _adminAccountMaxValidDate;
+    private @Inject IPasswordFactory _passwordFactory;
+    private AdminUser _user;
 
     @BeforeEach
     public void setUp( )
     {
-        // The login of the "admin" account extends its validity date: keep it to restore it after the test
-        _nAdminUserId = AdminUserHome.findUserByLogin( ADMIN_ACCESS_CODE ).getUserId( );
-        _adminAccountMaxValidDate = AdminUserHome.findLuteceDefaultAdminUserByPrimaryKey( _nAdminUserId ).getAccountMaxValidDate( );
+        _user = AdminUserTestUtils.createUser( _passwordFactory, 0 );
     }
 
     @AfterEach
     public void tearDown( )
     {
-        AdminUserHome.updateUserExpirationDate( _nAdminUserId, _adminAccountMaxValidDate );
+        AdminUserTestUtils.removeUser( _user );
     }
 
     @Test
@@ -74,7 +72,7 @@ public class AdminAuthenticationServiceTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         String strSessionId = request.getSession( true ).getId( );
 
-        AdminAuthenticationService.getInstance( ).loginUser( request, ADMIN_ACCESS_CODE, "adminadmin" );
+        AdminAuthenticationService.getInstance( ).loginUser( request, _user.getAccessCode( ), AdminUserTestUtils.PASSWORD );
 
         assertNotEquals( strSessionId, request.getSession( false ).getId( ) );
         assertNotNull( AdminUserService.getAdminUser( request ) );

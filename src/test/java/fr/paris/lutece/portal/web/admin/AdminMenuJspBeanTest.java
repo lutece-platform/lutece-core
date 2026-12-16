@@ -39,9 +39,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import javax.security.auth.login.FailedLoginException;
-import javax.security.auth.login.LoginException;
-
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 
@@ -51,6 +48,7 @@ import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.right.RightHome;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.IAdminUserDAO;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminAuthentication;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUser;
@@ -89,8 +87,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 {
     private static final String TEMPLATE_PASSWORD = "admin/user/modify_password_default_module.html";
     private static final String PARAMETER_LANGUAGE = "language";
-    private static final String TEST_USER_ACCESS_CODE = "admin";
-    private static final String TEST_USER_PASSWORD = "admin";
     private static final String TEST_LANGUAGE = "en";
     private @Inject IPasswordFactory passwordFactory;
     private @Inject IAdminUserDAO adminUserDAO;
@@ -111,7 +107,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
     public void testGetAdminMenuHeader( ) throws AccessDeniedException
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        getUser( request );
         AdminUserUtils.registerAdminUser( request, _user );
 
         
@@ -125,7 +120,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
     public void testGetAdminMenuHeaderHidesMissingPluginFeatures( )
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        getUser( request );
 
         List<FeatureGroup> listFeatureGroups = FeatureGroupHome.getFeatureGroupsList( );
         assertFalse( listFeatureGroups.isEmpty( ) );
@@ -175,7 +169,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         System.out.println( "getAdminMenuUser" );
 
         MockHttpServletRequest request = new MockHttpServletRequest( );
-        getUser( request );
         AdminUserUtils.registerAdminUser( request, _user );
 
         
@@ -193,7 +186,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, LanguageAdminUserMenuItemProvider.TEMPLATE ) );
 
-        getUser( request );
         AdminUserUtils.registerAdminUser( request, _user );
         _user.setLocale( Locale.FRANCE );
 
@@ -211,7 +203,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, LanguageAdminUserMenuItemProvider.TEMPLATE ) );
 
-        getUser( request );
         AdminUserUtils.registerAdminUser( request, _user );
         _user.setLocale( Locale.FRANCE );
 
@@ -227,7 +218,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, LanguageAdminUserMenuItemProvider.TEMPLATE ) + "b" );
 
-        getUser( request );
         AdminUserUtils.registerAdminUser( request, _user );
         _user.setLocale( Locale.FRANCE );
 
@@ -250,7 +240,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.addParameter( PARAMETER_LANGUAGE, TEST_LANGUAGE );
 
-        getUser( request );
         AdminUserUtils.registerAdminUser( request, _user );
         _user.setLocale( Locale.FRANCE );
 
@@ -268,22 +257,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         }
     }
 
-    private void getUser( MockHttpServletRequest request )
-    {
-        try
-        {
-            AdminAuthenticationService.getInstance( ).loginUser( request, TEST_USER_ACCESS_CODE, TEST_USER_PASSWORD );
-            _user = AdminUserService.getAdminUser( request );
-        }
-        catch( FailedLoginException ex )
-        {
-            String strReturn = "../../" + AdminAuthenticationService.getInstance( ).getLoginPageUrl( );
-        }
-        catch( LoginException ex )
-        {
-            String strReturn = "../../" + AdminAuthenticationService.getInstance( ).getLoginPageUrl( );
-        }
-    }
     @Test
     public void testDoModifyDefaultAdminUserPassword( ) throws AccessDeniedException
     {
@@ -418,7 +391,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         }
         finally
         {
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
             AdminUserHome.removeAllPasswordHistoryForUser( user.getUserId( ) );
         }
 
@@ -457,6 +430,10 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
             LuteceDefaultAdminUser stored = adminUserDAO.loadDefaultAdminUser( user.getUserId( ) );
             assertTrue( stored.getPassword( ).check( password ) );
         }
+        finally
+        {
+            AdminUserTestUtils.removeUser( user );
+        }
     }
     @Test
     public void testDoModifyDefaultAdminUserPasswordNoToken( ) throws AccessDeniedException
@@ -491,6 +468,10 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
             LuteceDefaultAdminUser stored = adminUserDAO.loadDefaultAdminUser( user.getUserId( ) );
             assertTrue( stored.getPassword( ).check( password ) );
         }
+        finally
+        {
+            AdminUserTestUtils.removeUser( user );
+        }
     }
     @Test
     public void testDoModifyAccessibilityMode( ) throws AccessDeniedException
@@ -499,7 +480,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, AccessibilityModeAdminUserMenuItemProvider.TEMPLATE ) );
 
-        getUser( request );
         AdminUserUtils.registerAdminUser( request, _user );
         boolean bAccessibilityMode = _user.getAccessibilityMode( );
         try
@@ -521,7 +501,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, AccessibilityModeAdminUserMenuItemProvider.TEMPLATE ) + "b" );
 
-        getUser( request );
         AdminUserUtils.registerAdminUser( request, _user );
         boolean bAccessibilityMode = _user.getAccessibilityMode( );
         try
@@ -545,7 +524,6 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
 
-        getUser( request );
         AdminUserUtils.registerAdminUser( request, _user );
         boolean bAccessibilityMode = _user.getAccessibilityMode( );
         try
@@ -827,7 +805,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         }
         finally
         {
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -864,7 +842,7 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         {
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_MAX, strMax );
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, strInterval );
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 }

@@ -35,10 +35,13 @@ package fr.paris.lutece.portal.web.admin;
 
 import java.math.BigInteger;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.api.user.UserRole;
@@ -90,6 +93,26 @@ public class AdminPagePortletJspBeanTest extends LuteceTestCase
     private RemovalListenerService _removalListenerService;
     @Inject
     private AdminPagePortletJspBean bean;
+    private final List<String> _listCreatedPortletTypes = new ArrayList<>( );
+
+    /**
+     * Removes the portlet types created by the test with their portlets, also when the test removed the portlet itself or failed before
+     * removing it
+     */
+    @AfterEach
+    public void removePortletTypes( )
+    {
+        PortletHome portletHome = new TestPortletHome( );
+        for ( String strPortletTypeId : _listCreatedPortletTypes )
+        {
+            for ( Portlet portlet : PortletHome.findByType( strPortletTypeId ) )
+            {
+                portletHome.remove( portlet );
+            }
+            PortletTypeHome.remove( strPortletTypeId );
+        }
+        _listCreatedPortletTypes.clear( );
+    }
 
     /**
      * Test when no parameter given
@@ -1211,6 +1234,7 @@ public class AdminPagePortletJspBeanTest extends LuteceTestCase
         portletType.setId( strPortletTypeID );
         portletType.setHomeClass( TestPortletHome.class.getName( ) );
         PortletTypeHome.create( portletType );
+        _listCreatedPortletTypes.add( strPortletTypeID );
         Portlet portlet = new TestPortlet( portletType );
         portlet.setStatus( Portlet.STATUS_UNPUBLISHED );
         portlet.setName( strPortletTypeID );

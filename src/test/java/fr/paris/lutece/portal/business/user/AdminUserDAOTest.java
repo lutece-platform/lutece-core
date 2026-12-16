@@ -76,25 +76,38 @@ public class AdminUserDAOTest extends LuteceTestCase
         }
         finally
         {
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
     @Test
     public void testLoadDefaultAdminUser( )
     {
-        LuteceDefaultAdminUser storedUser = adminUserDAO.loadDefaultAdminUser( 1 );
-        assertEquals( "admin", storedUser.getAccessCode( ) );
-        assertEquals( "admin", storedUser.getFirstName( ) );
-        assertEquals( "Admin", storedUser.getLastName( ) );
-        assertEquals( "admin@lutece.fr", storedUser.getEmail( ) );
-        assertEquals( AdminUser.ACTIVE_CODE, storedUser.getStatus( ) );
-        assertTrue( storedUser.getPassword( ).check( "adminadmin" ) );
-        assertEquals( Locale.FRENCH, storedUser.getLocale( ) );
-        assertEquals( 0, storedUser.getUserLevel( ) );
-        assertFalse( storedUser.getAccessibilityMode( ) );
-        assertNull( storedUser.getAccountMaxValidDate( ) );
-        assertEquals( "all", storedUser.getWorkgroupKey( ) );
+        LuteceDefaultAdminUser user = AdminUserTestUtils.createUser( passwordFactory, 2 );
+        try
+        {
+            user.setLocale( Locale.FRENCH );
+            user.setWorkgroupKey( "all" );
+            AdminUserHome.update( user, PasswordUpdateMode.IGNORE );
+            AdminUserHome.updateUserExpirationDate( user.getUserId( ), null );
+
+            LuteceDefaultAdminUser storedUser = adminUserDAO.loadDefaultAdminUser( user.getUserId( ) );
+            assertEquals( user.getAccessCode( ), storedUser.getAccessCode( ) );
+            assertEquals( user.getFirstName( ), storedUser.getFirstName( ) );
+            assertEquals( user.getLastName( ), storedUser.getLastName( ) );
+            assertEquals( user.getEmail( ), storedUser.getEmail( ) );
+            assertEquals( AdminUser.ACTIVE_CODE, storedUser.getStatus( ) );
+            assertTrue( storedUser.getPassword( ).check( AdminUserTestUtils.PASSWORD ) );
+            assertEquals( Locale.FRENCH, storedUser.getLocale( ) );
+            assertEquals( 2, storedUser.getUserLevel( ) );
+            assertFalse( storedUser.getAccessibilityMode( ) );
+            assertNull( storedUser.getAccountMaxValidDate( ) );
+            assertEquals( "all", storedUser.getWorkgroupKey( ) );
+        }
+        finally
+        {
+            AdminUserTestUtils.removeUser( user );
+        }
     }
 
     @Test
@@ -131,7 +144,7 @@ public class AdminUserDAOTest extends LuteceTestCase
         }
         finally
         {
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -169,7 +182,7 @@ public class AdminUserDAOTest extends LuteceTestCase
         }
         finally
         {
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -213,7 +226,7 @@ public class AdminUserDAOTest extends LuteceTestCase
             finally
             {
             }
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -245,7 +258,7 @@ public class AdminUserDAOTest extends LuteceTestCase
         }
         finally
         {
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 
@@ -273,7 +286,7 @@ public class AdminUserDAOTest extends LuteceTestCase
         finally
         {
             adminUserDAO.deleteAllRolesForUser( user.getUserId( ) );
-            adminUserDAO.delete( user.getUserId( ) );
+            AdminUserTestUtils.removeUser( user );
         }
     }
 }

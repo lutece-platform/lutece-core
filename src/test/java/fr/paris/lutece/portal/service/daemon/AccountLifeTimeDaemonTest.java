@@ -42,6 +42,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminAuthentication;
@@ -88,7 +89,7 @@ public class AccountLifeTimeDaemonTest extends LuteceTestCase
     @AfterEach
     public void tearDown( ) throws Exception
     {
-        AdminUserHome.remove( _user.getUserId( ) );
+        AdminUserTestUtils.removeUser( _user );
         AdminUserHome.removeAllPasswordHistoryForUser( _user.getUserId( ) );
         restoreDatastoreValue( AdminUserService.DSKEY_ACCOUNT_LIFE_TIME, _strPreviousLifeTime );
         restoreDatastoreValue( AdminUserService.DSKEY_TIME_BEFORE_ALERT_ACCOUNT, _strPreviousTimeBeforeAlert );
@@ -227,6 +228,9 @@ public class AccountLifeTimeDaemonTest extends LuteceTestCase
     {
         Calendar calendar = Calendar.getInstance( );
         calendar.add( Calendar.MONTH, -nMonths );
+        // whole seconds: the last login is stored in a column that keeps no milliseconds on some databases (MariaDB, MySQL), and the
+        // daemon computes the new expiration date from the stored value
+        calendar.set( Calendar.MILLISECOND, 0 );
         return new Timestamp( calendar.getTimeInMillis( ) );
     }
 

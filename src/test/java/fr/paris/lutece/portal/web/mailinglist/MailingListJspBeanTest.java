@@ -60,9 +60,13 @@ import fr.paris.lutece.test.AdminUserUtils;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.inject.Inject;
+import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
+import fr.paris.lutece.util.password.IPasswordFactory;
 
 public class MailingListJspBeanTest extends LuteceTestCase
 {
+    private @Inject IPasswordFactory _passwordFactory;
+    private AdminUser _administrator;
     private MailingList mailingList;
     private @Inject MailingListJspBean bean;
     private @Inject ISecurityTokenService _securityTokenService;
@@ -70,6 +74,8 @@ public class MailingListJspBeanTest extends LuteceTestCase
     @BeforeEach
     protected void setUp( ) throws Exception
     {
+        // an administrator of the test, so that the "admin" account of the initial data is never used
+        _administrator = AdminUserTestUtils.createAdministrator( _passwordFactory );
         mailingList = new MailingList( );
         mailingList.setName( getRandomName( ) );
         mailingList.setDescription( mailingList.getName( ) );
@@ -89,6 +95,7 @@ public class MailingListJspBeanTest extends LuteceTestCase
             }
             MailingListHome.remove( mailingList.getId( ) );
         }
+        AdminUserTestUtils.removeUser( _administrator );
     }
 
     private void login( MockHttpServletRequest request ) throws AccessDeniedException
@@ -140,7 +147,7 @@ public class MailingListJspBeanTest extends LuteceTestCase
         workgroup.setKey( getRandomName( ) );
         workgroup.setDescription( workgroup.getKey( ) );
         AdminWorkgroupHome.create( workgroup );
-        AdminUser admin = AdminUserHome.findUserByLogin( "admin" );
+        AdminUser admin = _administrator;
         AdminWorkgroupHome.addUserForWorkgroup( admin, workgroup.getKey( ) );
         try
         {
