@@ -33,8 +33,12 @@
  */
 package fr.paris.lutece.portal.web.system;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -49,6 +53,9 @@ import fr.paris.lutece.portal.business.securityheader.SecurityHeaderHome;
 import fr.paris.lutece.portal.business.securityheader.SecurityHeaderType;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
+import fr.paris.lutece.portal.service.plugin.PluginService;
+import fr.paris.lutece.portal.service.securityheader.ContentSecurityPolicySource;
+import fr.paris.lutece.portal.service.securityheader.ContentSecurityPolicySourceService;
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderConfigService;
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
@@ -83,6 +90,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     // Markers
     private static final String MARK_SECURITY_HEADERS_LIST = "security_headers_list";
     private static final String MARK_ACTIVATION_TOKEN = "activation_token";
+    private static final String MARK_CSP_SOURCES_PLUGINS = "csp_sources_plugins";
     private static final String MARK_SECURITY_HEADER = "securityheader";
     private static final String MARK_TYPES_LIST = "types_list";
     private static final String MARK_TYPE_SELECTED = "selected_type";
@@ -122,6 +130,8 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     private static final String ACTION_REMOVE_SECURITYHEADER = "removeSecurityHeader";
     private static final String ACTION_ENABLE_SECURITYHEADER = "enableSecurityHeader";
     private static final String ACTION_DISABLE_SECURITYHEADER = "disableSecurityHeader";
+    private static final String ACTION_REFUSE_CSP_SOURCES = "refuseContentSecurityPolicySources";
+    private static final String ACTION_ALLOW_CSP_SOURCES = "allowContentSecurityPolicySources";
     // Token shared by the enable and disable actions posted from the list
     private static final String TOKEN_ACTIVATION = "activateSecurityHeader";
     
@@ -132,6 +142,13 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     private static final String PARAMETER_DESCRIPTION = "description";
     private static final String PARAMETER_TYPE = "type";
     private static final String PARAMETER_PAGE_CATEGORY  = "pageCategory";
+    private static final String PARAMETER_PLUGIN_NAME = "plugin_name";
+    
+    // Keys of the description of a plugin declaring Content-Security-Policy sources
+    private static final String KEY_NAME = "name";
+    private static final String KEY_ENABLED = "enabled";
+    private static final String KEY_REFUSED = "refused";
+    private static final String KEY_SOURCES = "sources";
     
     // Jsp definition
     public static final String JSP_MANAGE_SECURITY_HEADERS = "ManageSecurityHeaders.jsp";
@@ -145,6 +162,9 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     
     @Inject
     private SecurityHeaderConfigService _securityHeaderConfigService;
+    
+    @Inject
+    private ContentSecurityPolicySourceService _contentSecurityPolicySourceService;
     
     @Inject
     private Models _model;
@@ -177,8 +197,34 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     {
         _model.put( MARK_SECURITY_HEADERS_LIST, _securityHeaderService.findAllSorted( getLocale( ) ) );
         _model.put( MARK_ACTIVATION_TOKEN, getSecurityTokenService( ).getToken( request, TOKEN_ACTIVATION ) );
+        _model.put( MARK_CSP_SOURCES_PLUGINS, getContentSecurityPolicySourcesByPlugin( ) );
         
         return _model;
+    }
+    
+    /**
+     * Returns the Content-Security-Policy sources declared by the plugins, grouped by plugin, with the state of each plugin
+     * 
+     * @return for each plugin: its name, whether it is enabled, whether the administrator refused its sources, and its sources
+     */
+    private List<Map<String, Object>> getContentSecurityPolicySourcesByPlugin( )
+    {
+        Map<String, List<ContentSecurityPolicySource>> mapSources = new LinkedHashMap<>( );
+        for ( ContentSecurityPolicySource source : _contentSecurityPolicySourceService.getDeclaredSources( ) )
+        {
+            mapSources.computeIfAbsent( source.getPluginName( ), strName -> new ArrayList<>( ) ).add( source );
+        }
+        List<Map<String, Object>> listPlugins = new ArrayList<>( );
+        for ( Map.Entry<String, List<ContentSecurityPolicySource>> entry : mapSources.entrySet( ) )
+        {
+            Map<String, Object> mapPlugin = new HashMap<>( );
+            mapPlugin.put( KEY_NAME, entry.getKey( ) );
+            mapPlugin.put( KEY_ENABLED, PluginService.isPluginEnable( entry.getKey( ) ) );
+            mapPlugin.put( KEY_REFUSED, _contentSecurityPolicySourceService.isRefused( entry.getKey( ) ) );
+            mapPlugin.put( KEY_SOURCES, entry.getValue( ) );
+            listPlugins.add( mapPlugin );
+        }
+        return listPlugins;
     }
     
     /**
@@ -681,6 +727,36 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     public String doDisableSecurityHeaderAction( HttpServletRequest request )
     {
         _securityHeaderService.disable( Integer.parseInt( request.getParameter( PARAMETER_SECURITY_HEADER_ID ) ) );
+
+        return redirectView( request, VIEW_MANAGE_SECURITYHEADERS );
+    }
+
+    /**
+     * Refuses the Content-Security-Policy sources declared by a plugin: they are no longer added to the security headers.
+     * 
+     * @param request
+     *            The HTTP request
+     * @return The forward URL
+     */
+    @Action( value = ACTION_REFUSE_CSP_SOURCES, securityTokenAction = TOKEN_ACTIVATION )
+    public String doRefuseContentSecurityPolicySources( HttpServletRequest request )
+    {
+        _securityHeaderService.setContentSecurityPolicySourcesRefused( request.getParameter( PARAMETER_PLUGIN_NAME ), true );
+
+        return redirectView( request, VIEW_MANAGE_SECURITYHEADERS );
+    }
+
+    /**
+     * Allows again the Content-Security-Policy sources declared by a plugin.
+     * 
+     * @param request
+     *            The HTTP request
+     * @return The forward URL
+     */
+    @Action( value = ACTION_ALLOW_CSP_SOURCES, securityTokenAction = TOKEN_ACTIVATION )
+    public String doAllowContentSecurityPolicySources( HttpServletRequest request )
+    {
+        _securityHeaderService.setContentSecurityPolicySourcesRefused( request.getParameter( PARAMETER_PLUGIN_NAME ), false );
 
         return redirectView( request, VIEW_MANAGE_SECURITYHEADERS );
     }

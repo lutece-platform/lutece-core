@@ -34,6 +34,7 @@
 package fr.paris.lutece.portal.service.securityheader;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -49,6 +50,8 @@ import fr.paris.lutece.portal.business.securityheader.SecurityHeaderHome;
 import fr.paris.lutece.portal.business.securityheader.SecurityHeaderPageCategory;
 import fr.paris.lutece.portal.business.securityheader.SecurityHeaderType;
 import fr.paris.lutece.test.LuteceTestCase;
+import fr.paris.lutece.test.mocks.MockHttpServletRequest;
+import fr.paris.lutece.util.securityheader.SecurityHeaderUtil;
 import jakarta.inject.Inject;
 
 /**
@@ -189,5 +192,113 @@ public class SecurityHeaderServiceTest extends LuteceTestCase
 
         assertTrue( SecurityHeaderConfigHome.findBySecurityHeaderId( _header.getId( ) ).isEmpty( ) );
         assertNull( SecurityHeaderConfigHome.findByPrimaryKey( item.getIdConfigItem( ) ) );
+    }
+
+    private static MockHttpServletRequest request( String strQuery )
+    {
+        return new MockHttpServletRequest( ) {
+            @Override
+            public String getServletPath( )
+            {
+                return "/jsp/site/Portal.jsp";
+            }
+
+            @Override
+            public String getQueryString( )
+            {
+                return strQuery;
+            }
+        };
+    }
+
+    private static SecurityHeader policy( String strName, String strValue, String strCustomValue )
+    {
+        SecurityHeaderConfigItem item = new SecurityHeaderConfigItem( );
+        item.setIdConfigItem( 7 );
+        item.setIdSecurityHeader( 3 );
+        item.setUrlPattern( "/jsp/site/Portal.jsp?page=map*" );
+        item.setHeaderCustomValue( strCustomValue );
+        SecurityHeader header = new SecurityHeader( );
+        header.setId( 3 );
+        header.setName( strName );
+        header.setValue( strValue );
+        header.setType( TYPE );
+        header.setPageCategory( CATEGORY );
+        header.setActive( true );
+        header.setSecurityHeaderConfigItemList( List.of( item ) );
+        return header;
+    }
+
+    /**
+     * The sources of the plugins are merged into the value and into each value by URL pattern of a Content-Security-Policy
+     * (enforced or report only); the header given, which the cache may hold, keeps the values stored by the administrator.
+     */
+    @Test
+    public void testEffectiveContentSecurityPolicy( )
+    {
+        List<ContentSecurityPolicySource> sources = List.of( new ContentSecurityPolicySource( "myplugin", "img-src", "https://tile.org" ) );
+        for ( String strName : new String [ ] { ContentSecurityPolicyMerger.HEADER_CSP, ContentSecurityPolicyMerger.HEADER_CSP_REPORT_ONLY } )
+        {
+            SecurityHeader stored = policy( strName, "default-src 'self'; img-src 'self'", "default-src 'self'" );
+
+            SecurityHeader effective = _service.getEffectiveSecurityHeader( stored, sources );
+
+            assertEquals( "default-src 'self'; img-src 'self' https://tile.org", effective.getEffectiveValue( ), strName );
+            assertEquals( "default-src 'self'; img-src 'self'", effective.getValue( ), strName + ": stored value kept on the copy" );
+            assertEquals( "default-src 'self'; img-src 'self' https://tile.org",
+                    SecurityHeaderUtil.getSecurityHeaderValue( request( "page=search" ), effective ), strName );
+            assertEquals( "default-src 'self'; img-src 'self' https://tile.org",
+                    SecurityHeaderUtil.getSecurityHeaderValue( request( "page=map" ), effective ), strName + ": value by URL pattern" );
+            SecurityHeaderConfigItem effectiveItem = effective.getSecurityHeaderConfigItemList( ).get( 0 );
+            assertEquals( "default-src 'self'", effectiveItem.getHeaderCustomValue( ) );
+            assertEquals( 7, effectiveItem.getIdConfigItem( ) );
+            assertEquals( "/jsp/site/Portal.jsp?page=map*", effectiveItem.getUrlPattern( ) );
+
+            // The stored header is not changed
+            assertEquals( "default-src 'self'; img-src 'self'", stored.getValue( ) );
+            assertEquals( "default-src 'self'; img-src 'self'", stored.getEffectiveValue( ) );
+            assertEquals( "default-src 'self'", stored.getSecurityHeaderConfigItemList( ).get( 0 ).getEffectiveHeaderCustomValue( ) );
+            assertEquals( "default-src 'self'", SecurityHeaderUtil.getSecurityHeaderValue( request( "page=map" ), stored ) );
+        }
+    }
+
+    /**
+     * A header that is not a Content-Security-Policy, or no active source, leaves the header as it is.
+     */
+    @Test
+    public void testNoMergeOutsideContentSecurityPolicy( )
+    {
+        List<ContentSecurityPolicySource> sources = List.of( new ContentSecurityPolicySource( "myplugin", "img-src", "https://tile.org" ) );
+        SecurityHeader other = policy( "X-Frame-Options", "img-src 'self'", "img-src 'self'" );
+        SecurityHeader csp = policy( ContentSecurityPolicyMerger.HEADER_CSP, "img-src 'self'", "img-src 'self'" );
+
+        assertTrue( other == _service.getEffectiveSecurityHeader( other, sources ) );
+        assertTrue( csp == _service.getEffectiveSecurityHeader( csp, List.of( ) ) );
+    }
+
+    /**
+     * The refusal of the administrator is kept in the datastore; a plugin that declares no source cannot be refused.
+     */
+    @Test
+    public void testRefusalByTheAdministrator( )
+    {
+        ContentSecurityPolicySourceService sourceService = jakarta.enterprise.inject.spi.CDI.current( ).select( ContentSecurityPolicySourceService.class ).get( );
+        String strPlugin = "csptest" + UUID.randomUUID( ).toString( ).substring( 0, 8 );
+        try
+        {
+            assertFalse( sourceService.isRefused( strPlugin ) );
+            sourceService.setRefused( strPlugin, true );
+            assertTrue( sourceService.isRefused( strPlugin ) );
+            sourceService.setRefused( strPlugin, false );
+            assertFalse( sourceService.isRefused( strPlugin ) );
+
+            assertFalse( _service.setContentSecurityPolicySourcesRefused( strPlugin, true ), "no source declared by this plugin" );
+            assertFalse( sourceService.isRefused( strPlugin ) );
+            assertFalse( _service.setContentSecurityPolicySourcesRefused( null, true ) );
+        }
+        finally
+        {
+            sourceService.setRefused( strPlugin, false );
+        }
     }
 }

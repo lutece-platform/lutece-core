@@ -158,3 +158,27 @@ INSERT INTO core_datastore (entity_key, entity_value) VALUES ('core.advanced_par
 UPDATE core_file SET origin = 'defaultDatabaseFileStoreProvider'
 WHERE origin IS NULL
   AND id_file IN ( SELECT id_file FROM core_admin_user_field WHERE id_file IS NOT NULL );
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev18.sql dbms:mariadb,mysql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment LUT-36145 : the value of a security header and its custom values by URL pattern accept 4096 characters (a Content-Security-Policy with the hosts of several services exceeds 1024)
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = database() AND table_name = 'core_admin_security_header' AND column_name = 'value' AND character_maximum_length < 4096
+ALTER TABLE core_admin_security_header MODIFY value VARCHAR(4096) NOT NULL;
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev19.sql dbms:mariadb,mysql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment LUT-36145 : the custom values of a security header by URL pattern accept 4096 characters
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = database() AND table_name = 'core_admin_security_header_config_item' AND column_name = 'header_custom_value' AND character_maximum_length < 4096
+ALTER TABLE core_admin_security_header_config_item MODIFY header_custom_value VARCHAR(4096) NULL;
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev18-postgresql.sql dbms:postgresql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment LUT-36145 : the same widening for PostgreSQL (ALTER COLUMN ... TYPE, standard SQL)
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'core_admin_security_header' AND column_name = 'value' AND character_maximum_length < 4096
+ALTER TABLE core_admin_security_header ALTER COLUMN value TYPE VARCHAR(4096);
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev19-postgresql.sql dbms:postgresql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment LUT-36145 : the same widening for PostgreSQL
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'core_admin_security_header_config_item' AND column_name = 'header_custom_value' AND character_maximum_length < 4096
+ALTER TABLE core_admin_security_header_config_item ALTER COLUMN header_custom_value TYPE VARCHAR(4096);

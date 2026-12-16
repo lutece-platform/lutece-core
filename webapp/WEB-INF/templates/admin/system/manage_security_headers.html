@@ -56,6 +56,54 @@
 			<@empty title='#i18n{portal.util.labelNoItem}' iconName='shield-off' subtitle=' ' actionTitle='#i18n{portal.securityheader.create_securityheader.title}' actionUrl='jsp/admin/system/ManageSecurityHeaders.jsp?view=createSecurityHeader' />
 		</@card>
 		</#if>
+		<@box id='csp-module-sources'>
+			<@boxHeader title='#i18n{portal.system.manage_security_headers.cspSources.title}' />
+			<@boxBody>
+				<@p class='text-secondary'>#i18n{portal.system.manage_security_headers.cspSources.help}</@p>
+				<#if csp_sources_plugins?has_content>
+				<@table id='csp-module-sources-table'>
+					<@tr>
+						<@th>#i18n{portal.system.manage_security_headers.cspSources.columnPlugin}</@th>
+						<@th>#i18n{portal.system.manage_security_headers.cspSources.columnSources}</@th>
+						<@th>#i18n{portal.system.manage_security_headers.cspSources.columnStatus}</@th>
+						<@th align='end'>#i18n{portal.util.labelActions}</@th>
+					</@tr>
+					<#list csp_sources_plugins as csp_plugin>
+					<@tr class='csp-module-sources-plugin' params={'data-plugin': csp_plugin.name}>
+						<@td><span class="fw-semibold">${csp_plugin.name}</span></@td>
+						<@td>
+							<#list csp_plugin.sources as csp_source>
+							<@div class='small'><code class='text-break'>${csp_source.directive} ${csp_source.source}</code></@div>
+							</#list>
+						</@td>
+						<@td>
+							<#if csp_plugin.refused>
+								<@tag color='' class='bg-danger-lt'>#i18n{portal.system.manage_security_headers.cspSources.statusRefused}</@tag>
+							<#elseif !csp_plugin.enabled>
+								<@tag color='' class='bg-secondary-lt'>#i18n{portal.system.manage_security_headers.cspSources.statusPluginDisabled}</@tag>
+							<#else>
+								<@tag color='' class='bg-success-lt'>#i18n{portal.system.manage_security_headers.cspSources.statusApplied}</@tag>
+							</#if>
+						</@td>
+						<@td align='end'>
+							<@tform method='post' type='inline' class='d-inline-block' action='jsp/admin/system/ManageSecurityHeaders.jsp'>
+								<@input type='hidden' name='plugin_name' value='${csp_plugin.name}' />
+								<@input type='hidden' name='_csrftoken' value='${activation_token}' />
+								<#if csp_plugin.refused>
+									<@button type='submit' title='#i18n{portal.system.manage_security_headers.cspSources.actionAllow}' name='action' value='allowContentSecurityPolicySources' buttonIcon='check' color='ghost-success' size='sm' />
+								<#else>
+									<@button type='submit' title='#i18n{portal.system.manage_security_headers.cspSources.actionRefuse}' name='action' value='refuseContentSecurityPolicySources' buttonIcon='ban' color='ghost-danger' size='sm' />
+								</#if>
+							</@tform>
+						</@td>
+					</@tr>
+					</#list>
+				</@table>
+				<#else>
+				<@empty title='#i18n{portal.system.manage_security_headers.cspSources.empty}' iconName='shield-check' />
+				</#if>
+			</@boxBody>
+		</@box>
 </@pageColumn>
 </@pageContainer>
 <script type="module">

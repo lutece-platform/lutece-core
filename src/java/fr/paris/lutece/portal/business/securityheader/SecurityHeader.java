@@ -55,8 +55,11 @@ public class SecurityHeader implements Serializable
 	private String _strName;
 	
 	@NotEmpty( message = "portal.securityheader.validation.securityheader.Value.notEmpty" )
-	@Size( max = 1024 , message = "portal.securityheader.validation.securityheader.Value.size" )
+	@Size( max = 4096 , message = "portal.securityheader.validation.securityheader.Value.size" )
 	private String _strValue;
+
+	// Value sent in the response, computed from the stored value (the sources declared by the plugins for a Content-Security-Policy); not stored
+	private String _strEffectiveValue;
 	
 	@Size( max = 1024 , message = "portal.securityheader.validation.securityheader.Description.size" )
 	private String _strDescription;
@@ -136,7 +139,29 @@ public class SecurityHeader implements Serializable
     {
         _strValue = strValue;
     }
-    
+
+    /**
+     * Returns the value sent in the response: the stored value completed at run time (sources declared by the plugins for a
+     * Content-Security-Policy), or the stored value when nothing was computed.
+     *
+     * @return the effective value
+     */
+    public String getEffectiveValue( )
+    {
+        return ( _strEffectiveValue != null ) ? _strEffectiveValue : _strValue;
+    }
+
+    /**
+     * Sets the value sent in the response. Not stored.
+     *
+     * @param strEffectiveValue
+     *            the effective value
+     */
+    public void setEffectiveValue( String strEffectiveValue )
+    {
+        _strEffectiveValue = strEffectiveValue;
+    }
+
     /**
      * Returns the description of the security header
      *

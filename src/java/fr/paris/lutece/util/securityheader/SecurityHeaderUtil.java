@@ -50,7 +50,8 @@ public class SecurityHeaderUtil
 	
 	/**
 	 * Returns the value of the security header. If a custom value has been defined for the URL passed as a parameter, this custom value is returned
-	 * else the default value is returned
+	 * else the default value is returned. The value returned is the effective one: for a Content-Security-Policy, the stored value completed
+	 * with the sources declared by the plugins (see SecurityHeaderService)
 	 * 
 	 * @param request the request
 	 * @param securityHeader Security header instance
@@ -59,7 +60,7 @@ public class SecurityHeaderUtil
 	public static String getSecurityHeaderValue( HttpServletRequest request, SecurityHeader securityHeader )
     {
     	List<SecurityHeaderConfigItem> securityHeaderConfigItemList = securityHeader.getSecurityHeaderConfigItemList( );
-        String value = securityHeader.getValue( );
+        String value = securityHeader.getEffectiveValue( );
         if( securityHeaderConfigItemList != null && !securityHeaderConfigItemList.isEmpty( ) )
         {
         	List<String> listUrls = getCurrentUrls( request );
@@ -67,7 +68,7 @@ public class SecurityHeaderUtil
             {
             	if( listUrls.stream( ).anyMatch( url -> PATH_MATCHER.match( securityHeaderConfigItem.getUrlPattern( ), url ) ) )
         		{
-        			value = securityHeaderConfigItem.getHeaderCustomValue( );
+        			value = securityHeaderConfigItem.getEffectiveHeaderCustomValue( );
     			    break;
         		}
     	    }

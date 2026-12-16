@@ -76,4 +76,26 @@ public class SecurityHeaderJspBeanTest extends LuteceTestCase
         assertNotNull( message );
         assertEquals( AdminMessage.TYPE_STOP, message.getType( ) );
     }
+
+    /**
+     * The screen of the security headers shows the section of the sources declared by the modules, empty when no module declares any
+     */
+    @Test
+    public void testManageScreenShowsTheModuleSources( ) throws Exception
+    {
+        AdminUser user = new AdminUser( );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUserUtils.registerAdminUserWithRight( request, user, "CORE_SECURITY_HEADER_MANAGEMENT" );
+        _bean.init( request, "CORE_SECURITY_HEADER_MANAGEMENT" );
+
+        String strHtml = _bean.getManageSecurityHeaders( request );
+
+        int nSection = strHtml.indexOf( "csp-module-sources" );
+        assertTrue( nSection >= 0, "section of the module sources" );
+        String strSection = strHtml.substring( nSection, Math.min( strHtml.length( ), nSection + 1500 ) );
+        assertTrue( strSection.contains( "Sources declared by the modules" ) || strSection.contains( "Sources d\u00e9clar\u00e9es par les modules" ), strSection );
+        // No module declares sources in the tests: the empty state, no table
+        assertTrue( strSection.contains( "No module declares" ) || strSection.contains( "Aucun module ne d\u00e9clare" ), strSection );
+        assertFalse( strSection.contains( "csp-module-sources-table" ), strSection );
+    }
 }

@@ -4,7 +4,7 @@
 		<@tform method='post' id='create-securityheader-config-item-form' action='jsp/admin/system/ModifySecurityHeaderConfig.jsp' boxed=true>
 			<@input type='hidden' name='id_securityheader' value='${id_securityheader}' />
 			<@formGroup labelKey='#i18n{portal.securityheader.create_securityheader_config_item.labelHeaderCustomValue}' labelFor='headerCustomValue' mandatory=true>
-				<@input type='text' name='headerCustomValue' id='headerCustomValue' value='' maxlength=1024 />
+				<@input type='text' name='headerCustomValue' id='headerCustomValue' value='' maxlength=4096 />
 			</@formGroup>			
 			<@formGroup labelKey='#i18n{portal.securityheader.create_securityheader_config_item.labelUrlPattern}' helpKey='#i18n{portal.securityheader.create_securityheader_config_item.urlPattern.help}' labelFor='urlPattern' mandatory=true>
 				<@input type='text' name='urlPattern' id='urlPattern' value='' maxlength=1024 />

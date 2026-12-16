@@ -521,7 +521,7 @@ DROP TABLE IF EXISTS core_admin_security_header;
 CREATE TABLE core_admin_security_header (
   id_security_header SMALLINT AUTO_INCREMENT NOT NULL,
   name VARCHAR(60) NOT NULL,
-  value VARCHAR(1024) NOT NULL,
+  value VARCHAR(4096) NOT NULL,
   description VARCHAR(1024) DEFAULT NULL,
   type VARCHAR(10) NOT NULL,
   page_category VARCHAR(25) DEFAULT NULL,
@@ -553,7 +553,7 @@ DROP TABLE IF EXISTS core_admin_security_header_config_item;
 CREATE TABLE core_admin_security_header_config_item (
   id_config_item SMALLINT AUTO_INCREMENT NOT NULL,
   id_security_header SMALLINT NOT NULL,
-  header_custom_value VARCHAR(1024) NULL,
+  header_custom_value VARCHAR(4096) NULL,
   url_pattern VARCHAR(1024) NOT NULL,
   PRIMARY KEY  (id_config_item)
 );

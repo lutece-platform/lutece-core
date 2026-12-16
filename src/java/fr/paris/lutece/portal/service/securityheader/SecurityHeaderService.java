@@ -8,7 +8,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
@@ -16,11 +18,13 @@ import org.apache.logging.log4j.Logger;
 
 import fr.paris.lutece.portal.business.securityheader.SecurityHeader;
 import fr.paris.lutece.portal.business.securityheader.SecurityHeaderConfigHome;
+import fr.paris.lutece.portal.business.securityheader.SecurityHeaderConfigItem;
 import fr.paris.lutece.portal.business.securityheader.SecurityHeaderHome;
 import fr.paris.lutece.portal.business.securityheader.SecurityHeaderPageCategory;
 import fr.paris.lutece.portal.business.securityheader.SecurityHeaderType;
 import fr.paris.lutece.portal.service.cache.Lutece107Cache;
 import fr.paris.lutece.portal.service.cache.LuteceCache;
+import fr.paris.lutece.portal.service.plugin.PluginEvent;
 import fr.paris.lutece.util.ReferenceList;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.Initialized;
@@ -48,7 +52,12 @@ public class SecurityHeaderService
 	@LuteceCache( cacheName = CACHE_SERVICE_NAME, keyType = String.class, valueType = SecurityHeader.class, enable = true )
 	private Lutece107Cache<String, SecurityHeader> _securityHeaderCache;
 	
+	@Inject
+	private ContentSecurityPolicySourceService _contentSecurityPolicySourceService;
+	
 	private Logger _logger = LogManager.getLogger( "lutece.securityHeader" );
+	// Warnings of the merge of the plugin sources already logged: the merge runs at each rebuild, on every request when the cache is disabled
+	private final Set<String> _setLoggedWarnings = ConcurrentHashMap.newKeySet( );
 	
 	/**
 	 * Returns all the security headers that match specified name, type and page category (if not null for the latter).
@@ -356,15 +365,148 @@ public class SecurityHeaderService
 	private void refreshActiveSecurityHeadersMapByType( Collection<SecurityHeader> securityHeadersList )
 	{
 		Map<String, Map<String, List<SecurityHeader>>> mapActiveSecurityHeadersByType = new HashMap<>( );
+		List<ContentSecurityPolicySource> listSources = null;
 		for( SecurityHeader securityHeader : securityHeadersList )
 		{			
 			if( securityHeader.isActive( ) )
 			{
-				mapActiveSecurityHeadersByType.put( securityHeader.getType( ), addHeaderToTypeMap( mapActiveSecurityHeadersByType, securityHeader ) );
+				SecurityHeader activeHeader = securityHeader;
+				if( ContentSecurityPolicyMerger.isContentSecurityPolicy( securityHeader.getName( ) ) )
+				{
+					if( listSources == null )
+					{
+						listSources = _contentSecurityPolicySourceService.getActiveSources( );
+					}
+					activeHeader = getEffectiveSecurityHeader( securityHeader, listSources );
+				}
+				mapActiveSecurityHeadersByType.put( activeHeader.getType( ), addHeaderToTypeMap( mapActiveSecurityHeadersByType, activeHeader ) );
 			}					
 		}
 		_mapActiveSecurityHeadersByType = mapActiveSecurityHeadersByType;
 		_logger.debug( "Security header map refreshed" );
+	}
+	
+	/**
+	 * Returns the security header sent in the responses: for a Content-Security-Policy (enforced or report only), a copy whose value and
+	 * URL custom values are completed with the sources declared by the plugins. The header given, which may be held by the cache, is not
+	 * changed: its value stays the one stored by the administrator.
+	 * 
+	 * @param securityHeader
+	 *                 The security header as stored
+	 * @param listSources
+	 *                 The active sources of the plugins
+	 * @return the header to send, the header given when there is nothing to merge
+	 */
+	SecurityHeader getEffectiveSecurityHeader( SecurityHeader securityHeader, List<ContentSecurityPolicySource> listSources )
+	{
+		if( listSources == null || listSources.isEmpty( ) || !ContentSecurityPolicyMerger.isContentSecurityPolicy( securityHeader.getName( ) ) )
+		{
+			return securityHeader;
+		}
+		SecurityHeader effectiveHeader = new SecurityHeader( );
+		effectiveHeader.setId( securityHeader.getId( ) );
+		effectiveHeader.setName( securityHeader.getName( ) );
+		effectiveHeader.setValue( securityHeader.getValue( ) );
+		effectiveHeader.setDescription( securityHeader.getDescription( ) );
+		effectiveHeader.setType( securityHeader.getType( ) );
+		effectiveHeader.setPageCategory( securityHeader.getPageCategory( ) );
+		effectiveHeader.setActive( securityHeader.isActive( ) );
+		effectiveHeader.setEffectiveValue( mergeSources( securityHeader, securityHeader.getValue( ), listSources ) );
+		
+		List<SecurityHeaderConfigItem> listItems = securityHeader.getSecurityHeaderConfigItemList( );
+		if( listItems != null )
+		{
+			List<SecurityHeaderConfigItem> listEffectiveItems = new ArrayList<>( listItems.size( ) );
+			for( SecurityHeaderConfigItem item : listItems )
+			{
+				SecurityHeaderConfigItem effectiveItem = new SecurityHeaderConfigItem( );
+				effectiveItem.setIdConfigItem( item.getIdConfigItem( ) );
+				effectiveItem.setIdSecurityHeader( item.getIdSecurityHeader( ) );
+				effectiveItem.setUrlPattern( item.getUrlPattern( ) );
+				effectiveItem.setHeaderCustomValue( item.getHeaderCustomValue( ) );
+				effectiveItem.setEffectiveHeaderCustomValue( mergeSources( securityHeader, item.getHeaderCustomValue( ), listSources ) );
+				listEffectiveItems.add( effectiveItem );
+			}
+			effectiveHeader.setSecurityHeaderConfigItemList( listEffectiveItems );
+		}
+		return effectiveHeader;
+	}
+	
+	/**
+	 * Merges the sources of the plugins into a policy and logs the warnings once
+	 * 
+	 * @param securityHeader
+	 *                 The security header, for the log
+	 * @param strPolicy
+	 *                 The policy
+	 * @param listSources
+	 *                 The sources
+	 * @return the effective policy
+	 */
+	private String mergeSources( SecurityHeader securityHeader, String strPolicy, List<ContentSecurityPolicySource> listSources )
+	{
+		ContentSecurityPolicyMerger.MergeResult result = ContentSecurityPolicyMerger.merge( strPolicy, listSources );
+		for( String strWarning : result.getWarnings( ) )
+		{
+			String strMessage = securityHeader.getName( ) + " (id " + securityHeader.getId( ) + "): " + strWarning;
+			if( _setLoggedWarnings.add( strMessage ) )
+			{
+				_logger.warn( strMessage );
+			}
+		}
+		return result.getPolicy( );
+	}
+	
+	/**
+	 * Refuses or allows again the Content-Security-Policy sources declared by a plugin, then has the security headers rebuilt on every
+	 * instance.
+	 * 
+	 * @param strPluginName
+	 *                 The plugin name
+	 * @param bRefused
+	 *                 true to refuse the sources, false to allow them again
+	 * @return false when no source of this plugin is declared (nothing changed)
+	 */
+	public boolean setContentSecurityPolicySourcesRefused( String strPluginName, boolean bRefused )
+	{
+		if( strPluginName == null || !_contentSecurityPolicySourceService.isDeclaringPlugin( strPluginName ) )
+		{
+			return false;
+		}
+		_contentSecurityPolicySourceService.setRefused( strPluginName, bRefused );
+		_logger.info( "Content-Security-Policy sources of the plugin {} {}", strPluginName, bRefused ? "refused" : "allowed" );
+		invalidateActiveSecurityHeaders( );
+		return true;
+	}
+	
+	/**
+	 * Has the active security headers rebuilt: by this instance at its next request, and by the other instances through the shared cache.
+	 */
+	private void invalidateActiveSecurityHeaders( )
+	{
+		_strLoadedStamp = null;
+		if( _securityHeaderCache.isCacheEnable( ) )
+		{
+			_securityHeaderCache.resetCache( );
+			_logger.debug( "Security header cache cleared" );
+		}
+	}
+	
+	/**
+	 * A plugin was installed or uninstalled, here or on another instance (the plugin service fires the event on every instance): the
+	 * sources it declares are added to or removed from the Content-Security-Policy of this instance.
+	 * 
+	 * @param event
+	 *                 The plugin event
+	 */
+	public void processPluginEvent( @Observes PluginEvent event )
+	{
+		if( event.getEventType( ) == PluginEvent.PLUGIN_INSTALLED || event.getEventType( ) == PluginEvent.PLUGIN_UNINSTALLED )
+		{
+			// Local rebuild only, each instance receiving the event. The providers are not read here: the event is also fired while the
+			// plugins are loaded at startup.
+			_strLoadedStamp = null;
+		}
 	}
 	
 	/**

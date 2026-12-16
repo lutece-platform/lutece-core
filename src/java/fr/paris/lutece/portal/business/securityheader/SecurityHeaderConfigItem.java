@@ -45,8 +45,11 @@ public class SecurityHeaderConfigItem implements Serializable
 	private int _nIdSecurityHeader;
 	
 	@NotEmpty( message = "portal.securityheader.validation.security_header_config_item.config.HeaderCustomValue.notEmpty" )
-	@Size( max = 1024 , message = "portal.securityheader.validation.security_header_config_item.config.HeaderCustomValue.size" )
+	@Size( max = 4096 , message = "portal.securityheader.validation.security_header_config_item.config.HeaderCustomValue.size" )
 	private String _strHeaderCustomValue;
+
+	// Custom value sent in the response, computed from the stored one (sources declared by the plugins for a Content-Security-Policy); not stored
+	private String _strEffectiveHeaderCustomValue;
 	
 	@NotEmpty( message = "portal.securityheader.validation.security_header_config_item.config.UrlPattern.notEmpty" )
 	@Size( max = 1024 , message = "portal.securityheader.validation.security_header_config_item.config.UrlPattern.size" )
@@ -119,6 +122,28 @@ public class SecurityHeaderConfigItem implements Serializable
     }
     
     /**
+     * Returns the custom value sent in the response: the stored custom value completed at run time (sources declared by the plugins
+     * for a Content-Security-Policy), or the stored custom value when nothing was computed.
+     *
+     * @return the effective custom value
+     */
+    public String getEffectiveHeaderCustomValue( )
+    {
+        return ( _strEffectiveHeaderCustomValue != null ) ? _strEffectiveHeaderCustomValue : _strHeaderCustomValue;
+    }
+
+    /**
+     * Sets the custom value sent in the response. Not stored.
+     *
+     * @param strEffectiveHeaderCustomValue
+     *            the effective custom value
+     */
+    public void setEffectiveHeaderCustomValue( String strEffectiveHeaderCustomValue )
+    {
+        _strEffectiveHeaderCustomValue = strEffectiveHeaderCustomValue;
+    }
+
+    /**
      * Returns the url pattern to which the security header custom value applies
      *
      * @return the url pattern to which the security header custom value applies as a String
@@ -138,4 +163,4 @@ public class SecurityHeaderConfigItem implements Serializable
     {
     	_strUrlPattern = strUrlPattern;
     }
-}
+}
