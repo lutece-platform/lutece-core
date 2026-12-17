@@ -37,14 +37,24 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.api.user.User;
 import fr.paris.lutece.plugins.workflowcore.business.action.Action;
+import fr.paris.lutece.plugins.workflowcore.business.action.ActionFilter;
+import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceWorkflow;
 import fr.paris.lutece.plugins.workflowcore.business.state.State;
+import fr.paris.lutece.plugins.workflowcore.business.workflow.Workflow;
 import fr.paris.lutece.plugins.workflowcore.exception.ResourceWorkflowLockedException;
+import fr.paris.lutece.plugins.workflowcore.service.action.ActionService;
+import fr.paris.lutece.plugins.workflowcore.service.action.IActionService;
+import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceWorkflowService;
+import fr.paris.lutece.plugins.workflowcore.service.resource.ResourceWorkflowService;
+import fr.paris.lutece.plugins.workflowcore.service.state.IStateService;
+import fr.paris.lutece.plugins.workflowcore.service.state.StateService;
 import fr.paris.lutece.plugins.workflowcore.service.workflow.IWorkflowService;
 import fr.paris.lutece.portal.business.event.ResourceEvent;
 import fr.paris.lutece.portal.business.user.AdminUser;
@@ -54,6 +64,8 @@ import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.util.ReferenceList;
+import fr.paris.lutece.util.sql.ITransactionSynchronizationManager;
+import fr.paris.lutece.util.sql.MultiPluginTransaction;
 import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -84,6 +96,15 @@ public class WorkflowService
     private Instance<IWorkflowProvider> _provider;
     @Inject
     private Event<ResourceEvent> _resourceEvent;
+    @Inject
+    @Named( StateService.BEAN_SERVICE )
+    private Instance<IStateService> _stateService;
+    @Inject
+    @Named( ResourceWorkflowService.BEAN_SERVICE )
+    private Instance<IResourceWorkflowService> _resourceWorkflowService;
+    @Inject
+    @Named( ActionService.BEAN_SERVICE )
+    private Instance<IActionService> _actionService;
 
     /**
      * Private constructor
@@ -848,7 +869,20 @@ public class WorkflowService
     }
 
     /**
-     * returns the state of a given document of the document in the workflow and the user role
+     * returns the state of a given document of the document in the workflow and the user role. When the resource has no state yet, it is created in the
+     * initial state of the workflow and the automatic reflexive actions of this state are run.
+     * <p>
+     * Outside of a transaction of the caller, the initial state is created and committed in a transaction of its own, then each automatic reflexive action
+     * runs in a transaction of its own. When one of these actions fails, its transaction is rolled back, the actions after it are not run, the resource
+     * keeps its state (the initial state, or the state reached by the actions committed before) and the failure is logged in ERROR with the resource, the
+     * workflow, the state, the action and the cause: the state is returned, the failure is not thrown (since 8.1.0; before, the whole transaction was rolled
+     * back and the resource was left without any workflow state). An action holding the resource concurrently is not processed again (INFO).
+     * </p>
+     * <p>
+     * Inside a transaction of the caller (a Lutece transaction on the default pool or a managed one), the state cannot be committed on its own: the
+     * creation of the state and the reflexive actions join this transaction, and a failure of an action is thrown as an {@link AppException} and rolls the
+     * transaction back, as before; the caller decides.
+     * </p>
      *
      * @param nIdResource
      *            the document id
@@ -866,12 +900,21 @@ public class WorkflowService
     {
         if ( isAvailable( ) )
         {
+            Locale localeUsed = locale != null ? locale : I18nService.getDefaultLocale( );
+
+            if ( !isJoiningExistingTransaction( ) && _stateService.isResolvable( ) && _resourceWorkflowService.isResolvable( )
+                    && _actionService.isResolvable( ) )
+            {
+                return getStateInOwnTransactions( _service.get( ), _stateService.get( ), _resourceWorkflowService.get( ), _actionService.get( ), nIdResource,
+                        strResourceType, nIdWorkflow, nIdExternalParentId, localeUsed );
+            }
+
             State state = null;
             TransactionManager.beginTransaction( null );
 
             try
             {
-                state = _service.get( ).getState( nIdResource, strResourceType, nIdWorkflow, nIdExternalParentId, locale != null ? locale : I18nService.getDefaultLocale( ) );
+                state = _service.get( ).getState( nIdResource, strResourceType, nIdWorkflow, nIdExternalParentId, localeUsed );
                 TransactionManager.commitTransaction( null );
             }
             catch( Exception e )
@@ -884,6 +927,168 @@ public class WorkflowService
         }
 
         return null;
+    }
+
+    /**
+     * Returns the state of a resource, outside of a transaction of the caller: a missing state is created in the initial state of the workflow and
+     * committed, then the automatic reflexive actions of this state run, each one in a transaction of its own. A failure of an action is rolled back and
+     * logged, the actions after it are not run and the state is returned (see {@link #getState(int, String, int, Integer, Locale)}).
+     *
+     * @param workflowService
+     *            the workflow service of the library
+     * @param stateService
+     *            the state service
+     * @param resourceWorkflowService
+     *            the resource workflow service
+     * @param actionService
+     *            the action service
+     * @param nIdResource
+     *            the resource id
+     * @param strResourceType
+     *            the resource type
+     * @param nIdWorkflow
+     *            the workflow id
+     * @param nIdExternalParentId
+     *            the external parent id
+     * @param locale
+     *            the locale
+     * @return the state of the resource, null when the resource has no state and the workflow has no initial state
+     */
+    static State getStateInOwnTransactions( IWorkflowService workflowService, IStateService stateService, IResourceWorkflowService resourceWorkflowService,
+            IActionService actionService, int nIdResource, String strResourceType, int nIdWorkflow, Integer nIdExternalParentId, Locale locale )
+    {
+        State state;
+        ResourceWorkflow resourceWorkflowCreated = null;
+
+        // 1. The state, or the initial state, committed before any action runs
+        TransactionManager.beginTransaction( null );
+
+        try
+        {
+            state = stateService.findByResource( nIdResource, strResourceType, nIdWorkflow );
+
+            if ( state == null )
+            {
+                Workflow workflow = workflowService.findByPrimaryKey( nIdWorkflow );
+
+                if ( workflow != null )
+                {
+                    resourceWorkflowCreated = workflowService.getInitialResourceWorkflow( nIdResource, strResourceType, workflow, nIdExternalParentId );
+                }
+
+                if ( resourceWorkflowCreated != null )
+                {
+                    resourceWorkflowService.create( resourceWorkflowCreated );
+                    state = resourceWorkflowCreated.getState( );
+                }
+            }
+
+            TransactionManager.commitTransaction( null );
+        }
+        catch( Exception e )
+        {
+            TransactionManager.rollBack( null, e );
+            throw new AppException( e.getMessage( ), e );
+        }
+
+        if ( resourceWorkflowCreated == null )
+        {
+            return state;
+        }
+
+        // 2. The automatic reflexive actions of the initial state, each one in a transaction of its own
+        ActionFilter actionFilter = new ActionFilter( );
+        actionFilter.setIdWorkflow( nIdWorkflow );
+        actionFilter.setIdStateBefore( state.getId( ) );
+        actionFilter.setAutomaticReflexiveAction( true );
+
+        List<Action> listReflexiveActions = actionService.getListActionByFilter( actionFilter );
+
+        if ( listReflexiveActions != null )
+        {
+            for ( int i = 0; i < listReflexiveActions.size( ); i++ )
+            {
+                Action action = listReflexiveActions.get( i );
+
+                if ( !processReflexiveAction( workflowService, action, nIdResource, strResourceType, nIdWorkflow, nIdExternalParentId, state, locale,
+                        listReflexiveActions.subList( i + 1, listReflexiveActions.size( ) ) ) )
+                {
+                    break;
+                }
+            }
+        }
+
+        // An action may have moved the resource: return the state reached
+        State stateReached = stateService.findByResource( nIdResource, strResourceType, nIdWorkflow );
+
+        return ( stateReached != null ) ? stateReached : state;
+    }
+
+    /**
+     * Processes an automatic reflexive action of the initial state in a transaction of its own. A failure is rolled back and logged, never thrown: the
+     * state of the resource is already committed.
+     *
+     * @return true if the action is committed (or not processed because a concurrent action holds the resource), false if it failed
+     */
+    private static boolean processReflexiveAction( IWorkflowService workflowService, Action action, int nIdResource, String strResourceType, int nIdWorkflow,
+            Integer nIdExternalParentId, State state, Locale locale, List<Action> listActionsNotRun )
+    {
+        TransactionManager.beginTransaction( null );
+
+        try
+        {
+            workflowService.doProcessAction( nIdResource, strResourceType, action.getId( ), nIdExternalParentId, null, locale, true, null, null );
+            TransactionManager.commitTransaction( null );
+
+            return true;
+        }
+        catch( ResourceWorkflowLockedException e )
+        {
+            // A concurrent action holds the resource: it is processed by this action
+            TransactionManager.rollBack( null );
+            AppLogService.info( "Automatic reflexive action {} not processed on the resource {} {}: {}", action.getId( ), strResourceType, nIdResource,
+                    e.getMessage( ) );
+
+            return true;
+        }
+        catch( Exception e )
+        {
+            TransactionManager.rollBack( null, e );
+            AppLogService.error(
+                    "Automatic reflexive action {} ({}) of the initial state {} ({}) failed on the resource {} {} (workflow {}, external parent {}) and was "
+                            + "rolled back: the resource keeps its workflow state, the action and the reflexive actions not run after it ({}) are to be done "
+                            + "by hand. Cause: {}",
+                    action.getId( ), action.getName( ), state.getId( ), state.getName( ), strResourceType, nIdResource, nIdWorkflow, nIdExternalParentId,
+                    listActionsNotRun.stream( ).map( a -> String.valueOf( a.getId( ) ) ).collect( Collectors.joining( ", " ) ), e.getMessage( ), e );
+
+            return false;
+        }
+    }
+
+    /**
+     * Whether the current thread already runs inside a transaction of a caller: a Lutece transaction on the default pool or a managed one. Mirrors the
+     * detection of {@code FileHome}.
+     *
+     * @return true if a transaction of a caller is active
+     */
+    private static boolean isJoiningExistingTransaction( )
+    {
+        MultiPluginTransaction transaction = TransactionManager.getCurrentTransaction( null );
+
+        if ( ( transaction != null ) && ( transaction.getNbTransactionsOpened( ) > 0 ) )
+        {
+            return true;
+        }
+
+        for ( ITransactionSynchronizationManager tsm : CDI.current( ).select( ITransactionSynchronizationManager.class ) )
+        {
+            if ( tsm.isSynchronizationActive( ) )
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
