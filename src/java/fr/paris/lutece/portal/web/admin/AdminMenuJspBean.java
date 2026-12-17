@@ -36,6 +36,7 @@ package fr.paris.lutece.portal.web.admin;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -43,6 +44,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.enterprise.inject.spi.CDI;
@@ -185,6 +187,7 @@ public class AdminMenuJspBean implements Serializable
     private boolean _bAdminAvatar = PluginService.isPluginEnable( "adminavatar" );
     private static Logger _loggerAccess = LogManager.getLogger( LOGGER_ACCESS );
     private static final Set<String> _setRightsHiddenFromMenu = ConcurrentHashMap.newKeySet( );
+    private static final Set<String> _setRightsWithWrongPluginName = ConcurrentHashMap.newKeySet( );
     @Inject
     private DashboardService _dashboardService;
     @Inject
@@ -433,17 +436,50 @@ public class AdminMenuJspBean implements Serializable
      */
     private static boolean isPluginMissing( Right right )
     {
+        return isOrphanRight( right, PluginService::getPlugin, PluginService.getPluginList( ), PluginService.getCore( ) );
+    }
+
+    /**
+     * Tells whether a right is orphan: its plugin name is not a deployed plugin and no deployed plugin declares it in its
+     * plugin.xml. The plugin name of a right is set from the plugin.xml only when the plugin is installed from the back
+     * office; a plugin activated by its init SQL keeps the name written in its script, which may be wrong. Such a right is
+     * kept, with a warning written once, so that the site can correct its data. The deployed plugins are only scanned for
+     * the rights whose plugin name is not a deployed plugin.
+     *
+     * @param right
+     *            The right
+     * @param pluginByName
+     *            the deployed plugin of a name, or null
+     * @param deployedPlugins
+     *            the deployed plugins
+     * @param core
+     *            the core, or null
+     * @return true if the right is orphan and must not be shown
+     */
+    static boolean isOrphanRight( Right right, Function<String, Plugin> pluginByName, Collection<Plugin> deployedPlugins, Plugin core )
+    {
         String strPluginName = right.getPluginName( );
 
-        if ( right.isExternalFeature( ) || StringUtils.isBlank( strPluginName ) || PluginService.getPlugin( strPluginName ) != null )
+        if ( right.isExternalFeature( ) || StringUtils.isBlank( strPluginName ) || pluginByName.apply( strPluginName ) != null )
         {
             return false;
         }
 
-        Plugin core = PluginService.getCore( );
-
         if ( core != null && strPluginName.equals( core.getName( ) ) )
         {
+            return false;
+        }
+
+        String strDeclaringPlugin = findPluginDeclaringRight( right.getId( ), deployedPlugins );
+
+        if ( strDeclaringPlugin != null )
+        {
+            if ( _setRightsWithWrongPluginName.add( right.getId( ) ) )
+            {
+                AppLogService.getLogger( ).warn( "Right {} : plugin_name '{}' is not a deployed plugin, declared by '{}'", right.getId( ), strPluginName,
+                        strDeclaringPlugin );
+            }
+
             return false;
         }
 
@@ -453,6 +489,30 @@ public class AdminMenuJspBean implements Serializable
         }
 
         return true;
+    }
+
+    /**
+     * Finds the deployed plugin that declares a right in its plugin.xml.
+     *
+     * @param strRightId
+     *            the id of the right
+     * @param deployedPlugins
+     *            the deployed plugins
+     * @return the name of the plugin, or null if no deployed plugin declares the right
+     */
+    private static String findPluginDeclaringRight( String strRightId, Collection<Plugin> deployedPlugins )
+    {
+        for ( Plugin plugin : deployedPlugins )
+        {
+            List<Right> listRights = plugin.getRights( );
+
+            if ( listRights != null && listRights.stream( ).anyMatch( r -> strRightId.equals( r.getId( ) ) ) )
+            {
+                return plugin.getName( );
+            }
+        }
+
+        return null;
     }
 
     /**

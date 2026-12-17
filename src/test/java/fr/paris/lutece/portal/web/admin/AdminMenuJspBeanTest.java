@@ -34,6 +34,7 @@
 package fr.paris.lutece.portal.web.admin;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -61,6 +62,7 @@ import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
+import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.prefs.AdminUserPreferencesService;
 import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
@@ -145,6 +147,68 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         assertTrue( strHeader.contains( coreRight.getUrl( ) ) );
         assertTrue( strHeader.contains( corePluginNameRight.getUrl( ) ) );
         assertTrue( strHeader.contains( externalRight.getUrl( ) ) );
+    }
+
+    /**
+     * A deployed plugin that declares rights in its plugin.xml.
+     */
+    private static Plugin deployedPlugin( String strName, String... rightIds )
+    {
+        Plugin plugin = new Plugin( )
+        {
+            @Override
+            public void init( )
+            {
+            }
+
+            @Override
+            public List<Right> getRights( )
+            {
+                List<Right> listRights = new ArrayList<>( );
+                for ( String strId : rightIds )
+                {
+                    Right right = new Right( );
+                    right.setId( strId );
+                    listRights.add( right );
+                }
+                return listRights;
+            }
+        };
+        plugin.setName( strName );
+
+        return plugin;
+    }
+
+    /**
+     * A right is hidden only if its plugin name is not a deployed plugin and no deployed plugin declares it (LUT-36162).
+     */
+    @Test
+    public void testOrphanRightOnlyWhenNoDeployedPluginDeclaresIt( )
+    {
+        Plugin gallery = deployedPlugin( "galleryimage", "GALLERY_IMAGE_MANAGEMENT" );
+        Plugin core = deployedPlugin( "core" );
+        Map<String, Plugin> mapDeployed = new HashMap<>( );
+        mapDeployed.put( gallery.getName( ), gallery );
+        List<Plugin> listDeployed = List.of( gallery );
+
+        // plugin_name written wrong by the init SQL, right declared by a deployed plugin: shown
+        Right wrongName = createRight( "GALLERY_IMAGE_MANAGEMENT", "plugin-galleryimage", "CONTENT" );
+        assertFalse( AdminMenuJspBean.isOrphanRight( wrongName, mapDeployed::get, listDeployed, core ) );
+
+        // right of a plugin really absent: hidden
+        Right phantom = createRight( "TEST_PHANTOM_RIGHT", "removedplugin", "CONTENT" );
+        assertTrue( AdminMenuJspBean.isOrphanRight( phantom, mapDeployed::get, listDeployed, core ) );
+
+        // right inserted by SQL under the name of a deployed plugin, absent from its plugin.xml: shown
+        Right sqlOnly = createRight( "TEST_SQL_ONLY_RIGHT", "galleryimage", "CONTENT" );
+        assertFalse( AdminMenuJspBean.isOrphanRight( sqlOnly, mapDeployed::get, listDeployed, core ) );
+
+        // external feature and core: unchanged
+        Right external = createRight( "TEST_EXTERNAL_RIGHT_2", "removedplugin", "CONTENT" );
+        external.setExternalFeature( true );
+        assertFalse( AdminMenuJspBean.isOrphanRight( external, mapDeployed::get, listDeployed, core ) );
+        assertFalse( AdminMenuJspBean.isOrphanRight( createRight( "TEST_CORE_RIGHT_2", "core", "CONTENT" ), mapDeployed::get, listDeployed, core ) );
+        assertFalse( AdminMenuJspBean.isOrphanRight( createRight( "TEST_BLANK_RIGHT", "", "CONTENT" ), mapDeployed::get, listDeployed, core ) );
     }
 
     private Right createRight( String strId, String strPluginName, String strFeatureGroup )
