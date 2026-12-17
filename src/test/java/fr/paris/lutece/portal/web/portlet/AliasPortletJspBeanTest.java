@@ -65,6 +65,7 @@ import jakarta.inject.Inject;
 public class AliasPortletJspBeanTest extends LuteceTestCase
 {
     private static final String MESSAGE_PORTLET_TYPE_NOT_FOUND = "portal.site.message.portletTypeNotFound";
+    private static final String MESSAGE_PORTLET_NOT_FOUND = "portal.site.message.portletNotFound";
 
     @Inject
     private AliasPortletJspBean _bean;
@@ -276,6 +277,33 @@ public class AliasPortletJspBeanTest extends LuteceTestCase
         finally
         {
             AliasPortletHome.getInstance( ).remove( target );
+        }
+    }
+
+    /**
+     * The modification form of an alias portlet opened without a portlet, with an id that is not a number or with a portlet
+     * that does not exist tells that the portlet does not exist instead of failing
+     */
+    @Test
+    public void testGetModifyWithoutOrUnknownPortlet( ) throws AccessDeniedException
+    {
+        for ( String strPortletId : new String [ ] {
+                null, "abc", "-12345"
+        } )
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), AliasPortletJspBean.RIGHT_MANAGE_ADMIN_SITE );
+            if ( strPortletId != null )
+            {
+                request.addParameter( "portlet_id", strPortletId );
+            }
+            _bean.init( request, AliasPortletJspBean.RIGHT_MANAGE_ADMIN_SITE );
+
+            String strHtml = _bean.getModify( request );
+
+            assertTrue( strHtml.contains( I18nService.getLocalizedString( MESSAGE_PORTLET_NOT_FOUND, AdminUserService.getLocale( request ) ) ),
+                    "portlet_id " + strPortletId );
+            assertFalse( strHtml.contains( "form-portlet" ) );
         }
     }
 }

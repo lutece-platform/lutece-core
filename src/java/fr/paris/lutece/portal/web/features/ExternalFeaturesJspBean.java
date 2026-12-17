@@ -41,6 +41,8 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.apache.commons.lang3.StringUtils;
+
 import fr.paris.lutece.portal.business.right.FeatureGroup;
 import fr.paris.lutece.portal.business.right.FeatureGroupHome;
 import fr.paris.lutece.portal.business.right.Level;
@@ -54,6 +56,7 @@ import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
+import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.web.admin.AdminFeaturesPageJspBean;
 import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.web.pluginaction.DefaultPluginActionResult;
@@ -86,8 +89,11 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
     private static final String PARAMETER_ID_LEVEL = "level_id";
     private static final String PARAMETER_ORDER_EXTERNAL_FEATURE = "external_feature_order";
 
+    private static final String PARAMETER_ID = "id";
+
     // JSP
     private static final String JSP_DELETE_EXTERNAL_FEATURE = "jsp/admin/features/DoRemoveExternalFeature.jsp";
+    private static final String JSP_CREATE_EXTERNAL_FEATURE = "jsp/admin/features/CreateExternalFeature.jsp";
 
     // Rights
     public static final String RIGHT_EXTERNAL_FEATURES_MANAGEMENT = "CORE_FEATURES_MANAGEMENT";
@@ -136,6 +142,26 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
         }
         Right externalFeature = new Right( );
         populate( externalFeature, request );
+
+        String strReturnUrl = AppPathService.getBaseUrl( request ) + JSP_CREATE_EXTERNAL_FEATURE;
+
+        // Mandatory fields
+        if ( StringUtils.isEmpty( externalFeature.getId( ) ) || StringUtils.isEmpty( externalFeature.getNameKey( ) )
+                || StringUtils.isEmpty( externalFeature.getUrl( ) ) || StringUtils.isEmpty( externalFeature.getDescriptionKey( ) ) )
+        {
+            return AdminMessageService.getMessageUrlReturningTo( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP, strReturnUrl );
+        }
+        if ( RightHome.findByPrimaryKey( externalFeature.getId( ) ) != null )
+        {
+            return getInvalidEntryUrl( request, PARAMETER_ID, strReturnUrl );
+        }
+
+        String strInvalidParameter = getInvalidFeatureGroupOrLevel( request );
+
+        if ( strInvalidParameter != null )
+        {
+            return getInvalidEntryUrl( request, strInvalidParameter, strReturnUrl );
+        }
 
         String strInvalidUrl = getInvalidUrlField( externalFeature );
         if ( strInvalidUrl != null )
@@ -250,7 +276,15 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
             return getInvalidExternalFeatureUrl( request );
         }
 
-        int nIdOrder = Integer.parseInt( request.getParameter( PARAMETER_ORDER_EXTERNAL_FEATURE ) );
+        String strOrder = request.getParameter( PARAMETER_ORDER_EXTERNAL_FEATURE );
+        String strInvalidParameter = isNumber( strOrder ) ? getInvalidFeatureGroupOrLevel( request ) : PARAMETER_ORDER_EXTERNAL_FEATURE;
+
+        if ( strInvalidParameter != null )
+        {
+            return getInvalidEntryUrl( request, strInvalidParameter, getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS ) );
+        }
+
+        int nIdOrder = Integer.parseInt( strOrder );
 
         Right externalFeature = new Right( );
         populate( externalFeature, request );
@@ -344,6 +378,66 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
         boolean bHasScheme = nColon >= 0 && ( nSlash < 0 || nColon < nSlash ) && ( nQuery < 0 || nColon < nQuery ) && ( nHash < 0 || nColon < nHash );
 
         return !bHasScheme || strCompact.startsWith( "http:" ) || strCompact.startsWith( "https:" );
+    }
+
+    /**
+     * Returns the URL of the message telling that a posted value is invalid
+     *
+     * @param request
+     *            The HTTP request
+     * @param strParameter
+     *            the name of the invalid parameter
+     * @param strReturnUrl
+     *            the URL the message leads to when there is no page to go back to
+     * @return the URL of the message
+     */
+    private static String getInvalidEntryUrl( HttpServletRequest request, String strParameter, String strReturnUrl )
+    {
+        return AdminMessageService.getMessageUrlReturningTo( request, Messages.MESSAGE_INVALID_ENTRY, new Object [ ] {
+                strParameter
+        }, AdminMessage.TYPE_STOP, strReturnUrl );
+    }
+
+    /**
+     * Checks the feature group and the level posted for an external feature
+     *
+     * @param request
+     *            The HTTP request
+     * @return the name of the first invalid parameter, or null when the feature group exists and the level is a number
+     */
+    private static String getInvalidFeatureGroupOrLevel( HttpServletRequest request )
+    {
+        if ( FeatureGroupHome.findByPrimaryKey( request.getParameter( PARAMETER_ID_FEATURE_GROUP ) ) == null )
+        {
+            return PARAMETER_ID_FEATURE_GROUP;
+        }
+        if ( !isNumber( request.getParameter( PARAMETER_ID_LEVEL ) ) )
+        {
+            return PARAMETER_ID_LEVEL;
+        }
+
+        return null;
+    }
+
+    /**
+     * Tells whether a posted value can be parsed as an integer
+     *
+     * @param strValue
+     *            the posted value
+     * @return true if the value is an integer
+     */
+    private static boolean isNumber( String strValue )
+    {
+        try
+        {
+            Integer.parseInt( strValue );
+
+            return true;
+        }
+        catch( NumberFormatException e )
+        {
+            return false;
+        }
     }
 
     /**

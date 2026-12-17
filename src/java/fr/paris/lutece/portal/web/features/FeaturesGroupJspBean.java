@@ -62,6 +62,7 @@ import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * FeaturesGroupJspBean
@@ -113,6 +114,11 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         Right right = RightHome.findByPrimaryKey( strRightId );
         UrlItem url = new UrlItem( getDashboardUrl( request ) );
 
+        if ( right == null )
+        {
+            return url.getUrl( );
+        }
+
         if ( ( strGroupName != null ) )
         {
             // Set the old group as anchor
@@ -149,6 +155,11 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         String strOrderId = request.getParameter( PARAMETER_ORDER_ID );
         FeatureGroup featureGroup = FeatureGroupHome.findByPrimaryKey( strGroupId );
         UrlItem url = new UrlItem( getDashboardUrl( request ) );
+
+        if ( featureGroup == null )
+        {
+            return url.getUrl( );
+        }
 
         if ( ( strOrderId != null ) && strOrderId.matches( REGEX_ID ) )
         {
@@ -260,7 +271,7 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         String strGroupIcon = request.getParameter( PARAMETER_GROUP_ICON );
 
         // Mandatory fields
-        if ( strGroupId.equals( "" ) || strGroupName.equals( "" ) || strGroupDescription.equals( "" ) )
+        if ( StringUtils.isEmpty( strGroupId ) || StringUtils.isEmpty( strGroupName ) || StringUtils.isEmpty( strGroupDescription ) )
         {
             return AdminMessageService.getMessageUrlReturningTo( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP,
                     AppPathService.getBaseUrl( request ) + JSP_CREATE_GROUP );
@@ -312,7 +323,7 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         String strGroupIcon = request.getParameter( PARAMETER_GROUP_ICON );
 
         // Mandatory fields
-        if ( strGroupId.equals( "" ) || strGroupName.equals( "" ) || strGroupDescription.equals( "" ) )
+        if ( StringUtils.isEmpty( strGroupId ) || StringUtils.isEmpty( strGroupName ) || StringUtils.isEmpty( strGroupDescription ) )
         {
             return AdminMessageService.getMessageUrlReturningTo( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP,
                     getDashboardUrl( request ) );
@@ -323,6 +334,12 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         }
 
         FeatureGroup group = FeatureGroupHome.findByPrimaryKey( strGroupId );
+
+        if ( group == null )
+        {
+            return getInvalidEntryUrl( request, PARAMETER_GROUP_ID, getDashboardUrl( request ) );
+        }
+
         group.setLabelKey( strGroupName );
         group.setDescriptionKey( strGroupDescription );
         // An order that is missing or not numeric keeps the current order of the group
@@ -363,18 +380,23 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
      * 
      * @param request
      *            The HTTP request
-     * @return The HTML page
+     * @return The URL of the confirmation message, or the URL of the feature groups list when the group does not exist
      */
     public String getRemoveGroup( HttpServletRequest request )
     {
         String strGroupId = request.getParameter( PARAMETER_GROUP_ID );
+        FeatureGroup group = FeatureGroupHome.findByPrimaryKey( strGroupId );
+
+        if ( group == null )
+        {
+            return getDashboardUrl( request );
+        }
 
         String strUrl = JSP_REMOVE_GROUPS;
         Map<String, Object> parameters = new HashMap<>( );
         parameters.put( PARAMETER_GROUP_ID, strGroupId );
         parameters.put( SecurityTokenService.PARAMETER_TOKEN,
                 getSecurityTokenService( ).getToken( request, AdminDashboardJspBean.TEMPLATE_MANAGE_DASHBOARDS ) );
-        FeatureGroup group = FeatureGroupHome.findByPrimaryKey( strGroupId );
         group.setLocale( getUser( ).getLocale( ) );
 
         Object [ ] messageArgs = {
@@ -410,6 +432,24 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         FeatureGroupHome.remove( strGroupId );
 
         return getDashboardUrl( request );
+    }
+
+    /**
+     * Returns the URL of the message telling that a posted value is invalid
+     *
+     * @param request
+     *            The HTTP request
+     * @param strParameter
+     *            the name of the invalid parameter
+     * @param strReturnUrl
+     *            the URL the message leads to when there is no page to go back to
+     * @return the URL of the message
+     */
+    private static String getInvalidEntryUrl( HttpServletRequest request, String strParameter, String strReturnUrl )
+    {
+        return AdminMessageService.getMessageUrlReturningTo( request, Messages.MESSAGE_INVALID_ENTRY, new Object [ ] {
+                strParameter
+        }, AdminMessage.TYPE_STOP, strReturnUrl );
     }
 
     /**
