@@ -35,6 +35,7 @@ package fr.paris.lutece.portal.web.admin;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +43,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 import javax.servlet.http.HttpServletRequest;
 
@@ -139,6 +142,7 @@ public class AdminMenuJspBean implements Serializable
     private static final String PASSWORD_CURRENT_ERROR = "portal.users.message.password.new.equals.current";
     private static final String MESSAGE_PASSWORD_REDIRECT = "portal.users.message.password.ok.redirect";
     private static final String LOGGER_ACCESS = "lutece.adminaccess";
+    private static final String LOGGER_EVENTS = "lutece.event";
 
     private static String _strStylesheets;
     private static boolean _bResetAdminStylesheets;
@@ -146,6 +150,7 @@ public class AdminMenuJspBean implements Serializable
     private boolean _bAdminAvatar = PluginService.isPluginEnable( "adminavatar" );
     private static Logger _loggerAccess = LogManager.getLogger( LOGGER_ACCESS );
     private static final Set<String> _setRightsHiddenFromMenu = ConcurrentHashMap.newKeySet( );
+    private static final Set<String> _setRightsWithWrongPluginName = ConcurrentHashMap.newKeySet( );
 
     /**
      * Returns the Administration header menu
@@ -367,25 +372,54 @@ public class AdminMenuJspBean implements Serializable
     }
 
     /**
-     * Checks if the right belongs to a plugin that is no longer deployed.
+     * Checks if the right is orphan in the deployed plugins.
      *
      * @param right
      *            The right
-     * @return true if the plugin of the right is not deployed, false otherwise
+     * @return true if the right is orphan, false otherwise
      */
     private static boolean isPluginMissing( Right right )
     {
+        return isOrphanRight( right, PluginService::getPlugin, PluginService::getPluginList, PluginService.getCore( ) );
+    }
+
+    /**
+     * Checks if a right is orphan: its plugin name is not a deployed plugin and no deployed plugin declares it.
+     *
+     * @param right
+     *            The right
+     * @param pluginByName
+     *            The function giving the deployed plugin of a name, or null
+     * @param deployedPlugins
+     *            The supplier of the deployed plugins, only called for a right whose plugin name is not a deployed plugin
+     * @param core
+     *            The core, or null
+     * @return true if the right is orphan, false otherwise
+     */
+    static boolean isOrphanRight( Right right, Function<String, Plugin> pluginByName, Supplier<Collection<Plugin>> deployedPlugins, Plugin core )
+    {
         String strPluginName = right.getPluginName( );
 
-        if ( right.isExternalFeature( ) || StringUtils.isBlank( strPluginName ) || PluginService.getPlugin( strPluginName ) != null )
+        if ( right.isExternalFeature( ) || StringUtils.isBlank( strPluginName ) || pluginByName.apply( strPluginName ) != null )
         {
             return false;
         }
 
-        Plugin core = PluginService.getCore( );
-
         if ( core != null && strPluginName.equals( core.getName( ) ) )
         {
+            return false;
+        }
+
+        String strDeclaringPlugin = findPluginDeclaringRight( right.getId( ), deployedPlugins.get( ) );
+
+        if ( strDeclaringPlugin != null )
+        {
+            if ( _setRightsWithWrongPluginName.add( right.getId( ) ) )
+            {
+                LogManager.getLogger( LOGGER_EVENTS ).warn( "Right {} : plugin_name '{}' is not a deployed plugin, declared by '{}'", right.getId( ),
+                        strPluginName, strDeclaringPlugin );
+            }
+
             return false;
         }
 
@@ -395,6 +429,30 @@ public class AdminMenuJspBean implements Serializable
         }
 
         return true;
+    }
+
+    /**
+     * Finds the deployed plugin that declares a right in its plugin.xml.
+     *
+     * @param strRightId
+     *            The id of the right
+     * @param deployedPlugins
+     *            The deployed plugins
+     * @return the name of the plugin, or null if no deployed plugin declares the right
+     */
+    private static String findPluginDeclaringRight( String strRightId, Collection<Plugin> deployedPlugins )
+    {
+        for ( Plugin plugin : deployedPlugins )
+        {
+            List<Right> listRights = plugin.getRights( );
+
+            if ( listRights != null && listRights.stream( ).anyMatch( r -> strRightId.equals( r.getId( ) ) ) )
+            {
+                return plugin.getName( );
+            }
+        }
+
+        return null;
     }
 
     /**

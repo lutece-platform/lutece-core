@@ -49,6 +49,7 @@ import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
+import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.spring.SpringContextService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -60,10 +61,13 @@ import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import javax.security.auth.login.FailedLoginException;
 import javax.security.auth.login.LoginException;
@@ -135,6 +139,75 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
         assertTrue( strHeader.contains( coreRight.getUrl( ) ) );
         assertTrue( strHeader.contains( corePluginNameRight.getUrl( ) ) );
         assertTrue( strHeader.contains( externalRight.getUrl( ) ) );
+    }
+
+    /**
+     * A right is hidden only if its plugin name is not a deployed plugin and no deployed plugin declares it.
+     */
+    public void testOrphanRightOnlyWhenNoDeployedPluginDeclaresIt( )
+    {
+        Plugin gallery = deployedPlugin( "galleryimage", "GALLERY_IMAGE_MANAGEMENT" );
+        Plugin core = deployedPlugin( "core" );
+        Map<String, Plugin> mapDeployed = new HashMap<>( );
+        mapDeployed.put( gallery.getName( ), gallery );
+        Supplier<Collection<Plugin>> deployedPlugins = ( ) -> List.of( gallery );
+
+        // plugin_name written wrong by the init SQL, right declared by a deployed plugin : shown
+        Right wrongName = createRight( "GALLERY_IMAGE_MANAGEMENT", "plugin-galleryimage", "CONTENT" );
+        assertFalse( AdminMenuJspBean.isOrphanRight( wrongName, mapDeployed::get, deployedPlugins, core ) );
+
+        // right of a plugin really absent : hidden
+        Right phantom = createRight( "TEST_PHANTOM_RIGHT", "removedplugin", "CONTENT" );
+        assertTrue( AdminMenuJspBean.isOrphanRight( phantom, mapDeployed::get, deployedPlugins, core ) );
+
+        // right whose plugin name is a deployed plugin, even if absent from its plugin.xml : shown
+        Right sqlOnly = createRight( "TEST_SQL_ONLY_RIGHT", "galleryimage", "CONTENT" );
+        assertFalse( AdminMenuJspBean.isOrphanRight( sqlOnly, mapDeployed::get, deployedPlugins, core ) );
+
+        // external feature, core and blank plugin name : shown
+        Right external = createRight( "TEST_EXTERNAL_RIGHT_2", "removedplugin", "CONTENT" );
+        external.setExternalFeature( true );
+        assertFalse( AdminMenuJspBean.isOrphanRight( external, mapDeployed::get, deployedPlugins, core ) );
+        assertFalse( AdminMenuJspBean.isOrphanRight( createRight( "TEST_CORE_RIGHT_2", "core", "CONTENT" ), mapDeployed::get, deployedPlugins, core ) );
+        assertFalse( AdminMenuJspBean.isOrphanRight( createRight( "TEST_BLANK_RIGHT", "", "CONTENT" ), mapDeployed::get, deployedPlugins, core ) );
+    }
+
+    /**
+     * Creates a deployed plugin that declares rights in its plugin.xml.
+     *
+     * @param strName
+     *            The plugin name
+     * @param rightIds
+     *            The ids of the declared rights
+     * @return the plugin
+     */
+    private static Plugin deployedPlugin( String strName, String... rightIds )
+    {
+        Plugin plugin = new Plugin( )
+        {
+            @Override
+            public void init( )
+            {
+            }
+
+            @Override
+            public List<Right> getRights( )
+            {
+                List<Right> listRights = new ArrayList<>( );
+
+                for ( String strId : rightIds )
+                {
+                    Right right = new Right( );
+                    right.setId( strId );
+                    listRights.add( right );
+                }
+
+                return listRights;
+            }
+        };
+        plugin.setName( strName );
+
+        return plugin;
     }
 
     private Right createRight( String strId, String strPluginName, String strFeatureGroup )
