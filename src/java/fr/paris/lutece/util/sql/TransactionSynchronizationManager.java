@@ -64,6 +64,15 @@ public class TransactionSynchronizationManager implements ITransactionSynchroniz
      * {@inheritDoc}
      */
     @Override
+    public boolean isTransactionInProgress( )
+    {
+        return null != registry && Status.STATUS_NO_TRANSACTION != registry.getTransactionStatus( );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public void setRollbackOnly( )
     {
         if ( isSynchronizationActive( ) )

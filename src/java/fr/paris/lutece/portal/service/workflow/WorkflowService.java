@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.workflow;
 
+import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -64,8 +65,6 @@ import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.util.ReferenceList;
-import fr.paris.lutece.util.sql.ITransactionSynchronizationManager;
-import fr.paris.lutece.util.sql.MultiPluginTransaction;
 import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -875,11 +874,14 @@ public class WorkflowService
      * Outside of a transaction of the caller, the initial state is created and committed in a transaction of its own, then each automatic reflexive action
      * runs in a transaction of its own. When one of these actions fails, its transaction is rolled back, the actions after it are not run, the resource
      * keeps its state (the initial state, or the state reached by the actions committed before) and the failure is logged in ERROR with the resource, the
-     * workflow, the state, the action and the cause: the state is returned, the failure is not thrown (since 8.1.0; before, the whole transaction was rolled
-     * back and the resource was left without any workflow state). An action holding the resource concurrently is not processed again (INFO).
+     * workflow, the state, the action, the actions not run and the cause: the state is returned, the failure is not thrown, and the failing action and the
+     * actions after it are not replayed by the next calls, since the resource now has a state (since 8.1.0; before, the whole transaction was rolled back,
+     * the resource was left without any workflow state, and each call replayed every reflexive action). An action holding the resource concurrently is not
+     * processed again (INFO). When another thread creates the state of the resource at the same time (constraint violation), its state is returned.
      * </p>
      * <p>
-     * Inside a transaction of the caller (a Lutece transaction on the default pool or a managed one), the state cannot be committed on its own: the
+     * Inside a transaction of the caller (a Lutece transaction on the default pool, or a transaction managed by the container: JTA, CDI
+     * {@code @Transactional}, active or marked rollback only), the state cannot be committed on its own: the
      * creation of the state and the reflexive actions join this transaction, and a failure of an action is thrown as an {@link AppException} and rolls the
      * transaction back, as before; the caller decides.
      * </p>
@@ -987,8 +989,26 @@ public class WorkflowService
         }
         catch( Exception e )
         {
-            TransactionManager.rollBack( null, e );
-            throw new AppException( e.getMessage( ), e );
+            if ( !isConstraintViolation( e ) )
+            {
+                TransactionManager.rollBack( null, e );
+                throw new AppException( e.getMessage( ), e );
+            }
+
+            // Another thread may have just created the state of the resource (primary key of workflow_resource_workflow): its state is returned and its
+            // reflexive actions are run by that thread
+            TransactionManager.rollBack( null );
+            State stateCreatedConcurrently = stateService.findByResource( nIdResource, strResourceType, nIdWorkflow );
+
+            if ( stateCreatedConcurrently == null )
+            {
+                throw new AppException( e.getMessage( ), e );
+            }
+
+            AppLogService.info( "Initial workflow state of the resource {} {} (workflow {}) created concurrently by another thread: state {} returned",
+                    strResourceType, nIdResource, nIdWorkflow, stateCreatedConcurrently.getId( ) );
+
+            return stateCreatedConcurrently;
         }
 
         if ( resourceWorkflowCreated == null )
@@ -1053,42 +1073,63 @@ public class WorkflowService
         }
         catch( Exception e )
         {
-            TransactionManager.rollBack( null, e );
-            AppLogService.error(
-                    "Automatic reflexive action {} ({}) of the initial state {} ({}) failed on the resource {} {} (workflow {}, external parent {}) and was "
-                            + "rolled back: the resource keeps its workflow state, the action and the reflexive actions not run after it ({}) are to be done "
-                            + "by hand. Cause: {}",
-                    action.getId( ), action.getName( ), state.getId( ), state.getName( ), strResourceType, nIdResource, nIdWorkflow, nIdExternalParentId,
-                    listActionsNotRun.stream( ).map( a -> String.valueOf( a.getId( ) ) ).collect( Collectors.joining( ", " ) ), e.getMessage( ), e );
+            // Rolled back without the exception: the ERROR below is the only one, and it is complete
+            TransactionManager.rollBack( null );
+            AppLogService.error( getReflexiveActionFailureMessage( action, state, nIdResource, strResourceType, nIdWorkflow, nIdExternalParentId,
+                    listActionsNotRun, e ), e );
 
             return false;
         }
     }
 
     /**
-     * Whether the current thread already runs inside a transaction of a caller: a Lutece transaction on the default pool or a managed one. Mirrors the
-     * detection of {@code FileHome}.
+     * Builds the message logged when an automatic reflexive action of the initial state fails: it is enough on its own to find the resource and to do by hand
+     * what was not done.
      *
-     * @return true if a transaction of a caller is active
+     * @return the message
      */
-    private static boolean isJoiningExistingTransaction( )
+    static String getReflexiveActionFailureMessage( Action action, State state, int nIdResource, String strResourceType, int nIdWorkflow,
+            Integer nIdExternalParentId, List<Action> listActionsNotRun, Exception cause )
     {
-        MultiPluginTransaction transaction = TransactionManager.getCurrentTransaction( null );
+        String strActionsNotRun = listActionsNotRun.isEmpty( ) ? "none"
+                : listActionsNotRun.stream( ).map( a -> a.getId( ) + " (" + a.getName( ) + ")" ).collect( Collectors.joining( ", " ) );
 
-        if ( ( transaction != null ) && ( transaction.getNbTransactionsOpened( ) > 0 ) )
-        {
-            return true;
-        }
+        return "Automatic reflexive action " + action.getId( ) + " (" + action.getName( ) + ") of the initial state " + state.getId( ) + " (" + state.getName( )
+                + ") failed on the resource " + strResourceType + " " + nIdResource + " (workflow " + nIdWorkflow + ", external parent " + nIdExternalParentId
+                + ") and was rolled back. The resource keeps its workflow state; this action and the reflexive actions not run after it are not replayed "
+                + "and are to be done by hand. Reflexive actions not run: " + strActionsNotRun + ". Cause: " + cause.getClass( ).getName( ) + ": "
+                + cause.getMessage( );
+    }
 
-        for ( ITransactionSynchronizationManager tsm : CDI.current( ).select( ITransactionSynchronizationManager.class ) )
+    /**
+     * Whether a failure, or one of its causes, is an integrity constraint violation (SQLSTATE class 23: duplicate key on MariaDB, MySQL, PostgreSQL, HSQLDB)
+     *
+     * @param e
+     *            the failure
+     * @return true for a constraint violation
+     */
+    static boolean isConstraintViolation( Throwable e )
+    {
+        for ( Throwable t = e; t != null; t = ( t.getCause( ) != t ) ? t.getCause( ) : null )
         {
-            if ( tsm.isSynchronizationActive( ) )
+            if ( ( t instanceof SQLException sqlException ) && ( sqlException.getSQLState( ) != null ) && sqlException.getSQLState( ).startsWith( "23" ) )
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Whether the current thread already runs inside a transaction of a caller on the default pool: a Lutece transaction, or a transaction managed by the
+     * container (JTA, CDI {@code @Transactional}), active or marked rollback only. See {@link TransactionManager#isTransactionInProgress}.
+     *
+     * @return true if a transaction of a caller is in progress
+     */
+    private static boolean isJoiningExistingTransaction( )
+    {
+        return TransactionManager.isTransactionInProgress( null );
     }
 
     /**

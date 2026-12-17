@@ -13,6 +13,18 @@ public interface ITransactionSynchronizationManager
     boolean isSynchronizationActive( );
 
     /**
+     * Determines if the current thread runs inside a managed transaction, whatever its status: active, but also marked rollback only or completing.
+     * Code that must commit on its own (and not join the transaction of its caller) checks this one rather than {@link #isSynchronizationActive()}.
+     *
+     * @return true if a managed transaction is associated with the current thread
+     * @since 8.1.0
+     */
+    default boolean isTransactionInProgress( )
+    {
+        return isSynchronizationActive( );
+    }
+
+    /**
      * Registers a synchronization to the current managed transaction
      * 
      * @param context

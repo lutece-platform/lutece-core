@@ -35,6 +35,7 @@ package fr.paris.lutece.portal.service.workflow;
 
 
 import java.lang.reflect.Proxy;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -53,6 +54,8 @@ import fr.paris.lutece.plugins.workflowcore.service.action.IActionService;
 import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceWorkflowService;
 import fr.paris.lutece.plugins.workflowcore.service.state.IStateService;
 import fr.paris.lutece.plugins.workflowcore.service.workflow.IWorkflowService;
+import fr.paris.lutece.portal.service.util.AppException;
+import fr.paris.lutece.portal.service.util.ErrorLogCapture;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.util.sql.DAOUtil;
 import fr.paris.lutece.util.sql.TransactionManager;
@@ -98,8 +101,15 @@ public class WorkflowServiceGetStateTest extends LuteceTestCase
     @Test
     public void testFailingReflexiveActionKeepsInitialState( )
     {
-        State state = WorkflowService.getStateInOwnTransactions( workflowService( Set.of( 2 ) ), stateService( ), resourceWorkflowService( ),
-                actionService( 1, 2, 3 ), ID_RESOURCE, RESOURCE_TYPE, ID_WORKFLOW, 1, Locale.FRENCH );
+        State state;
+        List<String> listErrors;
+
+        try ( ErrorLogCapture capture = new ErrorLogCapture( ) )
+        {
+            state = WorkflowService.getStateInOwnTransactions( workflowService( Set.of( 2 ) ), stateService( ), resourceWorkflowService( CreateMode.NORMAL ),
+                    actionService( 1, 2, 3, 4 ), ID_RESOURCE, RESOURCE_TYPE, ID_WORKFLOW, 1, Locale.FRENCH );
+            listErrors = new ArrayList<>( capture.getErrors( ) );
+        }
 
         Assertions.assertNotNull( state, "The initial state must be returned" );
         Assertions.assertEquals( ID_INITIAL_STATE, state.getId( ) );
@@ -108,6 +118,76 @@ public class WorkflowServiceGetStateTest extends LuteceTestCase
         Assertions.assertNotNull( readKey( KEY_ACTION + 1 ), "The reflexive action committed before the failure must be kept" );
         Assertions.assertNull( readKey( KEY_ACTION + 2 ), "The work of the failing reflexive action must be rolled back" );
         Assertions.assertEquals( List.of( 1, 2 ), _listActionsRun, "The reflexive actions after the failing one must not run" );
+
+        // One ERROR, usable alone
+        Assertions.assertEquals( 1, listErrors.size( ), "One ERROR must be logged: " + listErrors );
+        String strError = listErrors.get( 0 );
+        Assertions.assertTrue( strError.contains( "Automatic reflexive action 2 (action 2) of the initial state 70 (Initial)" ), strError );
+        Assertions.assertTrue( strError.contains( "on the resource " + RESOURCE_TYPE + " " + ID_RESOURCE + " (workflow 7, external parent 1)" ), strError );
+        Assertions.assertTrue( strError.contains( "Reflexive actions not run: 3 (action 3), 4 (action 4)." ), strError );
+        Assertions.assertTrue( strError.contains( "Cause: java.lang.IllegalStateException: Task of the action 2 failed" ), strError );
+    }
+
+    /**
+     * The message of the last reflexive action failing says that no action is left
+     */
+    @Test
+    public void testFailureMessageOfTheLastAction( )
+    {
+        Action action = new Action( );
+        action.setId( 9 );
+        action.setName( "notify" );
+
+        String strMessage = WorkflowService.getReflexiveActionFailureMessage( action, initialState( ), ID_RESOURCE, RESOURCE_TYPE, ID_WORKFLOW, null,
+                List.of( ), new AppException( "SMTP down" ) );
+
+        Assertions.assertTrue( strMessage.contains( "Automatic reflexive action 9 (notify) of the initial state 70 (Initial)" ), strMessage );
+        Assertions.assertTrue( strMessage.contains( "(workflow 7, external parent null)" ), strMessage );
+        Assertions.assertTrue( strMessage.contains( "Reflexive actions not run: none." ), strMessage );
+        Assertions.assertTrue( strMessage.contains( "Cause: " + AppException.class.getName( ) + ": SMTP down" ), strMessage );
+    }
+
+    /**
+     * Another thread creates the state of the resource between the read and the insert: the duplicate key is not thrown, the state created by the other
+     * thread is returned and no reflexive action runs here (the other thread runs them).
+     */
+    @Test
+    public void testStateCreatedConcurrentlyIsReturned( )
+    {
+        State state = WorkflowService.getStateInOwnTransactions( workflowService( Set.of( ) ), stateService( ), resourceWorkflowService( CreateMode.CONCURRENT ),
+                actionService( 1 ), ID_RESOURCE, RESOURCE_TYPE, ID_WORKFLOW, 1, Locale.FRENCH );
+
+        Assertions.assertNotNull( state, "The state created by the other thread must be returned" );
+        Assertions.assertEquals( ID_INITIAL_STATE, state.getId( ) );
+        Assertions.assertNull( TransactionManager.getCurrentTransaction( null ), "No transaction must be left open" );
+        Assertions.assertTrue( _listActionsRun.isEmpty( ), "The reflexive actions are run by the thread that created the state" );
+    }
+
+    /**
+     * Any other failure of the creation of the state is thrown, and nothing is committed
+     */
+    @Test
+    public void testOtherCreationFailureThrown( )
+    {
+        Assertions.assertThrows( AppException.class,
+                ( ) -> WorkflowService.getStateInOwnTransactions( workflowService( Set.of( ) ), stateService( ), resourceWorkflowService( CreateMode.FAILING ),
+                        actionService( 1 ), ID_RESOURCE, RESOURCE_TYPE, ID_WORKFLOW, 1, Locale.FRENCH ) );
+
+        Assertions.assertNull( TransactionManager.getCurrentTransaction( null ), "No transaction must be left open" );
+        Assertions.assertNull( readKey( KEY_STATE ), "The failed creation must be rolled back" );
+        Assertions.assertTrue( _listActionsRun.isEmpty( ) );
+    }
+
+    /**
+     * Only the integrity constraint violations (SQLSTATE class 23), wrapped or not, are recognized
+     */
+    @Test
+    public void testIsConstraintViolation( )
+    {
+        Assertions.assertTrue( WorkflowService.isConstraintViolation( new AppException( "dup", new SQLException( "dup", "23505" ) ) ) );
+        Assertions.assertTrue( WorkflowService.isConstraintViolation( new SQLException( "dup", "23000" ) ) );
+        Assertions.assertFalse( WorkflowService.isConstraintViolation( new AppException( "lost", new SQLException( "lost", "08S01" ) ) ) );
+        Assertions.assertFalse( WorkflowService.isConstraintViolation( new IllegalStateException( "boom" ) ) );
     }
 
     /**
@@ -116,7 +196,7 @@ public class WorkflowServiceGetStateTest extends LuteceTestCase
     @Test
     public void testReflexiveActionsCommitted( )
     {
-        State state = WorkflowService.getStateInOwnTransactions( workflowService( Set.of( ) ), stateService( ), resourceWorkflowService( ),
+        State state = WorkflowService.getStateInOwnTransactions( workflowService( Set.of( ) ), stateService( ), resourceWorkflowService( CreateMode.NORMAL ),
                 actionService( 1, 2 ), ID_RESOURCE, RESOURCE_TYPE, ID_WORKFLOW, 1, Locale.FRENCH );
 
         Assertions.assertEquals( ID_INITIAL_STATE, state.getId( ) );
@@ -134,7 +214,7 @@ public class WorkflowServiceGetStateTest extends LuteceTestCase
     {
         writeKey( KEY_STATE, String.valueOf( ID_INITIAL_STATE ) );
 
-        State state = WorkflowService.getStateInOwnTransactions( workflowService( Set.of( ) ), stateService( ), resourceWorkflowService( ),
+        State state = WorkflowService.getStateInOwnTransactions( workflowService( Set.of( ) ), stateService( ), resourceWorkflowService( CreateMode.NORMAL ),
                 actionService( 1 ), ID_RESOURCE, RESOURCE_TYPE, ID_WORKFLOW, 1, Locale.FRENCH );
 
         Assertions.assertEquals( ID_INITIAL_STATE, state.getId( ) );
@@ -191,14 +271,34 @@ public class WorkflowServiceGetStateTest extends LuteceTestCase
         } );
     }
 
-    private IResourceWorkflowService resourceWorkflowService( )
+    private enum CreateMode
+    {
+        NORMAL, CONCURRENT, FAILING
+    }
+
+    private IResourceWorkflowService resourceWorkflowService( CreateMode mode )
     {
         return (IResourceWorkflowService) Proxy.newProxyInstance( getClass( ).getClassLoader( ), new Class<?> [ ] {
                 IResourceWorkflowService.class
         }, ( proxy, method, args ) -> {
             if ( "create".equals( method.getName( ) ) )
             {
-                writeKey( KEY_STATE, String.valueOf( ( (ResourceWorkflow) args [0] ).getState( ).getId( ) ) );
+                String strIdState = String.valueOf( ( (ResourceWorkflow) args [0] ).getState( ).getId( ) );
+
+                if ( mode == CreateMode.CONCURRENT )
+                {
+                    // Another thread creates and commits the state first: the insert below hits the primary key
+                    Thread thread = new Thread( ( ) -> writeKey( KEY_STATE, strIdState ) );
+                    thread.start( );
+                    thread.join( );
+                }
+
+                writeKey( KEY_STATE, strIdState );
+
+                if ( mode == CreateMode.FAILING )
+                {
+                    throw new IllegalStateException( "Creation of the state failed" );
+                }
                 return null;
             }
             throw new UnsupportedOperationException( method.getName( ) );

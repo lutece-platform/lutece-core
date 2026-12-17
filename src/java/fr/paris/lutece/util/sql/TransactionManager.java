@@ -145,6 +145,36 @@ public final class TransactionManager
     }
 
     /**
+     * Whether the current thread already runs inside a transaction of a caller on the pool of a given plugin: a Lutece transaction begun on this pool, a
+     * transaction managed by the container (JTA, including a CDI {@code @Transactional} method) joined by this pool, or any managed transaction in progress on
+     * the thread, active or marked rollback only (the connections of the pool are then enlisted in it or synchronized with it by {@link DAOUtil}). Code that
+     * wants to commit on its own checks this before beginning a transaction: inside a transaction of a caller, its commit would only join that transaction.
+     *
+     * @param plugin
+     *            The plugin to use the pool of, or null to use the default pool.
+     * @return true if a transaction of a caller is in progress
+     * @since 8.1.0
+     */
+    public static boolean isTransactionInProgress( Plugin plugin )
+    {
+        MultiPluginTransaction transaction = getCurrentTransaction( plugin );
+
+        if ( ( transaction != null ) && ( transaction.getNbTransactionsOpened( ) > 0 ) )
+        {
+            return true;
+        }
+
+        Map<String, Integer> mapJoined = _tlJoinedTransactions.get( );
+
+        if ( ( mapJoined != null ) && mapJoined.containsKey( getPluginPool( plugin ) ) )
+        {
+            return true;
+        }
+
+        return DAOUtil.getTransactionSynchronizationManagers( ).stream( ).anyMatch( ITransactionSynchronizationManager::isTransactionInProgress );
+    }
+
+    /**
      * Commit the transaction associated to the pool of a given plugin.
      * 
      * @param plugin
