@@ -300,10 +300,11 @@
         </dependency>
 
 		<!--Lutece utils -->        
+        <!-- SNAPSHOT for the acceptance environment: replace by the release before any release of the core -->
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-core-utils</artifactId>
-            <version>1.0.2</version>
+            <version>1.0.3-SNAPSHOT</version>
             <type>jar</type> 
         </dependency>
         <!-- LUT-33380 : ships the runAfter ordering (RunAfterOrdering, RunAfterResourceComparator) into WEB-INF/lib
