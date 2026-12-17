@@ -35,11 +35,16 @@ package fr.paris.lutece.portal.web.admin;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 import javax.servlet.http.HttpServletRequest;
 
@@ -137,12 +142,15 @@ public class AdminMenuJspBean implements Serializable
     private static final String PASSWORD_CURRENT_ERROR = "portal.users.message.password.new.equals.current";
     private static final String MESSAGE_PASSWORD_REDIRECT = "portal.users.message.password.ok.redirect";
     private static final String LOGGER_ACCESS = "lutece.adminaccess";
+    private static final String LOGGER_EVENTS = "lutece.event";
 
     private static String _strStylesheets;
     private static boolean _bResetAdminStylesheets;
     private static String _strJavascripts;
     private boolean _bAdminAvatar = PluginService.isPluginEnable( "adminavatar" );
     private static Logger _loggerAccess = LogManager.getLogger( LOGGER_ACCESS );
+    private static final Set<String> _setRightsHiddenFromMenu = ConcurrentHashMap.newKeySet( );
+    private static final Set<String> _setRightsWithWrongPluginName = ConcurrentHashMap.newKeySet( );
 
     /**
      * Returns the Administration header menu
@@ -305,10 +313,10 @@ public class AdminMenuJspBean implements Serializable
 
         List<Right> rightsToDelete = new ArrayList<>( );
 
-        // delete features which have a null URL : these features does not have to be displayed in the menu
+        // delete features which have a null URL or whose plugin is no longer deployed : these features do not have to be displayed in the menu
         for ( Right right : features )
         {
-            if ( right.getUrl( ) == null )
+            if ( right.getUrl( ) == null || isPluginMissing( right ) )
             {
                 rightsToDelete.add( right );
             }
@@ -361,6 +369,90 @@ public class AdminMenuJspBean implements Serializable
         }
 
         return aOutFeatureGroupList;
+    }
+
+    /**
+     * Checks if the right is orphan in the deployed plugins.
+     *
+     * @param right
+     *            The right
+     * @return true if the right is orphan, false otherwise
+     */
+    private static boolean isPluginMissing( Right right )
+    {
+        return isOrphanRight( right, PluginService::getPlugin, PluginService::getPluginList, PluginService.getCore( ) );
+    }
+
+    /**
+     * Checks if a right is orphan: its plugin name is not a deployed plugin and no deployed plugin declares it.
+     *
+     * @param right
+     *            The right
+     * @param pluginByName
+     *            The function giving the deployed plugin of a name, or null
+     * @param deployedPlugins
+     *            The supplier of the deployed plugins, only called for a right whose plugin name is not a deployed plugin
+     * @param core
+     *            The core, or null
+     * @return true if the right is orphan, false otherwise
+     */
+    static boolean isOrphanRight( Right right, Function<String, Plugin> pluginByName, Supplier<Collection<Plugin>> deployedPlugins, Plugin core )
+    {
+        String strPluginName = right.getPluginName( );
+
+        if ( right.isExternalFeature( ) || StringUtils.isBlank( strPluginName ) || pluginByName.apply( strPluginName ) != null )
+        {
+            return false;
+        }
+
+        if ( core != null && strPluginName.equals( core.getName( ) ) )
+        {
+            return false;
+        }
+
+        String strDeclaringPlugin = findPluginDeclaringRight( right.getId( ), deployedPlugins.get( ) );
+
+        if ( strDeclaringPlugin != null )
+        {
+            if ( _setRightsWithWrongPluginName.add( right.getId( ) ) )
+            {
+                LogManager.getLogger( LOGGER_EVENTS ).warn( "Right {} : plugin_name '{}' is not a deployed plugin, declared by '{}'", right.getId( ),
+                        strPluginName, strDeclaringPlugin );
+            }
+
+            return false;
+        }
+
+        if ( _setRightsHiddenFromMenu.add( right.getId( ) ) )
+        {
+            AppLogService.info( "Feature {} hidden from the menu : plugin {} not deployed", right.getId( ), strPluginName );
+        }
+
+        return true;
+    }
+
+    /**
+     * Finds the deployed plugin that declares a right in its plugin.xml.
+     *
+     * @param strRightId
+     *            The id of the right
+     * @param deployedPlugins
+     *            The deployed plugins
+     * @return the name of the plugin, or null if no deployed plugin declares the right
+     */
+    private static String findPluginDeclaringRight( String strRightId, Collection<Plugin> deployedPlugins )
+    {
+        for ( Plugin plugin : deployedPlugins )
+        {
+            List<Right> listRights = plugin.getRights( );
+
+            if ( listRights != null && listRights.stream( ).anyMatch( r -> strRightId.equals( r.getId( ) ) ) )
+            {
+                return plugin.getName( );
+            }
+        }
+
+        return null;
     }
 
     /**

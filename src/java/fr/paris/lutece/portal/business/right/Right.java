@@ -116,7 +116,7 @@ public class Right implements Localizable, Comparable<Right>, Serializable
         String strReturn = I18nService.getLocalizedString( _strNameKey, _locale );
         if ( !strReturn.equals( "" ) )
         {
-            return I18nService.getLocalizedString( _strNameKey, _locale );
+            return strReturn;
         }
         return _strNameKey;
     }
