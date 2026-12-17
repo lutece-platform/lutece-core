@@ -279,10 +279,11 @@
 		</dependency>
 
         <!-- Lutece Freemarker -->       
+        <!-- SNAPSHOT for the acceptance environment: replace by the release before any release of the core (LUT-36156) -->
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-freemarker</artifactId>
-            <version>2.2.0-beta-01</version>
+            <version>2.2.0-SNAPSHOT</version>
             <type>jar</type>            
         </dependency>
         <dependency>
