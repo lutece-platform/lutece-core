@@ -36,10 +36,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="themes/skin/${commonsGlobalThemeCode!}/${thetheme.pathImages}apple-touch-icon.png?theme=${commonsGlobalThemeCode!}${commonsGlobalThemeVersion}">
 <link rel="icon" type="image/png" sizes="32x32" href="themes/skin/${commonsGlobalThemeCode!}/${thetheme.pathImages}favicon-32x32.png?theme=${commonsGlobalThemeCode!}${commonsGlobalThemeVersion}">
 <link rel="icon" type="image/png" sizes="16x16" href="themes/skin/${commonsGlobalThemeCode!}/${thetheme.pathImages}favicon-16x16.png?theme=${commonsGlobalThemeCode!}${commonsGlobalThemeVersion}">
-<link rel="manifest" href="./site.webmanifest">
 <link rel="mask-icon" href="themes/skin/${commonsGlobalThemeCode!}/${thetheme.pathImages}safari-pinned-tab.svg?theme=${commonsGlobalThemeCode!}${commonsGlobalThemeVersion}" color="#071f32">
 <meta name="msapplication-TileColor" content="#ffffff">
-<meta name="theme-color" content="#ffffff">
 <!-- Site JS Include -->
 <#-- The variables the theme script reads (hasUserThemeDensity...), declared as on page_frameset.html: -->
 <#-- minimal_footer.html loads that script on the site message and error pages too                   -->
@@ -49,6 +47,7 @@
 <script src="themes/skin/parisfr/js/vendor/jquery/jquery-1.11.3.min.js"></script>
 -->
 <style>.banner.credits{display:none;}</style>
+<#if pwa_head??>${pwa_head!}</#if>
 </head>
 <body class="loaded" data-bs-theme="light">
 <!-- Accessibility Skip Nav Menu-->
