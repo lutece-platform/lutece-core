@@ -42,6 +42,7 @@ import fr.paris.lutece.portal.service.util.PathNotFoundException;
 import fr.paris.lutece.util.ReferenceList;
 
 import java.io.File;
+import java.io.IOException;
 
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -90,6 +91,7 @@ public final class I18nService
     private static final ClassLoader _overrideLoader;
     private static final Map<String, ResourceBundle> _resourceBundleCache = Collections.synchronizedMap( new HashMap<String, ResourceBundle>( ) );
     private static final Logger logger = LogManager.getLogger(CacheConfigUtil.CACHE_LOGGER_NAME);
+    private static final ResourceBundle.Control LOGGING_CONTROL = new LoggingControl( );
 
     static
     {
@@ -510,7 +512,7 @@ public final class I18nService
 
     private static ResourceBundle createResourceBundle( String strBundle, Locale locale )
     {
-        ResourceBundle rbLabels = ResourceBundle.getBundle( strBundle, locale );
+        ResourceBundle rbLabels = ResourceBundle.getBundle( strBundle, locale, LOGGING_CONTROL );
 
         if ( _overrideLoader != null )
         {
@@ -518,7 +520,7 @@ public final class I18nService
 
             try
             {
-                overrideBundle = ResourceBundle.getBundle( strBundle, locale, _overrideLoader );
+                overrideBundle = ResourceBundle.getBundle( strBundle, locale, _overrideLoader, LOGGING_CONTROL );
             }
             catch( MissingResourceException e )
             {
@@ -561,4 +563,29 @@ public final class I18nService
 		
 		return rb.getKeys( );
 	}
+
+    /**
+     * Default resource bundle control that writes an error when a messages file exists but cannot be read (for instance a malformed unicode
+     * escape). Without it, the JDK ignores the file silently. The exception is rethrown on purpose: the JDK then treats the file as missing and
+     * falls back to the parent bundle, as before. The JDK caches the failure, so the error is written once per file until the caches are reset.
+     */
+    private static final class LoggingControl extends ResourceBundle.Control
+    {
+        @Override
+        public ResourceBundle newBundle( String strBaseName, Locale locale, String strFormat, ClassLoader loader, boolean bReload )
+                throws IllegalAccessException, InstantiationException, IOException
+        {
+            try
+            {
+                return super.newBundle( strBaseName, locale, strFormat, loader, bReload );
+            }
+            catch( IOException | RuntimeException e )
+            {
+                String strSuffix = "java.properties".equals( strFormat ) ? "properties" : "class";
+                AppLogService.error( "The messages file {} could not be loaded and is ignored: {}",
+                        toResourceName( toBundleName( strBaseName, locale ), strSuffix ), e.getMessage( ) );
+                throw e;
+            }
+        }
+    }
 }
