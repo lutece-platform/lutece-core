@@ -34,7 +34,10 @@
 package fr.paris.lutece.util.http;
 
 import java.io.UnsupportedEncodingException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.Locale;
@@ -72,7 +75,18 @@ public final class SecurityUtil
     public static final String PROPERTY_REDIRECT_URL_SAFE_PATTERNS = "lutece.security.redirectUrlSafePatterns";
     public static final String PROPERTY_REDIRECT_URL_BLOCKED_SCHEMES = "lutece.security.redirectUrlBlockedSchemes";
     public static final String PROPERTY_REDIRECT_URL_BLOCKED_CHARACTERS_PATTERNS = "lutece.security.redirectUrlBlockedCharactersPatterns";
-    private static final int MAX_URL_DECODE_ITERATIONS = 3;
+    private static final String CONSTANT_SLASH = "/";
+    private static final String CONSTANT_DOUBLE_SLASH = "//";
+    private static final char CHAR_BACKSLASH = '\\';
+    private static final char CHAR_COLON = ':';
+    private static final String URL_FIRST_SEGMENT_DELIMITERS = "/?#";
+    private static final String URL_PATH_END_DELIMITERS = "?#";
+    private static final char CHAR_PERCENT = '%';
+    private static final int MAX_URL_DECODING_PASSES = 3;
+    private static final String SCHEME_HTTP = "http";
+    private static final String SCHEME_HTTPS = "https";
+    private static final int PORT_HTTP = 80;
+    private static final int PORT_HTTPS = 443;
     private static Pattern PATTERN_URL_SAFE ;
 
     public static final Logger _log = LogManager.getLogger( LOGGER_NAME );
@@ -295,67 +309,65 @@ public final class SecurityUtil
     /**
      * Validate an internal redirect URL to avoid internal open redirect. (Use this function only if the use of internal url redirect keys is not possible. For
      * external url redirection control, use the plugin plugin-verifybackurl)
-     * 
-     * the url should : - not be blank (null or empty string or spaces) - not start with "http://" or "https://" or "//" OR match the base URL or any URL in the
-     * pattern list
-     * 
-     * example with a base url "https://lutece.fr/ : - valid : myapp/jsp/site/Portal.jsp , Another.jsp , https://lutece.fr/myapp/jsp/site/Portal.jsp - invalid :
-     * http://anothersite.com , https://anothersite.com , //anothersite.com , file://my.txt , ...
-     * 
+     * <p>
+     * The URL is accepted by construction, never because it escapes a deny list:
+     * </p>
+     * <ul>
+     * <li>a blank URL is accepted (it is not a valid redirect URL, but it is not unsafe);</li>
+     * <li>a URL starting with a white space, or containing anywhere a control character (below 0x20, 0x7F to 0x9F) or a backslash is refused: browsers
+     * remove tabs and new lines and read <code>\</code> as <code>/</code>;</li>
+     * <li>a relative URL (no <code>:</code> before the first <code>/</code>, <code>?</code> or <code>#</code>, and not starting with <code>//</code>) is
+     * accepted: <code>Portal.jsp?page=x</code>, <code>jsp/admin/AdminMenu.jsp</code>, <code>/myapp/jsp/site/Portal.jsp</code>, <code>../x</code>,
+     * <code>?page=x</code>, <code>#anchor</code>, <code>?time=12:30</code>. A URL is never accepted because of its decoded value; as a defense in depth for
+     * the callers that percent-decode the URL after this check, a relative URL is also refused if its path (before <code>?</code> and <code>#</code>),
+     * percent-decoded until it is stable (at most 3 passes), starts with <code>//</code> or a white space, contains a backslash or a control character, or
+     * has a scheme (e.g. <code>%2F%2Fevil.com</code>, <code>%5C%2F%5C%2Fevil.com</code>, <code>%252F%252Fevil.com</code>,
+     * <code>HtTpS%3A%2F%2Fevil.com</code>), or if it has an invalid percent sequence;</li>
+     * <li>any other URL must be parsed by {@link java.net.URI} (a parsing error refuses it) as an <code>http</code> or <code>https</code> URL without user
+     * information, with a host. It is accepted if its scheme and host (case-insensitive) and its port (the default port of the scheme when absent) are those
+     * of the base URL of the application and its normalized path is under the context path, or if its components (scheme, host, port and path, without the
+     * query string nor the fragment) match one of the AntPathMatcher patterns;</li>
+     * <li><code>lutece.security.redirectUrlBlockedSchemes</code> (case-insensitive) and <code>lutece.security.redirectUrlBlockedCharactersPatterns</code>
+     * only refuse relative URLs in addition: they never accept a URL.</li>
+     * </ul>
+     * <p>
+     * Example with a base url "https://lutece.fr/myapp/" : valid : jsp/site/Portal.jsp , /myapp/jsp/site/Portal.jsp , Another.jsp ,
+     * https://lutece.fr/myapp/jsp/site/Portal.jsp , https://LUTECE.fr:443/myapp/ ; invalid : http://anothersite.com , HTTPS:anothersite.com ,
+     * //anothersite.com , \\anothersite.com , /&lt;TAB&gt;/anothersite.com , JavaScript:alert(1) , https://lutece.fr@anothersite.com/ , file://my.txt ,
+     * ...
+     * </p>
      * 
      * @param strUrl
      *            the Url to validate
      * @param request
      *            the current request (containing the baseUrl)
      * @param strAntPathMatcherPatterns
-     *            a comma separated list of AntPathMatcher patterns, as "http://**.lutece.com,https://**.lutece.com"
+     *            a comma separated list of AntPathMatcher patterns, as "http://**.lutece.com/**,https://**.lutece.com/**", applied to the scheme, host,
+     *            port and path of the URL (never to its query string nor its fragment)
      * @return true if valid
      */
     public static boolean isInternalRedirectUrlSafe( String strUrl, HttpServletRequest request, String strAntPathMatcherPatterns )
     {
-
         if ( StringUtils.isBlank( strUrl ) )
         {
             return true; // this is not a valid redirect Url, but it is not unsafe
         }
 
-        // Normalize the URL (decode percent-encoding, turn backslashes into forward slashes, strip control characters)
-        // before running the checks below. Otherwise obfuscated payloads such as "%5C%2F%5C%2Fevil.com" (which the
-        // browser resolves as the protocol-relative URL "//evil.com") would bypass the blocked schemes and characters.
-        String strNormalizedUrl = normalizeUrlForRedirectCheck( strUrl );
-        String strLowerNormalizedUrl = strNormalizedUrl.toLowerCase( Locale.ROOT );
-
-        // filter schemes
-        String strRedirecUrlBlockedSchemes=AppPropertiesService.getProperty(PROPERTY_REDIRECT_URL_BLOCKED_SCHEMES);
-        String strRedirecUrlBlockedCharactersPatterns=AppPropertiesService.getProperty(PROPERTY_REDIRECT_URL_BLOCKED_CHARACTERS_PATTERNS);
-        if( PATTERN_URL_SAFE == null && strRedirecUrlBlockedCharactersPatterns !=null )
+        if ( !containsRedirectForbiddenCharacter( strUrl ) )
         {
-        	PATTERN_URL_SAFE = Pattern.compile( strRedirecUrlBlockedCharactersPatterns );
-        }
-
-
-        if( (strRedirecUrlBlockedCharactersPatterns == null|| !PATTERN_URL_SAFE.matcher( strNormalizedUrl ).find( ))
-				&&  strRedirecUrlBlockedSchemes != null && Arrays.stream(strRedirecUrlBlockedSchemes.split(CONSTANT_COMMA)).noneMatch(x->strLowerNormalizedUrl.startsWith(x.toLowerCase(Locale.ROOT))))
-        {
-        	return true; // should be a relative path
-
-        }
-
-        // compare with current baseUrl
-        if ( strUrl.startsWith( AppPathService.getBaseUrl( request ) ) )
-        {
-            return true;
-        }
-
-        // compare with allowed url patterns
-        if ( !StringUtils.isBlank( strAntPathMatcherPatterns ) )
-        {
-            AntPathMatcher pathMatcher = new AntPathMatcher( );
-
-            String [ ] strAntPathMatcherPatternsTab = strAntPathMatcherPatterns.split( CONSTANT_COMMA );
-            for ( String pattern : strAntPathMatcherPatternsTab )
+            if ( isRelativeRedirectUrl( strUrl ) )
             {
-                if ( pattern != null && pathMatcher.match( pattern, strUrl ) )
+                if ( !isDecodedPathUnsafe( strUrl ) && !isRedirectUrlBlockedByConfiguration( strUrl ) )
+                {
+                    return true;
+                }
+            }
+            else
+            {
+                URI uri = parseAbsoluteHttpUrl( strUrl );
+
+                if ( uri != null && ( isSameApplication( uri, AppPathService.getBaseUrl( request ) )
+                        || matchesRedirectUrlPatterns( uri, strAntPathMatcherPatterns ) ) )
                 {
                     return true;
                 }
@@ -363,44 +375,291 @@ public final class SecurityUtil
         }
 
         // the Url does not match the allowed patterns
-        _log.warn( "SECURITY WARNING : OPEN_REDIRECT DETECTED : {}", ( ) -> dumpRequest( request ) );
+        _log.warn( "SECURITY WARNING : OPEN_REDIRECT DETECTED : {} {}", ( ) -> logForgingProtect( neutralizeControlCharactersForLog( strUrl ) ),
+                ( ) -> dumpRequest( request ) );
 
         return false;
-
     }
 
     /**
-     * Normalize a URL before checking it against the blocked schemes and characters, in order to defeat obfuscation techniques used to bypass the open
-     * redirect protection. It decodes percent-encoding (repeatedly, to defeat multiple/nested encoding such as "%255C"), turns backslashes into forward
-     * slashes (browsers interpret "\" as "/") and strips control characters and whitespace that browsers ignore when resolving the URL.
+     * Prepares a refused redirect URL for the log: the URL may contain the control characters that made it refused, and logForgingProtect of 7.x only
+     * marks the line feeds. CR, LF and CRLF are normalized to a single LF (marked as user data by logForgingProtect) and every other control character
+     * is replaced by '?', so that the logged value can neither forge nor rewrite a log line.
      *
      * @param strUrl
-     *            the raw URL to normalize
-     * @return the decoded and normalized URL
+     *            the original URL
+     * @return the URL without control character other than LF
      */
-    private static String normalizeUrlForRedirectCheck( String strUrl )
+    private static String neutralizeControlCharactersForLog( String strUrl )
     {
-        String strNormalized = strUrl;
+        String strNormalized = strUrl.replaceAll( "\r\n?", "\n" );
+        StringBuilder sbNeutralized = new StringBuilder( strNormalized.length( ) );
 
-        for ( int i = 0; i < MAX_URL_DECODE_ITERATIONS; i++ )
+        for ( int i = 0; i < strNormalized.length( ); i++ )
         {
-            String strPrevious = strNormalized;
+            char c = strNormalized.charAt( i );
+
+            sbNeutralized.append( ( c == '\n' || !Character.isISOControl( c ) ) ? c : '?' );
+        }
+
+        return sbNeutralized.toString( );
+    }
+
+    /**
+     * Defense in depth for the callers that percent-decode the URL after the check: percent-decodes the path of a relative URL (before the first '?' or
+     * '#'; a URL nested in the query string, as <code>?back=https%3A%2F%2Fsite</code>, is not concerned) until it is stable, at most
+     * {@value #MAX_URL_DECODING_PASSES} passes, and tells whether any decoded stage would not be accepted as a relative URL. The decoded value is only
+     * used for this check: it is never returned nor logged. A '+' is kept as is (it is not a space in a path).
+     *
+     * @param strUrl
+     *            the relative URL, without control character nor backslash
+     * @return true if a decoded stage of the path starts with a white space or with '//', contains a control character or a backslash, or has a scheme;
+     *         or if the path has an invalid percent sequence or is still encoded after {@value #MAX_URL_DECODING_PASSES} passes
+     */
+    private static boolean isDecodedPathUnsafe( String strUrl )
+    {
+        int nEndOfPath = StringUtils.indexOfAny( strUrl, URL_PATH_END_DELIMITERS );
+        String strCurrent = ( nEndOfPath < 0 ) ? strUrl : strUrl.substring( 0, nEndOfPath );
+
+        for ( int nPass = 0; nPass <= MAX_URL_DECODING_PASSES; nPass++ )
+        {
+            if ( strCurrent.indexOf( CHAR_PERCENT ) < 0 )
+            {
+                return false;
+            }
+
+            String strDecoded;
+
             try
             {
-                strNormalized = URLDecoder.decode( strPrevious, "UTF-8" );
+                strDecoded = URLDecoder.decode( strCurrent.replace( "+", "%2B" ), StandardCharsets.UTF_8.name( ) );
             }
-            catch ( IllegalArgumentException | UnsupportedEncodingException e )
+            catch( IllegalArgumentException | UnsupportedEncodingException e )
             {
-                // malformed encoding : keep the last successfully decoded value
-                break;
+                return true; // invalid percent sequence (%zz, trailing %): refused
             }
-            if ( strNormalized.equals( strPrevious ) )
+
+            if ( strDecoded.equals( strCurrent ) )
             {
-                break;
+                return false;
+            }
+            if ( nPass == MAX_URL_DECODING_PASSES )
+            {
+                return true; // still encoded after the allowed passes
+            }
+            if ( strDecoded.isEmpty( ) || containsRedirectForbiddenCharacter( strDecoded ) || !isRelativeRedirectUrl( strDecoded ) )
+            {
+                return true;
+            }
+            strCurrent = strDecoded;
+        }
+
+        return true;
+    }
+
+    /**
+     * Tells whether a URL starts with a white space or contains a character that browsers remove or rewrite (control characters, backslash)
+     *
+     * @param strUrl
+     *            the URL
+     * @return true if the URL is refused
+     */
+    private static boolean containsRedirectForbiddenCharacter( String strUrl )
+    {
+        char cFirst = strUrl.charAt( 0 );
+
+        if ( Character.isWhitespace( cFirst ) || Character.isSpaceChar( cFirst ) )
+        {
+            return true;
+        }
+
+        for ( int i = 0; i < strUrl.length( ); i++ )
+        {
+            char c = strUrl.charAt( i );
+
+            if ( c == CHAR_BACKSLASH || Character.isISOControl( c ) )
+            {
+                return true;
             }
         }
 
-        return strNormalized.replace( '\\', '/' ).replaceAll( "[\\x00-\\x20]", StringUtils.EMPTY );
+        return false;
+    }
+
+    /**
+     * Tells whether a URL is a relative reference resolved on the same host: no scheme (no ':' before the first '/', '?' or '#') and not a network-path
+     * reference (starting with '//')
+     *
+     * @param strUrl
+     *            the URL, without control character nor backslash
+     * @return true if the URL is a relative reference on the same host
+     */
+    private static boolean isRelativeRedirectUrl( String strUrl )
+    {
+        if ( strUrl.startsWith( CONSTANT_DOUBLE_SLASH ) )
+        {
+            return false;
+        }
+
+        int nEndOfFirstSegment = StringUtils.indexOfAny( strUrl, URL_FIRST_SEGMENT_DELIMITERS );
+        String strFirstSegment = ( nEndOfFirstSegment < 0 ) ? strUrl : strUrl.substring( 0, nEndOfFirstSegment );
+
+        return strFirstSegment.indexOf( CHAR_COLON ) < 0;
+    }
+
+    /**
+     * Parses an absolute http(s) URL
+     *
+     * @param strUrl
+     *            the URL
+     * @return the URI, or null if the URL cannot be parsed, is not an http or https URL, has user information or has no host
+     */
+    private static URI parseAbsoluteHttpUrl( String strUrl )
+    {
+        URI uri;
+
+        try
+        {
+            uri = new URI( strUrl );
+        }
+        catch( URISyntaxException e )
+        {
+            return null;
+        }
+
+        String strScheme = uri.getScheme( );
+
+        if ( strScheme == null || !( SCHEME_HTTP.equalsIgnoreCase( strScheme ) || SCHEME_HTTPS.equalsIgnoreCase( strScheme ) ) || uri.isOpaque( )
+                || uri.getRawUserInfo( ) != null || StringUtils.isEmpty( uri.getHost( ) ) )
+        {
+            return null;
+        }
+
+        return uri;
+    }
+
+    /**
+     * Gets the port of a URI, the default port of its scheme when it has no port
+     *
+     * @param uri
+     *            an http or https URI
+     * @return the port
+     */
+    private static int getPortOrDefault( URI uri )
+    {
+        if ( uri.getPort( ) != -1 )
+        {
+            return uri.getPort( );
+        }
+
+        return SCHEME_HTTPS.equalsIgnoreCase( uri.getScheme( ) ) ? PORT_HTTPS : PORT_HTTP;
+    }
+
+    /**
+     * Compares the components of a URL with those of the base URL of the application
+     *
+     * @param uri
+     *            the parsed URL (http or https, with a host, without user information)
+     * @param strBaseUrl
+     *            the base URL of the application
+     * @return true if the scheme, host and port are those of the base URL and the normalized path is under its context path
+     */
+    private static boolean isSameApplication( URI uri, String strBaseUrl )
+    {
+        URI uriBase = parseAbsoluteHttpUrl( strBaseUrl );
+
+        if ( uriBase == null )
+        {
+            return false;
+        }
+
+        String strBasePath = StringUtils.defaultIfEmpty( uriBase.normalize( ).getRawPath( ), CONSTANT_SLASH );
+        if ( !strBasePath.endsWith( CONSTANT_SLASH ) )
+        {
+            strBasePath += CONSTANT_SLASH;
+        }
+        String strPath = StringUtils.defaultIfEmpty( uri.normalize( ).getRawPath( ), CONSTANT_SLASH );
+
+        return uri.getScheme( ).equalsIgnoreCase( uriBase.getScheme( ) ) && uri.getHost( ).equalsIgnoreCase( uriBase.getHost( ) )
+                && getPortOrDefault( uri ) == getPortOrDefault( uriBase )
+                && ( strPath + CONSTANT_SLASH ).startsWith( strBasePath ) && !strPath.contains( "/../" ) && !strPath.startsWith( "/.." );
+    }
+
+    /**
+     * Applies the optional restrictions of the configuration to a relative URL (blocked schemes, case-insensitive, and blocked characters patterns)
+     *
+     * @param strUrl
+     *            the URL
+     * @return true if the configuration refuses this URL
+     */
+    private static boolean isRedirectUrlBlockedByConfiguration( String strUrl )
+    {
+        String strRedirecUrlBlockedCharactersPatterns = AppPropertiesService.getProperty( PROPERTY_REDIRECT_URL_BLOCKED_CHARACTERS_PATTERNS );
+
+        if ( StringUtils.isNotEmpty( strRedirecUrlBlockedCharactersPatterns ) )
+        {
+            if ( PATTERN_URL_SAFE == null )
+            {
+                PATTERN_URL_SAFE = Pattern.compile( strRedirecUrlBlockedCharactersPatterns );
+            }
+            if ( PATTERN_URL_SAFE.matcher( strUrl ).find( ) )
+            {
+                return true;
+            }
+        }
+
+        String strRedirecUrlBlockedSchemes = AppPropertiesService.getProperty( PROPERTY_REDIRECT_URL_BLOCKED_SCHEMES );
+
+        if ( StringUtils.isNotEmpty( strRedirecUrlBlockedSchemes ) )
+        {
+            String strLowerCaseUrl = strUrl.toLowerCase( Locale.ROOT );
+
+            return Arrays.stream( strRedirecUrlBlockedSchemes.split( CONSTANT_COMMA ) ).map( String::trim ).filter( StringUtils::isNotEmpty )
+                    .anyMatch( strScheme -> strLowerCaseUrl.startsWith( strScheme.toLowerCase( Locale.ROOT ) ) );
+        }
+
+        return false;
+    }
+
+    /**
+     * Tells whether the components of a URL match one of the AntPathMatcher patterns. The pattern is applied to scheme://host[:port]/path, rebuilt from the
+     * parsed URL (lower-case scheme and host, default port left out), so that the query string, the fragment or the user information cannot fake the host.
+     *
+     * @param uri
+     *            the parsed URL (http or https, with a host, without user information)
+     * @param strAntPathMatcherPatterns
+     *            a comma separated list of AntPathMatcher patterns
+     * @return true if the URL matches one of the patterns
+     */
+    private static boolean matchesRedirectUrlPatterns( URI uri, String strAntPathMatcherPatterns )
+    {
+        if ( StringUtils.isBlank( strAntPathMatcherPatterns ) )
+        {
+            return false;
+        }
+
+        String strScheme = uri.getScheme( ).toLowerCase( Locale.ROOT );
+        StringBuilder sbUrl = new StringBuilder( strScheme ).append( "://" ).append( uri.getHost( ).toLowerCase( Locale.ROOT ) );
+        int nPort = getPortOrDefault( uri );
+
+        if ( nPort != ( SCHEME_HTTPS.equals( strScheme ) ? PORT_HTTPS : PORT_HTTP ) )
+        {
+            sbUrl.append( CHAR_COLON ).append( nPort );
+        }
+        sbUrl.append( StringUtils.defaultIfEmpty( uri.normalize( ).getRawPath( ), CONSTANT_SLASH ) );
+
+        String strUrl = sbUrl.toString( );
+        AntPathMatcher pathMatcher = new AntPathMatcher( );
+
+        for ( String pattern : strAntPathMatcherPatterns.split( CONSTANT_COMMA ) )
+        {
+            if ( StringUtils.isNotBlank( pattern ) && pathMatcher.match( pattern.trim( ), strUrl ) )
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
