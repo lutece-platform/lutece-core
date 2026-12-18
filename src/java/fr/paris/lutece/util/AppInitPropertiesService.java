@@ -93,7 +93,10 @@ public final class AppInitPropertiesService
     	if ( _basePropertiesService == null )
     	{
 	        String confPath = strConfPath;
+	        // Both services are created before loading any file: loading a file can build the MicroProfile config again
+	        // (AppPathService and StringUtil static initializers), whose Lutece config sources must then find both services
 	        _basePropertiesService = new PropertiesService( );
+	        _overridePropertiesService = new PropertiesService( );
 	        _basePropertiesService.addPropertiesFile( confPath, FILE_PROPERTIES_CONFIG );
 	        _basePropertiesService.addPropertiesFile( confPath, FILE_PROPERTIES_DATABASE );
 	        _basePropertiesService.addPropertiesFile( confPath, FILE_PROPERTIES_LUTECE );
@@ -102,8 +105,6 @@ public final class AppInitPropertiesService
 	        _basePropertiesService.addPropertiesFile( confPath, FILE_PROPERTIES_CACHES );
 	        _basePropertiesService.addPropertiesFile( confPath, FILE_PROPERTIES_EDITORS );
 	        _basePropertiesService.addPropertiesPaths( WebConfResourceLocator.getPathPropertiesFileWithoutOverride( ) );
-
-	        _overridePropertiesService = new PropertiesService( );
 	        _overridePropertiesService.addPropertiesPaths( WebConfResourceLocator.getPathOverridePropertiesFile( ) );
     	}
     }
