@@ -37,6 +37,8 @@ import fr.paris.lutece.portal.business.datastore.DataEntity;
 import fr.paris.lutece.portal.business.datastore.DataEntityHome;
 import fr.paris.lutece.portal.service.cache.ILuteceCacheManager;
 import fr.paris.lutece.portal.service.cache.Lutece107Cache;
+import fr.paris.lutece.portal.service.init.AppInit;
+import fr.paris.lutece.portal.service.init.StartupState;
 import fr.paris.lutece.portal.service.template.FreeMarkerTemplateService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -45,8 +47,11 @@ import fr.paris.lutece.portal.service.util.NoDatabaseException;
 import fr.paris.lutece.util.ReferenceList;
 import jakarta.enterprise.inject.spi.CDI;
 
+import org.apache.logging.log4j.LogManager;
+
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -77,6 +82,33 @@ public final class DatastoreService
     private static final DataEntity ENTITY_MISSING = new DataEntity( null, null );
     public static Lutece107Cache<String,DataEntity> _cache;
     private static boolean _bDatabase = true;
+    private static final String LOGGER_INIT = "lutece.init";
+    // the failed startup is logged once by the datastore
+    private static final AtomicBoolean _bStartupFailureLogged = new AtomicBoolean( );
+
+    /**
+     * Tells whether the datastore reads and writes the database. After a failed startup (final, every request answered with 503), the database
+     * is not used: the reads give the default values and the writes are ignored, so that the beans created at the end of the deployment (eager
+     * caches reading their status) do not fail the deployment and the 503 page can be served.
+     *
+     * @return true if the database is used
+     */
+    private static boolean isDatabaseUsable( )
+    {
+        if ( !_bDatabase )
+        {
+            return false;
+        }
+        if ( AppInit.getStartupState( ) == StartupState.FAILED )
+        {
+            if ( _bStartupFailureLogged.compareAndSet( false, true ) )
+            {
+                LogManager.getLogger( LOGGER_INIT ).warn( "The startup of the Lutece services failed: the datastore does not use the database, the default values are used" );
+            }
+            return false;
+        }
+        return true;
+    }
 
     /**
      * Tells whether the cache can be used
@@ -176,7 +208,7 @@ public final class DatastoreService
     {
         try
         {
-            if ( _bDatabase )
+            if ( isDatabaseUsable( ) )
             {
                 DataEntity entity = getCachedEntity( strKey );
 
@@ -231,7 +263,7 @@ public final class DatastoreService
     {
         try
         {
-            if ( _bDatabase )
+            if ( isDatabaseUsable( ) )
             {
                 DataEntity p = new DataEntity( strKey, strValue );
                 DataEntity entity = DataEntityHome.findByPrimaryKey( strKey );
@@ -287,7 +319,7 @@ public final class DatastoreService
     {
         try
         {
-            if ( _bDatabase )
+            if ( isDatabaseUsable( ) )
             {
                 return DataEntityHome.createIfAbsent( new DataEntity( strKey, strValue ) );
             }
@@ -309,7 +341,7 @@ public final class DatastoreService
     {
         try
         {
-            if ( _bDatabase )
+            if ( isDatabaseUsable( ) )
             {
                 DataEntityHome.remove( strKey );
             }
@@ -342,7 +374,7 @@ public final class DatastoreService
     {
         try
         {
-            if ( _bDatabase )
+            if ( isDatabaseUsable( ) )
             {
                 List<DataEntity> listEntities = DataEntityHome.findAll( );
 
@@ -386,7 +418,7 @@ public final class DatastoreService
 
         try
         {
-            if ( _bDatabase )
+            if ( isDatabaseUsable( ) )
             {
                 DataEntityHome.findByPrefix( strPrefix )
                         .forEach( ( DataEntity entity ) -> list.addItem( entity.getKey( ), entity.getValue( ) ) );
@@ -567,7 +599,7 @@ public final class DatastoreService
     {
         try
         {
-            if ( _bDatabase )
+            if ( isDatabaseUsable( ) )
             {
                 DataEntity entity = getCachedEntity( strKey );
 
