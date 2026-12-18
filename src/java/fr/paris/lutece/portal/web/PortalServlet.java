@@ -35,8 +35,6 @@ package fr.paris.lutece.portal.web;
 
 import java.io.IOException;
 
-import fr.paris.lutece.portal.service.init.AppInit;
-import fr.paris.lutece.portal.service.init.StartupState;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.page.PageNotFoundException;
 import fr.paris.lutece.portal.service.security.SecurityService;
@@ -84,11 +82,6 @@ public class PortalServlet extends AbstractSiteMultipartServlet
                 response.setHeader( "Cache-Control", "no-cache" ); // HTTP 1.1
                 response.setDateHeader( "Expires", 0 ); // prevents caching at the proxy server
                 response.setContentType( "text/html" );
-                // the services are not started: the content is the startup failure page
-                if ( AppInit.getStartupState( ) != StartupState.STARTED )
-                {
-                    response.setStatus( HttpServletResponse.SC_SERVICE_UNAVAILABLE );
-                }
             }
 
             String strContent = _portalJspBean.getContent( httpRequest );

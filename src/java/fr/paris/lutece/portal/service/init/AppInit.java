@@ -283,7 +283,9 @@ public final class AppInit
         DatabaseStartupWait.waitForDatabase( ( ) -> {
             AppConnectionService.init( strConfPath, FILE_PROPERTIES_DATABASE, AppConnectionService.DEFAULT_POOL_NAME );
             AppConnectionService.checkConnection( );
-        }, nAttempts, lDelayMillis, Thread::sleep, logger );
+        }, nAttempts, lDelayMillis, Thread::sleep, logger,
+                AppPropertiesService.getPropertyLong( DatabaseStartupWatchdog.PROPERTY_WATCHDOG_SECONDS, DatabaseStartupWatchdog.DEFAULT_WATCHDOG_SECONDS )
+                        * 1000L );
         AppLogService.info( "Connection pool 'portal' created, the database is reachable." );
     }
 

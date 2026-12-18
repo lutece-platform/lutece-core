@@ -13,7 +13,8 @@
         <display-name>Lutece Main Listener</display-name>
         <listener-class>fr.paris.lutece.portal.service.sessionlistener.MainHttpSessionListener</listener-class>
     </listener>
-    <!-- first filter: answers 503 while the Lutece services are not started (starting, or failed startup) -->
+    <!-- first filter: answers 503 while the Lutece services are not started (starting, or failed startup). Its mapping must stay the first one
+         for every dispatcher of the other filters (an error dispatch must not reach a filter that reads the database) -->
     <filter>
         <filter-name>startupStateFilter</filter-name>
         <filter-class>fr.paris.lutece.portal.service.filter.StartupStateFilter</filter-class>
@@ -22,6 +23,7 @@
     <filter-mapping>
         <filter-name>startupStateFilter</filter-name>
         <url-pattern>/*</url-pattern>
+        <dispatcher>ERROR</dispatcher>
         <dispatcher>FORWARD</dispatcher>
         <dispatcher>REQUEST</dispatcher>
     </filter-mapping>

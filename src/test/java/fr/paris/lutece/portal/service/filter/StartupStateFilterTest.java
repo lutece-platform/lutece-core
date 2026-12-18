@@ -34,16 +34,19 @@
 package fr.paris.lutece.portal.service.filter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.service.filter.StartupStateFilter.Decision;
 import fr.paris.lutece.portal.service.init.StartupState;
+import fr.paris.lutece.portal.service.init.StartupStateTestUtils;
+import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.test.mocks.MockHttpServletResponse;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -109,15 +112,6 @@ public class StartupStateFilterTest
     }
 
     @Test
-    public void testFailedPortalShowsTheFailurePage( )
-    {
-        assertEquals( Decision.FAILURE_PAGE, StartupStateFilter.decide( StartupState.FAILED, "/jsp/site/Portal.jsp" ) );
-        assertEquals( Decision.FAILURE_PAGE, StartupStateFilter.decide( StartupState.FAILED, "/" ) );
-        assertEquals( Decision.FAILURE_PAGE, StartupStateFilter.decide( StartupState.FAILED, "/index.jsp" ) );
-        assertEquals( Decision.FAILURE_PAGE, StartupStateFilter.decide( StartupState.FAILED, "" ) );
-    }
-
-    @Test
     public void testOtherEntryPointsAreUnavailable( )
     {
         for ( StartupState state : new StartupState [ ] {
@@ -129,10 +123,14 @@ public class StartupStateFilterTest
             assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( state, "/servlet/plugins/lucene/search" ) );
             assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( state, "/image" ) );
             assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( state, "/jsp/site/upload" ) );
+            // the portal pages too: rendering them reads the database (security headers, pages, templates)
+            assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( state, "/jsp/site/Portal.jsp" ) );
+            assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( state, "/" ) );
+            assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( state, "" ) );
+            assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( state, "/index.jsp" ) );
+            // the error pages (error dispatch)
+            assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( state, "/jsp/site/Error500.jsp" ) );
         }
-        // during the startup, the portal cannot show the failure page yet
-        assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( StartupState.STARTING, "/jsp/site/Portal.jsp" ) );
-        assertEquals( Decision.UNAVAILABLE, StartupStateFilter.decide( StartupState.STARTING, "/" ) );
     }
 
     @Test
@@ -150,8 +148,45 @@ public class StartupStateFilterTest
         Response response = new Response( );
         StartupStateFilter.sendUnavailable( response, StartupState.FAILED );
         assertEquals( HttpServletResponse.SC_SERVICE_UNAVAILABLE, response.getStatus( ) );
-        assertNull( response.getHeader( StartupStateFilter.HEADER_RETRY_AFTER ) );
+        assertEquals( StartupStateFilter.RETRY_AFTER_SECONDS, response.getHeader( StartupStateFilter.HEADER_RETRY_AFTER ) );
+        assertEquals( "no-store", response.getHeader( "Cache-Control" ) );
         // generic answer: no cause
-        assertTrue( response.getContentAsString( ).startsWith( "Service unavailable" ) );
+        assertEquals( "Service unavailable.", response.getContentAsString( ) );
+    }
+
+    @Test
+    public void testFailedPortalNeverReachesTheChain( ) throws Exception
+    {
+        // LUT-36243 S2: the chain (PageSecurityHeaderFilter, the portal) reads the database: it must not be called
+        for ( String strPath : new String [ ] {
+                "/jsp/site/Portal.jsp", "/", "/jsp/site/Error500.jsp", "/jsp/admin/AdminLogin.jsp", "/rest/api"
+        } )
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.setServletPath( strPath );
+            Response response = new Response( );
+            AtomicBoolean chained = new AtomicBoolean( );
+            StartupStateTestUtils.callInState( StartupState.FAILED, ( ) -> {
+                new StartupStateFilter( ).doFilter( request, response, ( req, resp ) -> chained.set( true ) );
+                return null;
+            } );
+            assertFalse( chained.get( ), strPath );
+            assertEquals( HttpServletResponse.SC_SERVICE_UNAVAILABLE, response.getStatus( ), strPath );
+            assertEquals( "no-store", response.getHeader( "Cache-Control" ), strPath );
+            assertEquals( StartupStateFilter.RETRY_AFTER_SECONDS, response.getHeader( StartupStateFilter.HEADER_RETRY_AFTER ), strPath );
+        }
+    }
+
+    @Test
+    public void testStaticResourceReachesTheChainAfterFailure( ) throws Exception
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.setServletPath( "/css/portal.css" );
+        AtomicBoolean chained = new AtomicBoolean( );
+        StartupStateTestUtils.callInState( StartupState.FAILED, ( ) -> {
+            new StartupStateFilter( ).doFilter( request, new Response( ), ( req, resp ) -> chained.set( true ) );
+            return null;
+        } );
+        assertTrue( chained.get( ) );
     }
 }

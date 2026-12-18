@@ -108,10 +108,53 @@ final class DatabaseStartupWait
      */
     static void waitForDatabase( Attempt attempt, int nAttempts, long lDelayMillis, Sleeper sleeper, Logger logger ) throws Exception
     {
+        waitForDatabase( attempt, nAttempts, lDelayMillis, sleeper, logger, null );
+    }
+
+    /**
+     * Same as {@link #waitForDatabase(Attempt, int, long, Sleeper, Logger)}, with a log-only watchdog: while the wait runs, a warning is logged
+     * after lWatchdogMillis, then every minute (see {@link DatabaseStartupWatchdog}). The watchdog is stopped when the wait ends, whatever the
+     * outcome.
+     *
+     * @param attempt
+     *            the attempt
+     * @param nAttempts
+     *            the maximum number of attempts (at least 1)
+     * @param lDelayMillis
+     *            the delay between two attempts
+     * @param sleeper
+     *            waits between two attempts
+     * @param logger
+     *            the logger
+     * @param lWatchdogMillis
+     *            the delay before the first warning of the watchdog; 0 or less: no watchdog
+     * @throws Exception
+     *             see {@link #waitForDatabase(Attempt, int, long, Sleeper, Logger)}
+     */
+    static void waitForDatabase( Attempt attempt, int nAttempts, long lDelayMillis, Sleeper sleeper, Logger logger, long lWatchdogMillis )
+            throws Exception
+    {
+        try ( DatabaseStartupWatchdog watchdog = new DatabaseStartupWatchdog( lWatchdogMillis, DatabaseStartupWatchdog.REPEAT_MILLIS,
+                Math.max( 1, nAttempts ), logger::warn ) )
+        {
+            waitForDatabase( attempt, nAttempts, lDelayMillis, sleeper, logger, watchdog );
+        }
+    }
+
+    /**
+     * Runs the attempts, telling the watchdog (if any) the current attempt
+     */
+    static void waitForDatabase( Attempt attempt, int nAttempts, long lDelayMillis, Sleeper sleeper, Logger logger, DatabaseStartupWatchdog watchdog )
+            throws Exception
+    {
         int nMax = Math.max( 1, nAttempts );
         long lDelay = Math.max( 0, lDelayMillis );
         for ( int i = 1;; i++ )
         {
+            if ( watchdog != null )
+            {
+                watchdog.setAttempt( i );
+            }
             try
             {
                 attempt.run( );

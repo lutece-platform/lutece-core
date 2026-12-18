@@ -34,6 +34,7 @@
 package fr.paris.lutece.portal.service.filter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
 
@@ -48,18 +49,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Answers 503 (Service Unavailable) while the Lutece services are not started: during the startup (with a Retry-After header), and after a
- * failed startup. The portal page then shows the generic startup failure page with the 503 status; the other dynamic resources (back
- * office, REST, servlets) get a short 503 answer. The static resources (styles, scripts, images, fonts) are served, the failure page uses
- * them. Once the services are started, the filter does nothing.
+ * Answers 503 (Service Unavailable) while the Lutece services are not started: during the startup, and after a failed startup. Every dynamic
+ * resource (portal pages, back office, REST, servlets, error pages) gets the short 503 answer of the filter, with Retry-After and Cache-Control
+ * no-store: the rest of the chain is never called, so nothing reads the database or uses the template engine, and the cause of a failure is
+ * never shown (it is in the log). The static resources (styles, scripts, images, fonts) are served. Once the services are started, the filter
+ * does nothing. It must be the first filter of the chain for the REQUEST, FORWARD and ERROR dispatches (web.xml): an include only happens in a
+ * request the filter let through.
  */
 public class StartupStateFilter implements Filter
 {
-    /** The delay (seconds) given in the Retry-After header during the startup */
+    /** The delay (seconds) given in the Retry-After header */
     static final String RETRY_AFTER_SECONDS = "10";
     static final String HEADER_RETRY_AFTER = "Retry-After";
-    private static final String PATH_PORTAL = "/jsp/site/Portal.jsp";
-    private static final Set<String> ROOT_PATHS = Set.of( "", "/", "/index.jsp", "/index.html" );
     private static final Set<String> STATIC_EXTENSIONS = Set.of( "css", "js", "map", "png", "jpg", "jpeg", "gif", "svg", "ico", "webp", "woff",
             "woff2", "ttf", "eot", "otf" );
     private static final String MESSAGE_STARTING = "Service unavailable: the application is starting.";
@@ -72,8 +73,6 @@ public class StartupStateFilter implements Filter
     {
         /** the request goes on, unchanged */
         PASS,
-        /** the request goes on to the portal, which shows the startup failure page, with the status 503 */
-        FAILURE_PAGE,
         /** the filter answers 503 */
         UNAVAILABLE
     }
@@ -97,11 +96,6 @@ public class StartupStateFilter implements Filter
             case PASS:
                 chain.doFilter( request, response );
                 break;
-            case FAILURE_PAGE:
-                httpResponse.setStatus( HttpServletResponse.SC_SERVICE_UNAVAILABLE );
-                httpResponse.setHeader( "Cache-Control", "no-store" );
-                chain.doFilter( request, response );
-                break;
             default:
                 sendUnavailable( httpResponse, state );
                 break;
@@ -123,15 +117,12 @@ public class StartupStateFilter implements Filter
         {
             return Decision.PASS;
         }
-        if ( state == StartupState.FAILED && isPortal( strPath ) )
-        {
-            return Decision.FAILURE_PAGE;
-        }
         return Decision.UNAVAILABLE;
     }
 
     /**
-     * Answers 503 with a short text, and Retry-After during the startup
+     * Answers 503 with a short fixed text, Retry-After and Cache-Control no-store. On an error dispatch, what the failed request may have written
+     * is discarded.
      *
      * @param response
      *            the response
@@ -142,14 +133,24 @@ public class StartupStateFilter implements Filter
      */
     static void sendUnavailable( HttpServletResponse response, StartupState state ) throws IOException
     {
+        if ( !response.isCommitted( ) )
+        {
+            response.resetBuffer( );
+        }
         response.setStatus( HttpServletResponse.SC_SERVICE_UNAVAILABLE );
         response.setHeader( "Cache-Control", "no-store" );
-        if ( state == StartupState.STARTING )
-        {
-            response.setHeader( HEADER_RETRY_AFTER, RETRY_AFTER_SECONDS );
-        }
+        response.setHeader( HEADER_RETRY_AFTER, RETRY_AFTER_SECONDS );
         response.setContentType( "text/plain;charset=UTF-8" );
-        response.getWriter( ).print( ( state == StartupState.STARTING ) ? MESSAGE_STARTING : MESSAGE_FAILED );
+        String strMessage = ( state == StartupState.STARTING ) ? MESSAGE_STARTING : MESSAGE_FAILED;
+        try
+        {
+            response.getWriter( ).print( strMessage );
+        }
+        catch( IllegalStateException e )
+        {
+            // the output stream is already used (error dispatch)
+            response.getOutputStream( ).write( strMessage.getBytes( StandardCharsets.UTF_8 ) );
+        }
     }
 
     /**
@@ -162,16 +163,6 @@ public class StartupStateFilter implements Filter
         String strServletPath = request.getServletPath( );
         String strPathInfo = request.getPathInfo( );
         return ( ( strServletPath != null ) ? strServletPath : "" ) + ( ( strPathInfo != null ) ? strPathInfo : "" );
-    }
-
-    /**
-     * @param strPath
-     *            a path
-     * @return true for the portal page or the root of the webapp (which forwards to the portal page)
-     */
-    private static boolean isPortal( String strPath )
-    {
-        return PATH_PORTAL.equals( strPath ) || ROOT_PATHS.contains( strPath );
     }
 
     /**
