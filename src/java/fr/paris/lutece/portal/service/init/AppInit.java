@@ -40,11 +40,13 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import jakarta.enterprise.inject.spi.CDI;
 import jakarta.servlet.ServletContext;
 import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
@@ -84,6 +86,8 @@ public final class AppInit
 
 
     private static final StartupStatus _status = new StartupStatus( );
+    // the LuteceStartedEvent is fired once only, whatever the number of calls of initServices
+    private static final AtomicBoolean _bStartedEventFired = new AtomicBoolean( );
     // the errors that follow a failed startup in the log are consequences of it: the root cause is the startup failure
     static final String MESSAGE_FAILURE_CONSEQUENCES = "The services are not started until a restart (the requests are answered with 503)."
             + " A bean creation or deployment error logged after this line is a consequence of this failure, not its cause";
@@ -183,6 +187,7 @@ public final class AppInit
             _logger.warn( "The startup of the Lutece services has already been attempted (state {}): it is not run again", _status.getState( ) );
             return;
         }
+        long lDuration = 0;
         try
         {
             // Initialize and run StartUp services
@@ -242,6 +247,7 @@ public final class AppInit
             _status.started( );
             long endTime = System.currentTimeMillis(); 
             long duration = endTime - startTime; 
+            lDuration = duration;
             logStartupTime( );
             // Start datastore's cache after all processes that may use Datastore
             DatastoreService.startCache( );
@@ -266,6 +272,38 @@ public final class AppInit
                 throw (Error) e;
             }
         }
+        fireStartedEvent( _status, _bStartedEventFired, lDuration, _logger );
+    }
+
+    /**
+     * Fires the {@link LuteceStartedEvent} on the current (startup) thread, once only and only if the services are started. An exception thrown by an
+     * observer is logged and does not change the startup state.
+     *
+     * @param status
+     *            the startup status
+     * @param bFired
+     *            true once the event has been fired
+     * @param lDurationMillis
+     *            the duration of the startup in milliseconds
+     * @param logger
+     *            the logger
+     * @return true if the event has been fired by this call
+     */
+    static boolean fireStartedEvent( StartupStatus status, AtomicBoolean bFired, long lDurationMillis, Logger logger )
+    {
+        if ( status.getState( ) != StartupState.STARTED || !bFired.compareAndSet( false, true ) )
+        {
+            return false;
+        }
+        try
+        {
+            CDI.current( ).getBeanManager( ).getEvent( ).fire( new LuteceStartedEvent( lDurationMillis ) );
+        }
+        catch( RuntimeException e )
+        {
+            logger.error( "An observer of the Lutece started event failed: the services stay started", e );
+        }
+        return true;
     }
 
     /**
