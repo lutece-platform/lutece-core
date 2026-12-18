@@ -96,8 +96,27 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
 
     // instance vars
     private static Logger _logger = MVCUtils.getLogger( );
+    /**
+     * The request attribute holding the response of the request being processed. An admin bean is session scoped: one instance serves
+     * every request of the session, so the response of a request is kept on that request, never on the bean.
+     */
+    private static final String ATTRIBUTE_RESPONSE = MVCAdminJspBean.class.getName( ) + ".response";
     private Controller _controller = getClass( ).getAnnotation( Controller.class );
+    /**
+     * The response of the last request that entered {@link #processController}.
+     *
+     * @deprecated shared by every request of the session when the bean is session scoped: two overlapping requests overwrite it. Kept
+     *             only as a fallback for the helpers that do not receive the request ({@code download}) and for a request that did not go
+     *             through {@link #processController}. The response of a request is read from that request.
+     */
+    @Deprecated
     private transient HttpServletResponse _response;
+    /**
+     * The last request that entered {@link #processController}.
+     *
+     * @deprecated shared by every request of the session when the bean is session scoped, like {@link #_response}
+     */
+    @Deprecated
     private transient HttpServletRequest _request;
     @Inject
     private SecurityTokenHandler _securityTokenHandler;
@@ -137,6 +156,10 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
      */
     public String processController( HttpServletRequest request, HttpServletResponse response ) throws AccessDeniedException
     {
+        // The response is kept on the request, so that overlapping requests of one session (double click, two tabs) each write and
+        // redirect on their own response. This fixes the response only: the other instance fields of a session scoped bean are still
+        // shared by overlapping requests.
+        request.setAttribute( ATTRIBUTE_RESPONSE, response );
         _response = response;
         _request = request;
         init( request, _controller.right( ) );
@@ -307,7 +330,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
      * @throws InvocationTargetException if the underlying method throws an exception
      */
      private void processResponseBody(Method m, HttpServletRequest request) throws IllegalAccessException, IllegalArgumentException, InvocationTargetException {
-         HttpServletResponse response = _response;
+         HttpServletResponse response = getResponse( request );
          Object[] args = getServletParameterBinder().bindParameters(request, m);
          getValidationService().validateParameters(this, m, args);
 
@@ -645,7 +668,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
             String finalUrl = event.getLocation( ).toString();
             _logger.debug("Redirecting to final target: {}", finalUrl);        
             
-            _response.sendRedirect( finalUrl );
+            getResponse( request ).sendRedirect( finalUrl );
             MVCUtils.markResponseWritten( request );
         }
         catch( IOException e )
@@ -846,6 +869,22 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
             AppLogService.error( "An error occured while writing the downloaded data", e );
             throw new AppException( "An error occured while writing the downloaded data", e );
         }
+    }
+
+    /**
+     * Gives the response of a request processed by {@link #processController}. It is read from the request, not from the bean, which
+     * serves every request of the session. The response of the last request that entered the controller is the fallback, for a request that
+     * did not go through {@link #processController}.
+     *
+     * @param request
+     *            the request
+     * @return the response of the request
+     */
+    private HttpServletResponse getResponse( HttpServletRequest request )
+    {
+        Object response = ( request != null ) ? request.getAttribute( ATTRIBUTE_RESPONSE ) : null;
+
+        return ( response instanceof HttpServletResponse ) ? (HttpServletResponse) response : _response;
     }
 
     /**
