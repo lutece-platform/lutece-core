@@ -84,6 +84,9 @@ public final class AppInit
 
 
     private static final StartupStatus _status = new StartupStatus( );
+    // the errors that follow a failed startup in the log are consequences of it: the root cause is the startup failure
+    static final String MESSAGE_FAILURE_CONSEQUENCES = "The services are not started until a restart (the requests are answered with 503)."
+            + " A bean creation or deployment error logged after this line is a consequence of this failure, not its cause";
     private static long startTime;
     private static boolean _bLog4jConfigurationFileSet;
 
@@ -308,11 +311,11 @@ public final class AppInit
         if ( e instanceof DatabaseUnavailableException )
         {
             // the stack of the connection failure is already in the log
-            logger.error( "The startup of the Lutece services failed: {}", e.getMessage( ) );
+            logger.error( "The startup of the Lutece services failed: {}. " + MESSAGE_FAILURE_CONSEQUENCES, e.getMessage( ) );
         }
         else
         {
-            logger.error( "The startup of the Lutece services failed", e );
+            logger.error( "The startup of the Lutece services failed. " + MESSAGE_FAILURE_CONSEQUENCES, e );
         }
         _status.failed( e );
         try

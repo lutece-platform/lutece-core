@@ -54,6 +54,8 @@ import org.eclipse.microprofile.config.ConfigProvider;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
+import fr.paris.lutece.portal.service.init.AppInit;
+import fr.paris.lutece.portal.service.init.StartupState;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -135,6 +137,31 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     }
 
     /**
+     * Gives the period of the refresh of the cache and plugin status from the database. No refresh after a failed startup: the services are not
+     * started, and an unmanaged thread reading the database would outlive a deployment that fails afterwards.
+     *
+     * @param strProviderClassName
+     *            the class name of the caching provider
+     * @param nConfigured
+     *            the period set by lutece.cache.status.refreshSeconds, null if not set
+     * @param state
+     *            the state of the startup of the services
+     * @return the period in seconds, 0 or less for no refresh
+     */
+    static int getStatusRefreshSeconds( String strProviderClassName, Integer nConfigured, StartupState state )
+    {
+        if ( state == StartupState.FAILED )
+        {
+            return 0;
+        }
+        if ( nConfigured != null )
+        {
+            return nConfigured;
+        }
+        return strProviderClassName.startsWith( EHCACHE_PACKAGE ) ? 0 : DEFAULT_STATUS_REFRESH_SECONDS;
+    }
+
+    /**
      * With a provider shared by several instances (any provider but Ehcache), reads periodically the status of the
      * caches saved in the database, so that enabling or disabling a cache from the back office of one instance applies
      * to every instance. Property lutece.cache.status.refreshSeconds: the period, 30 s by default with a shared
@@ -145,9 +172,13 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
     private void startStatusRefresh( CachingProvider cachingProvider )
     {
-        boolean bDistributed = !cachingProvider.getClass( ).getName( ).startsWith( EHCACHE_PACKAGE );
-        int nSeconds = ConfigProvider.getConfig( ).getOptionalValue( PROPERTY_STATUS_REFRESH, Integer.class )
-                .orElse( bDistributed ? DEFAULT_STATUS_REFRESH_SECONDS : 0 );
+        StartupState state = AppInit.getStartupState( );
+        int nSeconds = getStatusRefreshSeconds( cachingProvider.getClass( ).getName( ),
+                ConfigProvider.getConfig( ).getOptionalValue( PROPERTY_STATUS_REFRESH, Integer.class ).orElse( null ), state );
+        if ( state == StartupState.FAILED )
+        {
+            logger.info( "The startup of the Lutece services failed: the cache and plugin status are not refreshed from the database" );
+        }
         if ( nSeconds <= 0 )
         {
             return;
