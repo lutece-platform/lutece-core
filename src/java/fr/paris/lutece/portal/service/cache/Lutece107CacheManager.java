@@ -36,6 +36,7 @@ package fr.paris.lutece.portal.service.cache;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
+import java.util.Collections;
 import java.util.Properties;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -60,13 +61,30 @@ import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
 
 /**
- * Provides cache object for cacheable services
+ * Provides cache object for cacheable services.
+ * <p>
+ * The JCache CacheManager is closed when the application stops (cache service shutdown event or destruction of the bean, whichever comes first),
+ * with every provider. With Hazelcast and lutece.cache.jcache.config.uri, the provider gets the property hazelcast.config.location, and closing
+ * the manager also shuts down the Hazelcast instance it created. The Hazelcast setups measured on the multi-instance bench (LUT-36267):
+ * </p>
+ * <ul>
+ * <li>client provider (com.hazelcast.client.cache.HazelcastClientCachingProvider) with the configuration of a client: the multi-instance setup.
+ * The client is created for the Lutece cache, owned by Lutece and shut down when the application stops: a restart leaves no client behind;</li>
+ * <li>member provider with a member owned by Lutece (its own configuration and port): shut down when the application stops, likewise;</li>
+ * <li>NOT supported: a member provider configured with the configuration of the Liberty sessionCache member. The Hazelcast library of the
+ * application (another class loader) does not find the session member: it starts a second member, which fails to bind the port, and the
+ * application does not start.</li>
+ * </ul>
+ * <p>
+ * A Hazelcast provider given as a shared library, without lutece.cache.jcache.config.uri, has not been tested.
+ * </p>
  */
 @ApplicationScoped
 public class Lutece107CacheManager implements ILutece107CacheManager
@@ -85,8 +103,8 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     private static final String PROPERTY_STATUS_REFRESH = "lutece.cache.status.refreshSeconds";
     private static final int DEFAULT_STATUS_REFRESH_SECONDS = 30;
 
-    private CacheManager _manager;
-    private ScheduledExecutorService _statusRefresh;
+    private volatile CacheManager _manager;
+    private volatile ScheduledExecutorService _statusRefresh;
  
     @Inject
     @ConfigProperty(name="lutece.cache.jcache.cachingprovider", defaultValue=DEFAULT_JSR107_CACHING_PROVIDER)
@@ -126,14 +144,75 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     }
     /**
      * Closing the cache manager when the web application stops
+     *
+     * @param event
+     *            the shutdown event fired by {@link CacheService#shutdown( )}
      */
     public void cacheShutDownEvent( @Observes CacheService.ShutDownEvent event )
     {
-        if ( _statusRefresh != null )
+        shutdown( "the cache service shutdown event" );
+    }
+
+    /**
+     * Stops the status refresh and closes the cache manager when the container destroys this bean, in case the cache service shutdown event was not
+     * fired (the context is destroyed without AppInitListener.contextDestroyed, or before it). Does nothing more if the shutdown event already did it.
+     */
+    @PreDestroy
+    public void preDestroy( )
+    {
+        shutdown( "the destruction of the bean" );
+    }
+
+    /**
+     * Stops the status refresh thread and closes the cache manager. Idempotent: the shutdown event and the destruction of the bean both call it, in
+     * any order. A failure of the caching provider while closing is logged, never thrown.
+     *
+     * @param strOrigin
+     *            what asked for the shutdown, for the log
+     */
+    private synchronized void shutdown( String strOrigin )
+    {
+        ScheduledExecutorService statusRefresh = _statusRefresh;
+        if ( statusRefresh != null && !statusRefresh.isShutdown( ) )
         {
-            _statusRefresh.shutdownNow( );
+            statusRefresh.shutdownNow( );
+            logger.debug( "Cache status refresh stopped by {}", strOrigin );
         }
-    	_manager.close();
+        CacheManager manager = _manager;
+        if ( manager == null || manager.isClosed( ) )
+        {
+            logger.debug( "Cache manager already closed or never created when {} asked to close it", strOrigin );
+            return;
+        }
+        try
+        {
+            manager.close( );
+            logger.debug( "Cache manager closed by {}", strOrigin );
+        }
+        catch( RuntimeException e )
+        {
+            logger.warn( "Error while closing the cache manager on {}: {}", strOrigin, e.toString( ) );
+            logger.debug( "Cache manager close error", e );
+        }
+    }
+
+    /**
+     * Tells whether the cache manager is closed (or was never created): after the shutdown, a bean destroyed later may still touch a cache from its
+     * own @PreDestroy; the manager then answers as if there were no cache instead of throwing
+     *
+     * @param strOperation
+     *            the operation asked, for the log
+     * @return true if the manager is closed
+     */
+    private boolean isClosedFor( String strOperation )
+    {
+        CacheManager manager = _manager;
+        if ( manager == null || manager.isClosed( ) )
+        {
+            logger.debug( "Cache manager closed: {} ignored", strOperation );
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -216,6 +295,10 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     @Override
     public <K, V, C extends Configuration<K, V>> Cache<K, V> createCache( String strCacheName, C configuration ) throws IllegalArgumentException 
     {
+        if ( isClosedFor( "createCache " + strCacheName ) )
+        {
+            return null;
+        }
         return _manager.createCache(strCacheName, configuration);
     }
     /**
@@ -224,7 +307,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     @Override
     public void close( )
     {
-        _manager.close();
+        shutdown( "a call to close" );
     }
     /**
      * {@inheritDoc }
@@ -259,6 +342,10 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
 	@Override
 	public <K, V> Cache<K, V> getCache(String cacheName) {
+		if ( isClosedFor( "getCache " + cacheName ) )
+		{
+			return null;
+		}
 		return _manager.getCache(cacheName);
 	}
 	/**
@@ -266,6 +353,10 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
 	@Override
 	public Iterable<String> getCacheNames() {
+		if ( isClosedFor( "getCacheNames" ) )
+		{
+			return Collections.emptyList( );
+		}
 		return _manager.getCacheNames( );
 	}
 	/**
@@ -273,6 +364,10 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
 	@Override
 	public void destroyCache(String cacheName) {
+		if ( isClosedFor( "destroyCache " + cacheName ) )
+		{
+			return;
+		}
 		_manager.destroyCache(cacheName);
 	}
 	/**
@@ -280,6 +375,10 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
 	@Override
 	public void enableManagement(String cacheName, boolean enabled) {
+		if ( isClosedFor( "enableManagement " + cacheName ) )
+		{
+			return;
+		}
 		_manager.enableManagement(cacheName, enabled);
 	}
 	/**
@@ -287,6 +386,10 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
 	@Override
 	public void enableStatistics(String cacheName, boolean enabled) {
+		if ( isClosedFor( "enableStatistics " + cacheName ) )
+		{
+			return;
+		}
 		_manager.enableStatistics(cacheName, enabled);
 	}
 	/**
@@ -294,7 +397,8 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
 	@Override
 	public boolean isClosed() {
-		return _manager.isClosed( );
+		CacheManager manager = _manager;
+		return manager == null || manager.isClosed( );
 	}
 	/**
      * {@inheritDoc }
@@ -308,6 +412,10 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
 	@Override
 	public <K, V> Cache<K, V> getCache(String cacheName, Class<K> keyType, Class<V> valueType) {
+		if ( isClosedFor( "getCache " + cacheName ) )
+		{
+			return null;
+		}
 		return _manager.getCache(cacheName, keyType, valueType);
 	}
 	 /**
