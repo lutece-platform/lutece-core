@@ -83,9 +83,7 @@ public final class AppInit
     public static final String LOG4J_CONFIGURATION_FILE_PROPERTY = "log4j.configurationFile";
 
 
-    private static boolean _bInitSuccessfull;
-    private static String _strLoadingFailureCause;
-    private static String _strLoadingFailureDetails;
+    private static final StartupStatus _status = new StartupStatus( );
     private static long startTime;
     private static boolean _bLog4jConfigurationFileSet;
 
@@ -175,7 +173,13 @@ public final class AppInit
      */
     public static void initServices( ServletContext context, String strConfPath)
     {    	  
-    	Logger _logger = LogManager.getLogger( LOGGER_LUTECE_INIT );    	
+    	Logger _logger = LogManager.getLogger( LOGGER_LUTECE_INIT );
+        // the startup is attempted once: a failure is final, the services are not initialized twice
+        if ( !_status.begin( ) )
+        {
+            _logger.warn( "The startup of the Lutece services has already been attempted (state {}): it is not run again", _status.getState( ) );
+            return;
+        }
         try
         {
             // Initialize and run StartUp services
@@ -188,20 +192,8 @@ public final class AppInit
 			// BeanUtil initialization, considering Lutèce availables locales and date
 			// format properties
 			BeanUtil.init( );
-			// Initializes the connection pools
-			try {
-				AppConnectionService.init( strConfPath, FILE_PROPERTIES_DATABASE, "portal" );
-				AppLogService.info( "Creating connexions pool 'portal'." );			
-			} catch (LuteceInitException e) {
-				_logger.error("Error ininitialised service", e);
-				_strLoadingFailureCause = e.getMessage( );
-	            Throwable cause = e.getCause( );
-	            while ( cause != null )
-	            {
-	                _strLoadingFailureDetails = cause.getMessage( );
-	                cause = cause.getCause( );
-	            }
-			}
+			// Initializes the connection pools and waits for the database, before the services that use it
+			initDatabase( strConfPath, _logger );
 			StartUpServiceManager.initializeEarlyInitializationServices( );
 			// The database scripts ran: the cache settings are read once for the caches created during the startup
 			CacheConfigUtil.beginStartupMemo( );
@@ -244,7 +236,7 @@ public final class AppInit
             ContentPostProcessorService.init( );
 
             CacheConfigUtil.endStartupMemo( );
-            _bInitSuccessfull = true;
+            _status.started( );
             long endTime = System.currentTimeMillis(); 
             long duration = endTime - startTime; 
             logStartupTime( );
@@ -262,17 +254,72 @@ public final class AppInit
                     .append("   Lutece application services started in : ").append(duration/1000.0 ).append(" secondes \n");                      
             _logger.info( sbBanner.toString( ) );                                          
         }
-        catch( Exception e)
+        catch( Exception | Error e )
         {
         	CacheConfigUtil.endStartupMemo( );
-        	_logger.error("Error ininitialised service", e);
-            _strLoadingFailureCause = e.getMessage( );
-            Throwable cause = e.getCause( );
-            while ( cause != null )
+            fail( e, _logger );
+            if ( e instanceof Error )
             {
-                _strLoadingFailureDetails = cause.getMessage( );
-                cause = cause.getCause( );
+                throw (Error) e;
             }
+        }
+    }
+
+    /**
+     * Initializes the connection pools and waits for the database: the attempt is repeated while the database is not reachable
+     * (properties lutece.startup.database.attempts and lutece.startup.database.delay in seconds)
+     *
+     * @param strConfPath
+     *            The relative path to the config files
+     * @param logger
+     *            the logger
+     * @throws Exception
+     *             if the pools could not be created or the database is not reachable
+     */
+    private static void initDatabase( String strConfPath, Logger logger ) throws Exception
+    {
+        int nAttempts = AppPropertiesService.getPropertyInt( DatabaseStartupWait.PROPERTY_ATTEMPTS, DatabaseStartupWait.DEFAULT_ATTEMPTS );
+        long lDelayMillis = AppPropertiesService.getPropertyLong( DatabaseStartupWait.PROPERTY_DELAY, DatabaseStartupWait.DEFAULT_DELAY_SECONDS ) * 1000L;
+        DatabaseStartupWait.waitForDatabase( ( ) -> {
+            AppConnectionService.init( strConfPath, FILE_PROPERTIES_DATABASE, AppConnectionService.DEFAULT_POOL_NAME );
+            AppConnectionService.checkConnection( );
+        }, nAttempts, lDelayMillis, Thread::sleep, logger );
+        AppLogService.info( "Connection pool 'portal' created, the database is reachable." );
+    }
+
+    /**
+     * Marks the startup as failed (final), and stops what the core started before the failure
+     *
+     * @param e
+     *            the failure
+     * @param logger
+     *            the logger
+     */
+    private static void fail( Throwable e, Logger logger )
+    {
+        if ( _status.getState( ) == StartupState.STARTED )
+        {
+            // the services started: a failure after that (startup time, banner) does not stop them
+            logger.error( "Error after the startup of the services", e );
+            return;
+        }
+        if ( e instanceof DatabaseUnavailableException )
+        {
+            // the stack of the connection failure is already in the log
+            logger.error( "The startup of the Lutece services failed: {}", e.getMessage( ) );
+        }
+        else
+        {
+            logger.error( "The startup of the Lutece services failed", e );
+        }
+        _status.failed( e );
+        try
+        {
+            AppDaemonService.shutdown( );
+        }
+        catch( Exception ex )
+        {
+            logger.error( "Error while stopping the daemons after the startup failure", ex );
         }
     }
     /**
@@ -305,7 +352,27 @@ public final class AppInit
      */
     public static boolean isWebappSuccessfullyLoaded( )
     {
-        return _bInitSuccessfull;
+        return _status.getState( ) == StartupState.STARTED;
+    }
+
+    /**
+     * Gives the state of the startup of the services
+     *
+     * @return STARTING (not started yet or starting), STARTED or FAILED (final; the cause is given by {@link #getLoadingFailureCause( )})
+     */
+    public static StartupState getStartupState( )
+    {
+        return _status.getState( );
+    }
+
+    /**
+     * Tells whether the startup of the services has been attempted: it is run once only
+     *
+     * @return true if the startup has been attempted
+     */
+    public static boolean isInitAttempted( )
+    {
+        return _status.isAttempted( );
     }
     /**
      * Checks if the system property `log4j.configurationFile` is set.
@@ -325,7 +392,7 @@ public final class AppInit
      */
     public static String getLoadingFailureCause( )
     {
-        return _strLoadingFailureCause;
+        return _status.getFailureCause( );
     }
 
     /**
@@ -335,7 +402,7 @@ public final class AppInit
      */
     public static String getLoadingFailureDetails( )
     {
-        return _strLoadingFailureDetails;
+        return _status.getFailureDetails( );
     }
 
     /**

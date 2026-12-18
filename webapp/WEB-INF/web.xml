@@ -13,6 +13,18 @@
         <display-name>Lutece Main Listener</display-name>
         <listener-class>fr.paris.lutece.portal.service.sessionlistener.MainHttpSessionListener</listener-class>
     </listener>
+    <!-- first filter: answers 503 while the Lutece services are not started (starting, or failed startup) -->
+    <filter>
+        <filter-name>startupStateFilter</filter-name>
+        <filter-class>fr.paris.lutece.portal.service.filter.StartupStateFilter</filter-class>
+        <async-supported>true</async-supported>
+    </filter>
+    <filter-mapping>
+        <filter-name>startupStateFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+        <dispatcher>FORWARD</dispatcher>
+        <dispatcher>REQUEST</dispatcher>
+    </filter-mapping>
     <filter>
         <filter-name>pageSecurityHeaderFilter</filter-name>
         <filter-class>fr.paris.lutece.portal.service.filter.PageSecurityHeaderFilter</filter-class>

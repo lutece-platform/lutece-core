@@ -43,6 +43,7 @@ import fr.paris.lutece.util.pool.service.ConnectionService;
 import java.io.InputStream;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 
 /**
  * This class provides a Database Connection Service based on pooled connections.
@@ -121,7 +122,32 @@ public final class AppConnectionService
      */
     public static void releasePool( )
     {
-        _poolManager.release( );
+        if ( _poolManager != null )
+        {
+            _poolManager.release( );
+        }
+    }
+
+    /**
+     * Checks that a connection to the database of the default pool can be obtained, then gives it back. A failure is thrown, not logged:
+     * used to wait for the database at startup.
+     *
+     * @throws SQLException
+     *             if no connection could be obtained
+     */
+    public static void checkConnection( ) throws SQLException
+    {
+        if ( _poolManager == null || _connectionService == null )
+        {
+            throw new AppException( "The connection pool is not initialized" );
+        }
+        ConnectionService cs = _poolManager.getConnectionService( _connectionService.getPoolName( ) );
+        if ( cs == null )
+        {
+            throw new AppException( "The pool " + _connectionService.getPoolName( ) + " is not defined" );
+        }
+        Connection conn = cs.getConnectionOrThrow( );
+        cs.freeConnection( conn );
     }
 
     /**

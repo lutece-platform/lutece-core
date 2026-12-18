@@ -131,9 +131,24 @@ public class ConnectionPool implements DataSource
             }
             catch( SQLException e )
             {
-                throw new AppException( "SQL Error executing command : " + e.toString( ), e );
+                // the database may not be reachable yet: the pool is created anyway, the connections are opened on demand. The startup
+                // waits for the database (AppInit) and logs the failure.
+                _logger.warn( "The initial connections of the pool could not be opened: {}", e.getMessage( ) );
+                return;
             }
         }
+    }
+
+    /**
+     * Returns a connection from the pool, the failure being thrown and not logged
+     *
+     * @return An open connection
+     * @throws SQLException
+     *             The SQL exception
+     */
+    public Connection getConnectionOrThrow( ) throws SQLException
+    {
+        return getConnection( _nTimeOut * 1000L );
     }
 
     /**

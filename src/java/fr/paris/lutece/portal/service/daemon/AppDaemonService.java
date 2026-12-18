@@ -451,8 +451,12 @@ public final class AppDaemonService
      * Performs the shutdown of the DaemonFactory.
      */
     public static void shutdown( )
-    {  	
-       _executor.shutdown( );
+    {
+        // nothing to stop if the startup failed before the daemons were initialized
+        if ( _executor != null )
+        {
+            _executor.shutdown( );
+        }
     }
 
     /**

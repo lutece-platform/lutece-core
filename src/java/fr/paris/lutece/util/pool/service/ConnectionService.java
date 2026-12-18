@@ -34,6 +34,7 @@
 package fr.paris.lutece.util.pool.service;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 
 import java.util.Map;
 
@@ -54,6 +55,24 @@ public interface ConnectionService
      * @return A database connection
      */
     Connection getConnection( );
+
+    /**
+     * Get a connection, the failure being thrown rather than logged (used to wait for the database at startup). The connection is given
+     * back with {@link #freeConnection(Connection)}.
+     *
+     * @return A database connection, never null
+     * @throws SQLException
+     *             if no connection could be obtained
+     */
+    default Connection getConnectionOrThrow( ) throws SQLException
+    {
+        Connection conn = getConnection( );
+        if ( conn == null )
+        {
+            throw new SQLException( "No connection available from the pool " + getPoolName( ) );
+        }
+        return conn;
+    }
 
     /**
      * Release the connection

@@ -242,6 +242,18 @@ public final class PoolManager
     }
 
     /**
+     * Returns the connection service of a pool
+     *
+     * @param strPoolName
+     *            The pool name
+     * @return the connection service, null if the pool does not exist
+     */
+    public ConnectionService getConnectionService( String strPoolName )
+    {
+        return _pools.get( strPoolName );
+    }
+
+    /**
      * Returns a connection to pool.
      *
      * @param strPoolName

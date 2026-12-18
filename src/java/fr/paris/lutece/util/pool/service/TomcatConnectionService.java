@@ -58,6 +58,19 @@ public class TomcatConnectionService implements ConnectionService
      * {@inheritDoc}
      */
     @Override
+    public Connection getConnectionOrThrow( ) throws SQLException
+    {
+        if ( _ds == null )
+        {
+            throw new SQLException( "The pool " + getPoolName( ) + " is not initialized" );
+        }
+        return _ds.getConnection( );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Connection getConnection( )
     {
         Connection conn = null;

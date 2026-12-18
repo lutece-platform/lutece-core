@@ -197,6 +197,19 @@ public class LuteceConnectionService implements ConnectionService
     }
 
     /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Connection getConnectionOrThrow( ) throws SQLException
+    {
+        if ( _connPool == null )
+        {
+            throw new SQLException( "The pool " + getPoolName( ) + " is not initialized" );
+        }
+        return _connPool.getConnectionOrThrow( );
+    }
+
+    /**
      * Free the connection
      * 
      * @param conn

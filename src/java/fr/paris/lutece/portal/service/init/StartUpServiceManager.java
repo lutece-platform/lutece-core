@@ -80,9 +80,13 @@ public final class StartUpServiceManager
                         AppLogService.info("StartUp service processed successfully: {}", serviceName);
                     } catch (Exception e) {
 
-                        // In case of error, display an error message and throw exception if the service is marked as critical
+                        // A critical service stops the startup: the failure is logged once, by AppInit
+                        if ( service.isCriticalService( ) )
+                        {
+                            AppLogService.error( "Critical StartUp service failed: {}", serviceName );
+                            throw e;
+                        }
                         AppLogService.error("Error while processing StartUp service: {}", serviceName, e);
-                        if(service.isCriticalService())throw e;
                     }
                 });
     }
