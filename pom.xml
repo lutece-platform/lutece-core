@@ -35,6 +35,16 @@
 	</repositories>
 
     <dependencies>
+        <!-- Tests only (LUT-36269): the CronTrigger of jakarta.jakartaee-api 10.0.0 (Concurrency 3.0.0/3.0.1) throws
+             ArrayIndexOutOfBoundsException in nextHour when the current hour is before the first hour of the cron.
+             The runtime (Open Liberty concurrent-3.0, API 3.0.4) has the fix; this version gives the tests the fixed class.
+             It must stay the first dependency, so that it comes before jakartaee-api on the test classpath. -->
+        <dependency>
+            <groupId>jakarta.enterprise.concurrent</groupId>
+            <artifactId>jakarta.enterprise.concurrent-api</artifactId>
+            <version>3.1.1</version>
+            <scope>test</scope>
+        </dependency>
         
         <!--  Compile Dependencies commons-collections:3.2.2-->
         <dependency>
