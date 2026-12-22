@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.file.implementation;
 
+import java.util.Optional;
+
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import fr.paris.lutece.portal.service.file.IFileDownloadUrlService;
@@ -41,6 +43,7 @@ import fr.paris.lutece.portal.service.file.IFileStoreService;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.CdiHelper;
+import fr.paris.lutece.portal.service.util.ConfigValueUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
@@ -60,17 +63,30 @@ public class DefaultFileStoreServiceProviderProducer {
     public static final String PUBLIC_IMAGE_PROVIDER_NAME = "publicImageFileStoreProvider";
 
     
-    // Configuration properties with validation
+    private static final String PROPERTY_FILE_STORE_SERVICE = "lutece.defaultFileServiceProvider.fileStoreService";
+    private static final String PROPERTY_RBAC_SERVICE = "lutece.defaultFileServiceProvider.rbacService";
+    private static final String PROPERTY_DOWNLOAD_SERVICE = "lutece.defaultFileServiceProvider.downloadService";
+    // the values of the core configuration (config.properties)
+    static final String DEFAULT_FILE_STORE_SERVICE = "localDatabaseFileService";
+    static final String DEFAULT_RBAC_SERVICE = "defaultFileNoRBACService";
+    static final String DEFAULT_DOWNLOAD_SERVICE = "defaultFileDownloadService";
+
+    // Optional: a property missing or given an empty value by the operator (configDropins or environment variable, empty entry of a
+    // Kubernetes ConfigMap) made the deployment fail (SRCFG02000, SRCFG00040); it is now the service of the core configuration (LUT-36318)
     @Inject
-    @ConfigProperty(name = "lutece.defaultFileServiceProvider.fileStoreService")
+    @ConfigProperty( name = PROPERTY_FILE_STORE_SERVICE )
+    private Optional<String> fileStoreImplValue = Optional.empty( );
+
+    @Inject
+    @ConfigProperty( name = PROPERTY_RBAC_SERVICE )
+    private Optional<String> rbacImplValue = Optional.empty( );
+
+    @Inject
+    @ConfigProperty( name = PROPERTY_DOWNLOAD_SERVICE )
+    private Optional<String> downloadImplValue = Optional.empty( );
+
     private String fileStoreImplName;
-    
-    @Inject
-    @ConfigProperty(name = "lutece.defaultFileServiceProvider.rbacService") 
     private String rbacImplName;
-    
-    @Inject
-    @ConfigProperty(name = "lutece.defaultFileServiceProvider.downloadService")
     private String downloadImplName;
     
     // CDI service injection using Instance<T> for optional dependencies
@@ -86,9 +102,9 @@ public class DefaultFileStoreServiceProviderProducer {
     @PostConstruct
     private void validateConfiguration() {
     	 AppLogService.info("Initializing DefaultFileStoreServiceProviderProducer");
-    	 requireNonBlank(fileStoreImplName, "lutece.defaultFileServiceProvider.fileStoreService");
-    	 requireNonBlank(rbacImplName, "lutece.defaultFileServiceProvider.rbacService");
-    	 requireNonBlank(downloadImplName, "lutece.defaultFileServiceProvider.downloadService");
+    	 fileStoreImplName = getImplName( fileStoreImplValue, PROPERTY_FILE_STORE_SERVICE, DEFAULT_FILE_STORE_SERVICE );
+    	 rbacImplName = getImplName( rbacImplValue, PROPERTY_RBAC_SERVICE, DEFAULT_RBAC_SERVICE );
+    	 downloadImplName = getImplName( downloadImplValue, PROPERTY_DOWNLOAD_SERVICE, DEFAULT_DOWNLOAD_SERVICE );
     	 AppLogService.info("Configuration validated successfully");
     }
     
@@ -136,24 +152,6 @@ public class DefaultFileStoreServiceProviderProducer {
     }
     
     /**
-     * Validates that a given configuration property value is not {@code null} or blank.
-     * <p>
-     * This method is typically used to ensure that mandatory configuration properties
-     * are correctly defined before the application context is fully initialized.
-     * If the provided value is missing or contains only whitespace, an
-     * {@link IllegalStateException} is thrown, stopping the initialization process.
-     * </p>
-     *
-     * <h4>Example:</h4>
-     * <pre>{@code
-     * requireNonBlank(fileStoreImplName, "lutece.defaultFileServiceProvider.fileStoreService");
-     * }</pre>
-     *
-     * @param value the configuration property value to validate; may be {@code null}
-     * @param propertyName the name of the property being validated, used in the error message
-     * @throws IllegalStateException if the value is {@code null} or blank
-     */
-    /**
      * Produces the provider of the public images (resource type public_image_resource): the same services as the default provider, with
      * its own name, so that its files are stored with their own origin and only them are served to anonymous visitors by /image
      *
@@ -168,10 +166,24 @@ public class DefaultFileStoreServiceProviderProducer {
                 CdiHelper.resolve( downloadServices, downloadImplName ), CdiHelper.resolve( rbacServices, rbacImplName ), false );
     }
 
-    private void requireNonBlank(String value, String propertyName) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException("Property '" + propertyName + "' is required and must not be blank");
-        }
+    /**
+     * Gives the name of the implementation of a service: the configured name, or the service of the core configuration if the property is
+     * missing, empty or blank
+     *
+     * @param configured
+     *            the injected value
+     * @param strProperty
+     *            the name of the property, for the log
+     * @param strDefault
+     *            the service of the core configuration
+     * @return the name of the implementation
+     */
+    static String getImplName( Optional<String> configured, String strProperty, String strDefault )
+    {
+        return ConfigValueUtil.getValue( configured ).orElseGet( ( ) -> {
+            AppLogService.info( "Property {} not set or empty: service {} used", strProperty, strDefault );
+            return strDefault;
+        } );
     }
     
     @PreDestroy

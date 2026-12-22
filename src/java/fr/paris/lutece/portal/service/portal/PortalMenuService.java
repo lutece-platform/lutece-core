@@ -48,7 +48,6 @@ import fr.paris.lutece.portal.web.menu.MenuItem;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 import org.apache.commons.lang3.StringUtils;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -87,9 +86,6 @@ public class PortalMenuService
     @Inject
 	@LuteceCache(cacheName = SERVICE_NAME, keyType = String.class, valueType = String.class, enable = true)
 	private Lutece107Cache<String, String> _cachePortalMenu;
-    @Inject
-    @ConfigProperty( name = "lutece.style.menu.xsl", defaultValue = "false" )
-    private boolean _bUseXslStylesheet;
     
     PortalMenuService( )
     {

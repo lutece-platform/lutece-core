@@ -61,6 +61,7 @@ import fr.paris.lutece.portal.service.init.StartupState;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.portal.service.util.ConfigValueUtil;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -154,7 +155,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
     static String getCachingProviderClass( Optional<String> configured )
     {
-        return configured.map( String::trim ).filter( strValue -> !strValue.isEmpty( ) ).orElse( DEFAULT_JSR107_CACHING_PROVIDER );
+        return ConfigValueUtil.getValue( configured, DEFAULT_JSR107_CACHING_PROVIDER );
     }
 
     /**
@@ -166,7 +167,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
     static String getConfigUri( Optional<String> configured )
     {
-        return configured.map( String::trim ).filter( strValue -> !strValue.isEmpty( ) && !VALUE_NULL.equalsIgnoreCase( strValue ) ).orElse( null );
+        return ConfigValueUtil.getValue( configured ).filter( strValue -> !VALUE_NULL.equalsIgnoreCase( strValue ) ).orElse( null );
     }
 
     /**

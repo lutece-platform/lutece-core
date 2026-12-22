@@ -34,12 +34,14 @@
 package fr.paris.lutece.portal.service.init;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.StreamSupport;
 
 import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
 
 import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.ConfigValueUtil;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.spi.BeforeBeanDiscovery;
@@ -59,9 +61,17 @@ public class UninstalledPluginExtension implements Extension
                 .toList( );
         for ( String key : listUninstalledPluginsKeys )
         {
-            String strValue = config.getValue( key, String.class );
-            System.setProperty( key, strValue );
-            AppLogService.debug( "Uninstalled plugin key found and set as system property: {} / {} ", key, strValue );
+            // an empty value is a missing property for MicroProfile Config: getValue would make the deployment fail (LUT-36318)
+            Optional<String> value = ConfigValueUtil.getValue( config.getOptionalValue( key, String.class ) );
+            if ( value.isPresent( ) )
+            {
+                System.setProperty( key, value.get( ) );
+                AppLogService.debug( "Uninstalled plugin key found and set as system property: {} / {} ", key, value.get( ) );
+            }
+            else
+            {
+                AppLogService.debug( "Uninstalled plugin key found with an empty value, ignored: {}", key );
+            }
         }
     }
 

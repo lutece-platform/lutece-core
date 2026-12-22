@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.Timer;
 import java.util.concurrent.BlockingQueue;
@@ -50,6 +51,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.portal.service.util.ConfigValueUtil;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.concurrent.CronTrigger;
 import jakarta.enterprise.concurrent.ManagedScheduledExecutorService;
@@ -85,9 +87,11 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
     private Map<String, ScheduledFuture<DaemonManagedTask>> _scheduledFutures;
     private volatile boolean _bShuttingDown;
     private int _maxAwaitTerminationDelay;
+    // Optional: an empty value given by the operator is missing for MicroProfile Config, and a String injection point would make the
+    // deployment fail (LUT-36318); an empty or blank value is the zone of the system
     @Inject
     @ConfigProperty(name = "daemon.zoneId")
-    private String _zoneId;
+    private Optional<String> _zoneId = Optional.empty( );
 
     /**
      * Constructor
@@ -190,10 +194,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
                 ScheduledFuture sf = null;
                 if ( null != entry.getCron( ) && !"".equals( entry.getCron( ) ) )
                 {
-                    ZoneId zoneId = ZoneId.systemDefault( );
-                    if (null != _zoneId) {
-                        zoneId = ZoneId.of( _zoneId );
-                    }
+                    ZoneId zoneId = ConfigValueUtil.getValue( _zoneId ).map( ZoneId::of ).orElseGet( ZoneId::systemDefault );
                     CronTrigger trigger = new CronTrigger( entry.getCron( ), zoneId );
                     sf = _managedScheduledExecutorService.schedule( daemonManagedTask ,  trigger );
                     AppLogService.debug( "Preparing daemon {} for cron scheduling", ( ) -> entry.getId( ) );

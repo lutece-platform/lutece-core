@@ -38,6 +38,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 import org.eclipse.microprofile.config.Config;
@@ -72,10 +73,25 @@ public class SecurityTokenFilterAdmin implements Filter
     @Override
     public void init( FilterConfig filterConfig ) throws ServletException
     {
-        Config config = ConfigProvider.getConfig( );
-        _excludedResources = StreamSupport.stream( config.getPropertyNames( ).spliterator( ), false )
+        _excludedResources = getExcludedResources( ConfigProvider.getConfig( ) );
+    }
+
+    /**
+     * Gives the resources excluded from the token validation by the properties *.securityTokenFilterAdmin.exclude. A property given an empty
+     * value excludes nothing: it is a missing property for MicroProfile Config, and getValue would make the initialization of the filter fail
+     * (LUT-36318).
+     *
+     * @param config
+     *            the configuration
+     * @return the excluded resources
+     */
+    static Set<String> getExcludedResources( Config config )
+    {
+        return StreamSupport.stream( config.getPropertyNames( ).spliterator( ), false )
                 .filter( n -> n.endsWith( EXCLUDED_RESOURCES_CONFIG ) )
-                .flatMap( n -> Arrays.stream( config.getValue( n, String [ ].class ) ) )
+                .flatMap( n -> config.getOptionalValue( n, String [ ].class ).map( Arrays::stream ).orElseGet( Stream::empty ) )
+                .map( String::trim )
+                .filter( s -> !s.isEmpty( ) )
                 .collect( Collectors.toSet( ) );
     }
 
