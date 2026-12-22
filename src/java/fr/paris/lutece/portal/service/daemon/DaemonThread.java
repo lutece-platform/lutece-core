@@ -98,9 +98,17 @@ public class DaemonThread implements Runnable
                 if ( PluginService.isPluginEnable( daemon.getPluginName( ) ) )
                 {
                     _entry.setInProgress( true );
-                    daemon.run( );
-                    _entry.setLastRunLogs( daemon.getLastRunLogs( ) );
-                    _entry.setInProgress( false );
+
+                    try
+                    {
+                        daemon.run( );
+                        _entry.setLastRunLogs( daemon.getLastRunLogs( ) );
+                    }
+                    finally
+                    {
+                        // a daemon that fails must not stay "in progress" until the next restart
+                        _entry.setInProgress( false );
+                    }
                 }
                 else
                 {
