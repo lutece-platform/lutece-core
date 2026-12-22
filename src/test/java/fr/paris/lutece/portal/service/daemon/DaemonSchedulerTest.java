@@ -138,6 +138,91 @@ public class DaemonSchedulerTest extends LuteceTestCase
     }
 
     /**
+     * LUT-36335: a run refused by the executor is logged and does not end the coordinator thread; its slot is freed, so the daemon can run again
+     */
+    @Test
+    public void testCoordinatorSurvivesARefusedRun( ) throws Exception
+    {
+        java.util.concurrent.atomic.AtomicBoolean bRefuse = new java.util.concurrent.atomic.AtomicBoolean( true );
+        ExecutorService executor = new ExecutorServiceForDaemonTests( ( ) -> new TestExecutorService( runnable -> {
+            if ( bRefuse.getAndSet( false ) )
+            {
+                throw new java.util.concurrent.RejectedExecutionException( "refused by the test" );
+            }
+            new Thread( runnable ).start( );
+        } ) );
+        DaemonScheduler scheduler = new DaemonScheduler( );
+        scheduler.initDaemonScheduler( new LinkedBlockingQueue<>( ), executor, _managedThreadFactory, _managedScheduledExecutorService );
+        try ( fr.paris.lutece.portal.service.util.ErrorLogCapture capture = new fr.paris.lutece.portal.service.util.ErrorLogCapture( ) )
+        {
+            DaemonEntry refused = TestDaemon.makeDaemonEntry( "JUNIT-refused-run" );
+            assertTrue( scheduler.enqueue( refused, 0L, TimeUnit.MILLISECONDS ) );
+
+            // the coordinator is still alive: another daemon runs
+            DaemonEntry other = TestDaemon.makeDaemonEntry( "JUNIT-after-refused-run" );
+            TestDaemon otherDaemon = (TestDaemon) other.getDaemon( );
+            assertTrue( scheduler.enqueue( other, 0L, TimeUnit.MILLISECONDS ) );
+            otherDaemon.go( );
+            otherDaemon.waitForCompletion( );
+
+            // the slot of the refused run was freed: the daemon runs again
+            TestDaemon refusedDaemon = (TestDaemon) refused.getDaemon( );
+            assertTrue( scheduler.enqueue( refused, 0L, TimeUnit.MILLISECONDS ) );
+            refusedDaemon.go( );
+            refusedDaemon.waitForCompletion( );
+
+            assertTrue( capture.getErrors( ).stream( ).anyMatch( strError -> strError.contains( "JUNIT-refused-run" ) ),
+                    "the refused run is logged: " + capture.getErrors( ) );
+        }
+        finally
+        {
+            scheduler.shutdown( );
+        }
+    }
+
+    /**
+     * LUT-36335: when the periodic task of a scheduled daemon fails to enqueue a run, the schedule goes on and the next period runs the daemon
+     */
+    @Test
+    public void testScheduleSurvivesAFailedEnqueue( ) throws Exception
+    {
+        java.util.concurrent.atomic.AtomicBoolean bFail = new java.util.concurrent.atomic.AtomicBoolean( true );
+        BlockingQueue<DaemonEntry> queue = new LinkedBlockingQueue<>( )
+        {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public boolean offer( DaemonEntry entry )
+            {
+                if ( bFail.getAndSet( false ) )
+                {
+                    throw new IllegalStateException( "enqueue failed by the test" );
+                }
+                return super.offer( entry );
+            }
+        };
+        ExecutorService executor = new ExecutorServiceForDaemonTests( ( ) -> new TestExecutorService( runnable -> new Thread( runnable ).start( ) ) );
+        DaemonScheduler scheduler = new DaemonScheduler( );
+        scheduler.initDaemonScheduler( queue, executor, _managedThreadFactory, _managedScheduledExecutorService );
+        DaemonEntry entry = TestDaemon.makeDaemonEntry( "JUNIT-schedule-after-failed-enqueue" );
+        try ( fr.paris.lutece.portal.service.util.ErrorLogCapture capture = new fr.paris.lutece.portal.service.util.ErrorLogCapture( ) )
+        {
+            scheduler.schedule( entry, 0L, TimeUnit.MILLISECONDS );
+            // the first period fails, the next one (1 s later) runs the daemon
+            TestDaemon daemon = (TestDaemon) entry.getDaemon( );
+            daemon.go( );
+            daemon.waitForCompletion( );
+            assertTrue( capture.getErrors( ).stream( ).anyMatch( strError -> strError.contains( "JUNIT-schedule-after-failed-enqueue" ) ),
+                    "the failed enqueue is logged: " + capture.getErrors( ) );
+        }
+        finally
+        {
+            scheduler.unSchedule( entry );
+            scheduler.shutdown( );
+        }
+    }
+
+    /**
      * Build DaemonScheduler
      * 
      * @return

@@ -294,31 +294,58 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
             // execute them
             for ( DaemonEntry entry : queued )
             {
-                RunnableWrapper runnable = null;
-                synchronized( _executingDaemons )
-                {
-                    runnable = _executingDaemons.get( entry.getId( ) );
-                    if ( runnable != null )
-                    {
-                        // already executing; schedule a new run after this one
-                        runnable.shouldEnqueueAgain( );
-                        runnable = null;
-                    }
-                    else
-                    {
-                        runnable = new RunnableWrapper( entry );
-                        _executingDaemons.put( entry.getId( ), runnable );
-                    }
-                }
-                if ( runnable != null )
-                {
-                    _executor.execute( runnable );
-                }
+                startRun( entry );
             }
             // prepare next iteration
             queued.clear( );
         }
         while ( !Thread.interrupted( ) );
+    }
+
+    /**
+     * Starts a run of a daemon on the executor, or asks the running one to run again once it ends. Whatever is thrown is logged and does not reach
+     * the loop of the coordinator: a refused run (RejectedExecutionException) or an Error must not end the coordinator thread, otherwise no daemon
+     * of the site runs anymore (LUT-36335).
+     *
+     * @param entry
+     *            the daemon to run
+     */
+    private void startRun( DaemonEntry entry )
+    {
+        RunnableWrapper runnable = null;
+        try
+        {
+            synchronized( _executingDaemons )
+            {
+                RunnableWrapper executing = _executingDaemons.get( entry.getId( ) );
+                if ( executing != null )
+                {
+                    // already executing; schedule a new run after this one
+                    executing.shouldEnqueueAgain( );
+                }
+                else
+                {
+                    runnable = new RunnableWrapper( entry );
+                    _executingDaemons.put( entry.getId( ), runnable );
+                }
+            }
+            if ( runnable != null )
+            {
+                _executor.execute( runnable );
+            }
+        }
+        catch( RuntimeException | Error e )
+        {
+            if ( runnable != null )
+            {
+                // the run did not start: free its slot, otherwise the daemon would be seen as running for ever
+                synchronized( _executingDaemons )
+                {
+                    _executingDaemons.remove( entry.getId( ), runnable );
+                }
+            }
+            AppLogService.error( "The run of the daemon " + entry.getId( ) + " could not be started", e );
+        }
     }
 
     @Override
@@ -441,7 +468,23 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
         @Override
         public void run( )
         {
-            enqueue( _entry );
+            // An exception thrown here would end the schedule of the daemon for good (the later runs of a periodic task are suppressed): it is
+            // logged and the next period runs as planned (LUT-36335)
+            try
+            {
+                enqueue( _entry );
+            }
+            catch( RuntimeException | Error e )
+            {
+                if ( _bShuttingDown )
+                {
+                    AppLogService.debug( "The scheduled run of the daemon {} is not enqueued: the scheduler is shutting down", _entry.getId( ) );
+                }
+                else
+                {
+                    AppLogService.error( "The scheduled run of the daemon " + _entry.getId( ) + " could not be enqueued", e );
+                }
+            }
         }
 
         /**
