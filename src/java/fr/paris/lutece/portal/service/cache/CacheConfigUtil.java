@@ -102,7 +102,8 @@ public class CacheConfigUtil {
 	    	logger.info("Pre-configuring cache manager with URI: {} and caching provider: {}", uriValue, cachingProvider.getClass().getName());
 	        URI uriToReturn = null;
 	        final URI configuredUri;
-	        if (uriValue != null && !uriValue.isEmpty()) {
+	        // an empty or blank value is no URI (LUT-36274)
+	        if (uriValue != null && !uriValue.isBlank()) {
 	            try {
 	                configuredUri = new URI(uriValue);           
 	            } catch (URISyntaxException e) {
@@ -122,7 +123,7 @@ public class CacheConfigUtil {
 	            case HAZELCAST_SERVER_IMPL_PROVIDER:
 	            case HAZELCAST_CLIENT_PROVIDER:
 	            case HAZELCAST_CLIENT_IMPL_PROVIDER:
-	                if (uriValue != null) {
+	                if (configuredUri != null) {
 	                    properties.setProperty("hazelcast.config.location", uriValue);
 	                    //uriToReturn= configuredUri;
 	                }

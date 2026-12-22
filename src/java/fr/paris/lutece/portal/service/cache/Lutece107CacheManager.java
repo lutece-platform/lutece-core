@@ -37,6 +37,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Collections;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -96,6 +97,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     private static final String KEY_PREFIX = "core.cache.status.";
   
     private final static String DEFAULT_JSR107_CACHING_PROVIDER="org.ehcache.jsr107.EhcacheCachingProvider";
+    private static final String VALUE_NULL = "null";
    
     private static final Logger logger = LogManager.getLogger(CacheConfigUtil.CACHE_LOGGER_NAME);
 
@@ -106,13 +108,15 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     private volatile CacheManager _manager;
     private volatile ScheduledExecutorService _statusRefresh;
  
+    // Optional: a property given an empty value by the operator (configDropins or environment variable, empty entry of a Kubernetes ConfigMap)
+    // is missing for MicroProfile Config, and a String injection point would make the deployment fail (LUT-36274)
     @Inject
-    @ConfigProperty(name="lutece.cache.jcache.cachingprovider", defaultValue=DEFAULT_JSR107_CACHING_PROVIDER)
-    private  String cachingProviderClass;    
-    
+    @ConfigProperty( name = "lutece.cache.jcache.cachingprovider" )
+    private Optional<String> cachingProviderClass = Optional.empty( );
+
     @Inject
-    @ConfigProperty(name="lutece.cache.jcache.config.uri", defaultValue="null" )
-    private  String uriValue;
+    @ConfigProperty( name = "lutece.cache.jcache.config.uri" )
+    private Optional<String> uriValue = Optional.empty( );
 
 
     /**
@@ -128,12 +132,11 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     public void initCacheService() {
     		logger.info("start init Lutece107CacheManager");
     		loadCachesConfig( );
-            CachingProvider cachingProvider = Caching.getCachingProvider(cachingProviderClass);                       
+            CachingProvider cachingProvider = Caching.getCachingProvider( getCachingProviderClass( cachingProviderClass ) );
             Properties properties = new Properties();
-            uriValue= "null".equals(uriValue)?null:uriValue;
             URI uri = null;
 			try {
-				uri = CacheConfigUtil.preConfigureCacheManager(uriValue, cachingProvider, properties);
+				uri = CacheConfigUtil.preConfigureCacheManager( getConfigUri( uriValue ), cachingProvider, properties );
 			} catch (IOException e) {
 				logger.error(" Error Uri CacheManager", e);
 			}
@@ -142,6 +145,30 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     		logger.info(" Lutece107CacheManager initialized ");
 
     }
+    /**
+     * Gives the class name of the caching provider: an empty or blank value, or no value, is the default provider (Ehcache)
+     *
+     * @param configured
+     *            the value of lutece.cache.jcache.cachingprovider
+     * @return the class name of the caching provider
+     */
+    static String getCachingProviderClass( Optional<String> configured )
+    {
+        return configured.map( String::trim ).filter( strValue -> !strValue.isEmpty( ) ).orElse( DEFAULT_JSR107_CACHING_PROVIDER );
+    }
+
+    /**
+     * Gives the URI of the configuration of the caching provider: an empty or blank value, "null" or no value means no URI
+     *
+     * @param configured
+     *            the value of lutece.cache.jcache.config.uri
+     * @return the URI, trimmed, or null if there is none
+     */
+    static String getConfigUri( Optional<String> configured )
+    {
+        return configured.map( String::trim ).filter( strValue -> !strValue.isEmpty( ) && !VALUE_NULL.equalsIgnoreCase( strValue ) ).orElse( null );
+    }
+
     /**
      * Closing the cache manager when the web application stops
      *
