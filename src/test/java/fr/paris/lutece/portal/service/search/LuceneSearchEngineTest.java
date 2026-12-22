@@ -46,10 +46,13 @@ import org.apache.lucene.index.IndexWriter;
 import org.apache.lucene.index.IndexWriterConfig;
 import org.apache.lucene.index.IndexWriterConfig.OpenMode;
 import org.apache.lucene.store.Directory;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.business.page.Page;
+import fr.paris.lutece.portal.service.daemon.AppDaemonService;
+import fr.paris.lutece.portal.service.daemon.DaemonEntry;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.MokeLuteceAuthentication;
@@ -63,13 +66,14 @@ import jakarta.inject.Inject;
  */
 public class LuceneSearchEngineTest extends LuteceTestCase
 {
-    private static boolean firstRun = true;
+    private static final String INDEXER_DAEMON_ID = "indexer";
+    private static final long INDEXER_DAEMON_WAIT_MILLIS = 60000L;
+    private static Boolean _bIndexerDaemonInitialState;
     private @Inject SearchEngine _engine;
 
     /* mimic initialization in IndexationService.processIndexing */
-    private IndexWriter getIndexWriter( ) throws Exception
+    private IndexWriter getIndexWriter( Directory dir ) throws Exception
     {
-        Directory dir = IndexationService.getDirectoryIndex( );
         IndexWriterConfig conf = new IndexWriterConfig( IndexationService.getAnalyser( ) );
         conf.setOpenMode( OpenMode.CREATE );
         return new IndexWriter( dir, conf );
@@ -78,32 +82,84 @@ public class LuceneSearchEngineTest extends LuteceTestCase
     @BeforeEach
     protected void setUp( ) throws Exception
     {
-        if ( firstRun )
+        // The indexer daemon of the test JVM (started by AppInit, or again by other tests) rebuilds the same index
+        // with IndexationService.processIndexing: it must neither hold the write lock nor wipe the test documents
+        stopIndexerDaemon( );
+
+        FieldType ft = new FieldType( StringField.TYPE_STORED );
+        ft.setOmitNorms( false );
+        Document doc = new Document( );
+        doc.add( new Field( SearchItem.FIELD_DATE, "2014-06-06", ft ) );
+        doc.add( new Field( SearchItem.FIELD_CONTENTS, "lutecefoo lutecebar", TextField.TYPE_NOT_STORED ) );
+        doc.add( new StringField( SearchItem.FIELD_METADATA, "lutecetag", Field.Store.NO ) );
+
+        doc.add( new Field( SearchItem.FIELD_TYPE, "lutecetype", ft ) );
+        doc.add( new Field( SearchItem.FIELD_ROLE, "role1", ft ) );
+
+        Document doc2 = new Document( );
+        doc2.add( new Field( SearchItem.FIELD_CONTENTS, "lutecebaz", TextField.TYPE_NOT_STORED ) );
+        doc2.add( new Field( SearchItem.FIELD_ROLE, Page.ROLE_NONE, ft ) );
+
+        // Not using IndexationService.write(doc) because it needs to be
+        // called by IndexationService.processIndexing() (or else it throws null pointer exception).
+        // processIndexing is static synchronized: holding the class lock keeps any other indexing out while the
+        // index of the test is written. The index is written before each test, so that one failure cannot empty it
+        // for the next tests.
+        synchronized( IndexationService.class )
         {
-            firstRun = false;
-
-            FieldType ft = new FieldType( StringField.TYPE_STORED );
-            ft.setOmitNorms( false );
-            Document doc = new Document( );
-            doc.add( new Field( SearchItem.FIELD_DATE, "2014-06-06", ft ) );
-            doc.add( new Field( SearchItem.FIELD_CONTENTS, "lutecefoo lutecebar", TextField.TYPE_NOT_STORED ) );
-            doc.add( new StringField( SearchItem.FIELD_METADATA, "lutecetag", Field.Store.NO ) );
-
-            doc.add( new Field( SearchItem.FIELD_TYPE, "lutecetype", ft ) );
-            doc.add( new Field( SearchItem.FIELD_ROLE, "role1", ft ) );
-
-            // Not using IndexationService.write(doc) because it needs to be
-            // called by IndexationService.processIndexing() (or else it throws null pointer exception)
-            IndexWriter indexWriter = getIndexWriter( );
-            indexWriter.addDocument( doc );
-
-            doc = new Document( );
-            doc.add( new Field( SearchItem.FIELD_CONTENTS, "lutecebaz", TextField.TYPE_NOT_STORED ) );
-            doc.add( new Field( SearchItem.FIELD_ROLE, Page.ROLE_NONE, ft ) );
-            indexWriter.addDocument( doc );
-
-            indexWriter.close( );
+            try ( Directory dir = IndexationService.getDirectoryIndex( ); IndexWriter indexWriter = getIndexWriter( dir ) )
+            {
+                indexWriter.addDocument( doc );
+                indexWriter.addDocument( doc2 );
+            }
         }
+    }
+
+    /**
+     * Restarts the indexer daemon if it was running before the tests of this class
+     */
+    @AfterAll
+    protected static void restoreIndexerDaemon( )
+    {
+        if ( Boolean.TRUE.equals( _bIndexerDaemonInitialState ) )
+        {
+            AppDaemonService.startDaemon( INDEXER_DAEMON_ID );
+        }
+        _bIndexerDaemonInitialState = null;
+    }
+
+    /**
+     * Stops the indexer daemon and waits for the end of a run in progress
+     *
+     * @throws InterruptedException
+     *             if interrupted while waiting
+     */
+    private static void stopIndexerDaemon( ) throws InterruptedException
+    {
+        DaemonEntry entry = AppDaemonService.getDaemonEntry( INDEXER_DAEMON_ID );
+
+        if ( entry == null )
+        {
+            return;
+        }
+
+        if ( _bIndexerDaemonInitialState == null )
+        {
+            _bIndexerDaemonInitialState = entry.isRunning( );
+        }
+
+        if ( entry.isRunning( ) )
+        {
+            AppDaemonService.stopDaemon( INDEXER_DAEMON_ID );
+        }
+
+        long lDeadline = System.currentTimeMillis( ) + INDEXER_DAEMON_WAIT_MILLIS;
+
+        while ( entry.isInProgress( ) && System.currentTimeMillis( ) < lDeadline )
+        {
+            Thread.sleep( 50 );
+        }
+        assertFalse( "The indexer daemon is still running after " + INDEXER_DAEMON_WAIT_MILLIS + " ms", entry.isInProgress( ) );
     }
 
     @Test
