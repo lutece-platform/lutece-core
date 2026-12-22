@@ -223,6 +223,29 @@ public class DaemonSchedulerTest extends LuteceTestCase
     }
 
     /**
+     * LUT-36336: the health of the scheduler tells when the coordinator thread is dead, and not during the shutdown
+     */
+    @Test
+    public void testCoordinatorHealth( ) throws Exception
+    {
+        DaemonScheduler scheduler = buildDaemonScheduler( );
+        try
+        {
+            assertTrue( scheduler.isCoordinatorAlive( ) );
+            assertEquals( 0, scheduler.countEndedSchedules( ) );
+            Thread coordinator = scheduler.getCoordinatorThread( );
+            coordinator.interrupt( );
+            coordinator.join( 10_000L );
+            assertFalse( scheduler.isCoordinatorAlive( ), "the coordinator ended without a shutdown: it is reported dead" );
+        }
+        finally
+        {
+            scheduler.shutdown( );
+        }
+        assertTrue( scheduler.isCoordinatorAlive( ), "no false dead coordinator during the shutdown" );
+    }
+
+    /**
      * Build DaemonScheduler
      * 
      * @return

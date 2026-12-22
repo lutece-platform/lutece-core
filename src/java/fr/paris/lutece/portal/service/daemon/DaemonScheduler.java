@@ -303,6 +303,37 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
     }
 
     /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isCoordinatorAlive( )
+    {
+        Thread coordinator = _coordinatorThread;
+        return _bShuttingDown || coordinator == null || coordinator.isAlive( );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int countEndedSchedules( )
+    {
+        // read under the lock of schedule and unSchedule, so that a schedule being cancelled is not counted
+        synchronized( _scheduledDaemons )
+        {
+            return (int) _scheduledFutures.values( ).stream( ).filter( future -> future != null && future.isDone( ) ).count( );
+        }
+    }
+
+    /**
+     * @return the coordinator thread, for the tests
+     */
+    Thread getCoordinatorThread( )
+    {
+        return _coordinatorThread;
+    }
+
+    /**
      * Starts a run of a daemon on the executor, or asks the running one to run again once it ends. Whatever is thrown is logged and does not reach
      * the loop of the coordinator: a refused run (RejectedExecutionException) or an Error must not end the coordinator thread, otherwise no daemon
      * of the site runs anymore (LUT-36335).

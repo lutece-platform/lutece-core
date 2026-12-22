@@ -259,6 +259,26 @@ public final class AppDaemonService
     }
 
     /**
+     * Tells whether the coordinator thread of the daemons is alive: when it is dead no daemon runs anymore and only a restart repairs it
+     *
+     * @return true if the coordinator is alive, and true before the daemons are initialized
+     */
+    public static boolean isDaemonCoordinatorAlive( )
+    {
+        return _executor == null || _executor.isCoordinatorAlive( );
+    }
+
+    /**
+     * Counts the daemon schedules that ended without being unscheduled
+     *
+     * @return the number of ended schedules, 0 before the daemons are initialized
+     */
+    public static int countEndedDaemonSchedules( )
+    {
+        return ( _executor == null ) ? 0 : _executor.countEndedSchedules( );
+    }
+
+    /**
      * Tells whether a daemon is running, i.e. scheduled for execution.
      *
      * @param strDaemonKey

@@ -92,4 +92,24 @@ public interface IDaemonScheduler
         return false;
     }
 
+    /**
+     * Tells whether the coordinator thread, which starts the runs of the daemons, is alive. When it is dead no daemon runs anymore.
+     *
+     * @return true if the coordinator is alive, and always true before the start and during the shutdown of the scheduler
+     */
+    default boolean isCoordinatorAlive( )
+    {
+        return true;
+    }
+
+    /**
+     * Counts the daemon schedules that ended without being unscheduled: such a daemon is still shown as running but is not run anymore
+     *
+     * @return the number of ended schedules
+     */
+    default int countEndedSchedules( )
+    {
+        return 0;
+    }
+
 }
