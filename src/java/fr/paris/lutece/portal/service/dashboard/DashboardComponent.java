@@ -257,8 +257,28 @@ public abstract class DashboardComponent implements IDashboardComponent
         }
         else
         {
-            strKey = _plugin.getName( ) + ".dashboardComponent." + _strName + ".description";
+            strKey = getPluginKeysPrefix( _plugin.getName( ) ) + ".dashboardComponent." + _strName + ".description";
         }
         return I18nService.getLocalizedString( strKey, locale );
+    }
+
+    /**
+     * Gets the prefix of the i18n keys of a plugin. A module is registered as a plugin named &lt;plugin&gt;-&lt;module&gt; (e.g. appointment-resource), while
+     * its keys are read from the bundle of the module, with the prefix module.&lt;plugin&gt;.&lt;module&gt; (e.g. module.appointment.resource).
+     *
+     * @param strPluginName
+     *            the name of the plugin
+     * @return the prefix of the i18n keys of the plugin
+     */
+    static String getPluginKeysPrefix( String strPluginName )
+    {
+        int nPos = strPluginName.indexOf( '-' );
+
+        if ( nPos > 0 && nPos < strPluginName.length( ) - 1 )
+        {
+            return "module." + strPluginName.substring( 0, nPos ) + "." + strPluginName.substring( nPos + 1 );
+        }
+
+        return strPluginName;
     }
 }

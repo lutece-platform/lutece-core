@@ -37,6 +37,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 
+import org.apache.commons.lang3.StringUtils;
+
 import jakarta.validation.ConstraintViolation;
 
 import fr.paris.lutece.portal.service.i18n.I18nService;
@@ -110,7 +112,9 @@ public final class ValidationErrorUtil
 
         String strKey = config.getFieldKeysPrefix( ) + strField;
 
-        String strFieldName = I18nService.getLocalizedString( strKey, locale );
+        // Without a prefix of field keys (e.g. the validation of the parameters of an MVC action, whose path is method.argN.field), the key is
+        // not an i18n key: do not look it up, which would only log a warning for each violation
+        String strFieldName = StringUtils.isBlank( config.getFieldKeysPrefix( ) ) ? "" : I18nService.getLocalizedString( strKey, locale );
 
         // if the key isn't found
         if ( strFieldName.equals( "" ) )
