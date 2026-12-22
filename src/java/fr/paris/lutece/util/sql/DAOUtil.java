@@ -49,7 +49,9 @@ import java.sql.Ref;
 import java.sql.ResultSet;
 import java.sql.RowId;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.SQLXML;
+import java.sql.Savepoint;
 import java.sql.Statement;
 import java.sql.Time;
 import java.sql.Timestamp;
@@ -406,6 +408,92 @@ public class DAOUtil implements AutoCloseable
         {
             throw freeAfterError( e );
         }
+    }
+
+    /**
+     * Executes the update request, typically an insert, for which a violation of an integrity constraint (a duplicate key inserted by a concurrent
+     * request or instance) is an expected outcome rather than an error: the violation is returned as false, logged in debug only, and no
+     * {@link AppException} (with its critical log) is built. Any other SQL error is thrown as by {@link #executeUpdate()}.
+     * <p>
+     * In a transaction, the statement runs inside a savepoint that is rolled back on a violation, so that the transaction can go on (PostgreSQL
+     * aborts the whole transaction after a failed statement otherwise).
+     * </p>
+     *
+     * @return true if the request was executed, false if it violated an integrity constraint (nothing was changed)
+     * @since 8.1
+     */
+    public boolean executeUpdateUnlessConstraintViolation( )
+    {
+        Savepoint savepoint = null;
+        Connection connection = null;
+        try
+        {
+            if ( _bTransactionnal )
+            {
+                // the connection of the transaction (the _connection field is not set in a transaction)
+                connection = _statement.getConnection( );
+                savepoint = connection.setSavepoint( );
+            }
+            _returnedRowCount = _statement.executeUpdate( );
+            if ( savepoint != null )
+            {
+                connection.releaseSavepoint( savepoint );
+            }
+            return true;
+        }
+        catch( SQLException e )
+        {
+            if ( !isIntegrityConstraintViolation( e ) )
+            {
+                throw freeAfterError( e );
+            }
+            if ( savepoint != null )
+            {
+                try
+                {
+                    connection.rollback( savepoint );
+                }
+                catch( SQLException eRollback )
+                {
+                    e.addSuppressed( eRollback );
+                    throw freeAfterError( e );
+                }
+            }
+            _logger.debug( "Integrity constraint violation, expected by the caller: {} (SQLState {})", e.getMessage( ), e.getSQLState( ) );
+            return false;
+        }
+    }
+
+    /**
+     * Tells whether an SQL error is an integrity constraint violation (duplicate key...), in a portable way: the JDBC
+     * {@link SQLIntegrityConstraintViolationException} (MariaDB, MySQL, HSQLDB) or the SQL standard SQLState class 23 (PostgreSQL 23505...), in the
+     * error or its causes
+     *
+     * @param e
+     *            the SQL error
+     * @return true for an integrity constraint violation
+     */
+    public static boolean isIntegrityConstraintViolation( Throwable e )
+    {
+        Throwable cause = e;
+        int nDepth = 0;
+        while ( cause != null && nDepth++ < 20 )
+        {
+            if ( cause instanceof SQLIntegrityConstraintViolationException )
+            {
+                return true;
+            }
+            if ( cause instanceof SQLException )
+            {
+                String strSqlState = ( (SQLException) cause ).getSQLState( );
+                if ( strSqlState != null && strSqlState.startsWith( "23" ) )
+                {
+                    return true;
+                }
+            }
+            cause = cause.getCause( );
+        }
+        return false;
     }
 
     /**

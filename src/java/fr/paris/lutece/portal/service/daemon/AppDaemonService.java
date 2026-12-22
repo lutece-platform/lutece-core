@@ -157,7 +157,8 @@ public final class AppDaemonService
         if ( !DatastoreService.existsInstanceKey( strIntervalKey ) )
         {
             strIntervalKeyDefaultValue = getDefaultInterval( entry.getId( ) );
-            DatastoreService.setInstanceDataValue( strIntervalKey, strIntervalKeyDefaultValue );
+            // another instance starting at the same time may write it first: its value is kept
+            DatastoreService.insertInstanceDataValueIfAbsent( strIntervalKey, strIntervalKeyDefaultValue );
         }
 
         String strIntervalKeyValue = DatastoreService.getInstanceDataValue( strIntervalKey, strIntervalKeyDefaultValue );
@@ -183,7 +184,7 @@ public final class AppDaemonService
             strOnStartupDefaultValue = AppPropertiesService.getProperty( KEY_DAEMON + entry.getId( ) + ".onstartup", "0" ).equals( "1" )
                     ? DatastoreService.VALUE_TRUE
                     : DatastoreService.VALUE_FALSE;
-            DatastoreService.setInstanceDataValue( strOnStartupKey, strOnStartupDefaultValue );
+            DatastoreService.insertInstanceDataValueIfAbsent( strOnStartupKey, strOnStartupDefaultValue );
         }
 
         String strOnStarupvalue = DatastoreService.getInstanceDataValue( strOnStartupKey, strOnStartupDefaultValue );
@@ -198,7 +199,7 @@ public final class AppDaemonService
         if ( !DatastoreService.existsInstanceKey( strCronKey ) )
         {
             strCronKeyDefaultValue = AppPropertiesService.getProperty( KEY_DAEMON + entry.getId( ) + PROPERTY_DAEMON_CRON, "" );
-            DatastoreService.setInstanceDataValue( strCronKey, strCronKeyDefaultValue );
+            DatastoreService.insertInstanceDataValueIfAbsent( strCronKey, strCronKeyDefaultValue );
         }
         String strCronKeyValue = DatastoreService.getInstanceDataValue( strCronKey, strCronKeyDefaultValue );
         entry.setCron( strCronKeyValue );

@@ -332,6 +332,23 @@ public final class DatastoreService
     }
 
     /**
+     * Same as {@link #insertDataValueIfAbsent(String, String)} for a key that depends on the current web app instance: writes a default value
+     * once, the first writer wins (another instance starting at the same time keeps the stored value), and a value set by an administrator is
+     * never overwritten
+     *
+     * @param strKey
+     *            The entity's key
+     * @param strValue
+     *            The default value to insert if the key is absent
+     * @return {@code true} if the value was stored, {@code false} if the key already existed
+     * @since 8.1
+     */
+    public static boolean insertInstanceDataValueIfAbsent( String strKey, String strValue )
+    {
+        return insertDataValueIfAbsent( getInstanceKey( strKey ), strValue );
+    }
+
+    /**
      * Remove a give key
      *
      * @param strKey

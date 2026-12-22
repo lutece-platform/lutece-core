@@ -417,7 +417,8 @@ public final class PluginService
                 if ( !DatastoreService.existsInstanceKey( strDSKey ) )
                 {
                     String strValue = String.valueOf( props.getProperty( strKey ).equals( "1" ) );
-                    DatastoreService.setInstanceDataValue( strDSKey, strValue );
+                    // another instance starting at the same time may write it first: its value is kept
+                    DatastoreService.insertInstanceDataValueIfAbsent( strDSKey, strValue );
                 }
             }
 
@@ -432,7 +433,7 @@ public final class PluginService
                 if ( !DatastoreService.existsInstanceKey( strDSKey ) )
                 {
                     String strValue = props.getProperty( strKey );
-                    DatastoreService.setInstanceDataValue( strDSKey, strValue );
+                    DatastoreService.insertInstanceDataValueIfAbsent( strDSKey, strValue );
                 }
             }
         }

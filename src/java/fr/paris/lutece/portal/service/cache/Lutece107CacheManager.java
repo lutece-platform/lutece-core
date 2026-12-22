@@ -438,8 +438,11 @@ public class Lutece107CacheManager implements ILutece107CacheManager
                 if ( !DatastoreService.existsInstanceKey( strDSKey ) )
                 {
                     String strValue = properties.getProperty( strKey );
-                    DatastoreService.setInstanceDataValue( strDSKey, strValue );
-                	logger.debug("create a key '{}' with value '{}' in datastore ", strKey, strValue);
+                    // another instance starting at the same time may write it first: its value is kept
+                    if ( DatastoreService.insertInstanceDataValueIfAbsent( strDSKey, strValue ) )
+                    {
+                        logger.debug( "create a key '{}' with value '{}' in datastore ", strKey, strValue );
+                    }
                 }
             }
         }
