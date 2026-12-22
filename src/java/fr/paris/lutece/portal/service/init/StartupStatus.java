@@ -42,6 +42,7 @@ final class StartupStatus
     private volatile boolean _bAttempted;
     private volatile String _strFailureCause;
     private volatile String _strFailureDetails;
+    private volatile boolean _bInterrupted;
 
     /**
      * Marks the beginning of the startup
@@ -79,6 +80,7 @@ final class StartupStatus
     synchronized void failed( Throwable cause )
     {
         _state = StartupState.FAILED;
+        _bInterrupted = cause instanceof StartupInterruptedException;
         _strFailureCause = ( cause != null ) ? cause.getMessage( ) : null;
         String strDetails = null;
         Throwable t = ( cause != null ) ? cause.getCause( ) : null;
@@ -88,6 +90,27 @@ final class StartupStatus
             t = t.getCause( );
         }
         _strFailureDetails = strDetails;
+    }
+
+    /**
+     * Marks a startup that was stopped before it began (the application stopped first): attempted, and failed as interrupted. Does nothing if
+     * the startup has already begun.
+     */
+    synchronized void stoppedBeforeBegin( )
+    {
+        if ( !_bAttempted )
+        {
+            _bAttempted = true;
+            failed( new StartupInterruptedException( ) );
+        }
+    }
+
+    /**
+     * @return true if the startup failed because it was stopped by the stop of the application
+     */
+    boolean isInterrupted( )
+    {
+        return _bInterrupted;
     }
 
     /**

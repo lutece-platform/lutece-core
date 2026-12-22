@@ -33,8 +33,19 @@
  */
 package fr.paris.lutece.portal.service.datastore;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.LoggerConfig;
+import org.apache.logging.log4j.core.config.Property;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.service.init.AppInit;
 import fr.paris.lutece.portal.service.init.StartupState;
 import fr.paris.lutece.portal.service.init.StartupStateTestUtils;
 import fr.paris.lutece.test.LuteceTestCase;
@@ -92,5 +103,44 @@ public class DatastoreServiceStartupFailedTest extends LuteceTestCase
         {
             DatastoreService.removeData( KEY );
         }
+    }
+
+    @Test
+    public void testNoWarningWhenStoppedByTheStopOfTheApplication( )
+    {
+        // LUT-36272: after "The startup of the Lutece services was stopped", no "startup failed" warning
+        String strLogger = "lutece.init.test36272.datastore";
+        List<LogEvent> listEvents = new CopyOnWriteArrayList<>( );
+        AbstractAppender appender = new AbstractAppender( "datastoreStartupTest", null, null, true, Property.EMPTY_ARRAY )
+        {
+            @Override
+            public void append( LogEvent event )
+            {
+                if ( strLogger.equals( event.getLoggerName( ) ) )
+                {
+                    listEvents.add( event.toImmutable( ) );
+                }
+            }
+        };
+        appender.start( );
+        LoggerContext context = (LoggerContext) LogManager.getContext( false );
+        LoggerConfig loggerConfig = context.getConfiguration( ).getLoggerConfig( strLogger );
+        loggerConfig.addAppender( appender, Level.ALL, null );
+        context.updateLoggers( );
+        try
+        {
+            DatastoreService.logDatabaseNotUsed( LogManager.getLogger( strLogger ), true );
+            assertTrue( listEvents.stream( ).noneMatch( e -> e.getLevel( ).isMoreSpecificThan( Level.INFO ) ), "no warning: " + listEvents );
+            DatastoreService.logDatabaseNotUsed( LogManager.getLogger( strLogger ), false );
+            assertEquals( 1, listEvents.stream( ).filter( e -> e.getLevel( ) == Level.WARN ).count( ) );
+        }
+        finally
+        {
+            loggerConfig.removeAppender( "datastoreStartupTest" );
+            context.updateLoggers( );
+            appender.stop( );
+        }
+        // the services of the tests are started: not stopped
+        assertFalse( AppInit.isStartupInterruptedByShutdown( ) );
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002-2024, City of Paris
+ * Copyright (c) 2002-2026, City of Paris
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -31,30 +31,32 @@
  *
  * License 1.0
  */
-
 package fr.paris.lutece.portal.service.init;
 
-import jakarta.enterprise.event.Event;
-import jakarta.inject.Inject;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.context.Initialized;
+import jakarta.enterprise.event.Observes;
 import jakarta.servlet.ServletContext;
-import jakarta.servlet.ServletContextEvent;
-import jakarta.servlet.ServletContextListener;
-import jakarta.servlet.annotation.WebListener;
 
-@WebListener
-public class ServletContextInitNotifier implements ServletContextListener
+/**
+ * A Lutece bean that observes the @Initialized(ApplicationScoped.class) ServletContext event, as the cache services of the core and the plugins
+ * do: LuteceServicesStartedExtension moves it to @LuteceServicesStarted (LUT-36272)
+ */
+@ApplicationScoped
+public class TestInitializedServletContextObserver
 {
-    
-    @Inject
-    private Event<ServletContext> servletContextEvent;
+    static final AtomicInteger COUNT = new AtomicInteger( );
 
-    @Override
-    public void contextInitialized( ServletContextEvent sce )
+    /**
+     * Observes the event
+     *
+     * @param context
+     *            the servlet context
+     */
+    public void initializedService( @Observes @Initialized( ApplicationScoped.class ) ServletContext context )
     {
-        // This class is a workaround to the Glassfish / Payara Issue https://github.com/payara/Payara/issues/5968
-        servletContextEvent.fire( sce.getServletContext( ) );
+        COUNT.incrementAndGet( );
     }
-
-    
-    
 }

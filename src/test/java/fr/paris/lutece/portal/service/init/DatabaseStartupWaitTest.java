@@ -145,11 +145,12 @@ public class DatabaseStartupWaitTest
     public void testInterruptedWait( )
     {
         AtomicInteger calls = new AtomicInteger( );
-        DatabaseUnavailableException e = assertThrows( DatabaseUnavailableException.class,
+        // LUT-36272: only the stop of the application interrupts the startup: the wait ends as stopped, not as a database failure
+        StartupInterruptedException e = assertThrows( StartupInterruptedException.class,
                 ( ) -> DatabaseStartupWait.waitForDatabase( failing( calls, Integer.MAX_VALUE, new SQLException( "down" ) ), 5, 1, l -> {
                     throw new InterruptedException( );
                 }, LOGGER ) );
-        assertInstanceOf( InterruptedException.class, e.getCause( ) );
+        assertInstanceOf( InterruptedException.class, e.getSuppressed( )[0] );
         assertEquals( 1, calls.get( ) );
         // the interruption is kept for the caller
         assertTrue( Thread.interrupted( ) );

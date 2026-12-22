@@ -40,7 +40,10 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
@@ -80,7 +83,7 @@ public final class AppInit
 {
     private static final String FILE_PROPERTIES_DATABASE = "db.properties";
     private static final String PATH_TEMPLATES = "/WEB-INF/templates/";
-    private static final String LOGGER_LUTECE_INIT = "lutece.init";
+    static final String LOGGER_LUTECE_INIT = "lutece.init";
     private static final String MAIN_LOG_FILE = "log4j2.xml";
     public static final String LOG4J_CONFIGURATION_FILE_PROPERTY = "log4j.configurationFile";
 
@@ -88,6 +91,10 @@ public final class AppInit
     private static final StartupStatus _status = new StartupStatus( );
     // the LuteceStartedEvent is fired once only, whatever the number of calls of initServices
     private static final AtomicBoolean _bStartedEventFired = new AtomicBoolean( );
+    // the @LuteceServicesStarted ServletContext event is fired once only
+    private static final AtomicBoolean _bServicesStartedEventFired = new AtomicBoolean( );
+    // runs the startup in the background and stops it when the application stops during it
+    private static final StartupRunner _runner = new StartupRunner( );
     // the errors that follow a failed startup in the log are consequences of it: the root cause is the startup failure
     static final String MESSAGE_FAILURE_CONSEQUENCES = "The services are not started until a restart (the requests are answered with 503)."
             + " A bean creation or deployment error logged after this line is a consequence of this failure, not its cause";
@@ -187,92 +194,289 @@ public final class AppInit
             _logger.warn( "The startup of the Lutece services has already been attempted (state {}): it is not run again", _status.getState( ) );
             return;
         }
-        long lDuration = 0;
+        long lDuration = runStartup( _status, ( ) -> startServices( context, strConfPath, _logger ), _runner::isStopRequested, AppDaemonService::shutdown,
+                _logger );
+        fireStartedEvent( _status, _bStartedEventFired, lDuration, _logger );
+    }
+
+    /**
+     * Starts the services in the background, on a thread of the executor: the call returns at once, the state stays STARTING (requests answered
+     * with 503 by StartupStateFilter) until the startup ends, then becomes STARTED or FAILED. Without executor, or if the executor refuses the
+     * task, the startup runs on the current thread.
+     *
+     * @param executor
+     *            the executor (a managed executor of the server), null to run the startup on the current thread
+     * @param startup
+     *            the startup: calls {@link #initServices(ServletContext, String)}
+     */
+    static void startServicesInBackground( ExecutorService executor, Runnable startup )
+    {
+        Logger logger = LogManager.getLogger( LOGGER_LUTECE_INIT );
+        if ( executor != null )
+        {
+            try
+            {
+                if ( _runner.submit( executor, startup ) )
+                {
+                    logger.info( "The Lutece services are starting in the background: the requests are answered with 503 until they are started" );
+                }
+                return;
+            }
+            catch( RejectedExecutionException | IllegalStateException e )
+            {
+                logger.warn( "The executor refused the startup of the Lutece services: they are started on the deployment thread", e );
+            }
+        }
+        else
+        {
+            logger.warn( "No managed executor (Jakarta Concurrency): the Lutece services are started on the deployment thread, which waits for them" );
+        }
+        _runner.run( startup );
+    }
+
+    /**
+     * Stops the startup of the services if the application stops while it runs: the startup ends at its next phase (at once during the wait for
+     * the database), and the call waits for its end, at most lTimeoutMillis. Does nothing once the startup has ended.
+     *
+     * @param lTimeoutMillis
+     *            the maximum time to wait for the end of the startup
+     */
+    static void stopStartup( long lTimeoutMillis )
+    {
+        stopStartup( _status, _runner, lTimeoutMillis, LogManager.getLogger( LOGGER_LUTECE_INIT ) );
+    }
+
+    /**
+     * Stops the startup run by a runner
+     *
+     * @param status
+     *            the startup status
+     * @param runner
+     *            the runner of the startup
+     * @param lTimeoutMillis
+     *            the maximum time to wait for the end of the startup
+     * @param logger
+     *            the logger
+     * @return what the stop did
+     */
+    static StartupRunner.StopOutcome stopStartup( StartupStatus status, StartupRunner runner, long lTimeoutMillis, Logger logger )
+    {
+        if ( status.getState( ) != StartupState.STARTING )
+        {
+            return StartupRunner.StopOutcome.NOT_RUNNING;
+        }
+        logger.info( "The application is stopping during the startup of the Lutece services: the startup is stopped" );
+        StartupRunner.StopOutcome outcome = runner.stop( lTimeoutMillis );
+        switch( outcome )
+        {
+            case CANCELLED_BEFORE_BEGIN:
+                status.stoppedBeforeBegin( );
+                logger.info( StartupInterruptedException.MESSAGE );
+                break;
+            case TIMEOUT:
+                logger.warn( "The startup of the Lutece services did not stop within {} ms: the application stops anyway", lTimeoutMillis );
+                break;
+            default:
+                break;
+        }
+        return outcome;
+    }
+
+    /**
+     * Initializes the services, phase after phase. Between two phases, the startup ends if the application is stopping. The observers of the
+     * {@link LuteceServicesStarted} ServletContext event run at the end, before the state becomes STARTED.
+     *
+     * @param context
+     *            The servlet context
+     * @param strConfPath
+     *            The relative path to the config files
+     * @param _logger
+     *            the logger
+     * @return the duration of the startup in milliseconds
+     * @throws Exception
+     *             if the startup fails
+     */
+    private static long startServices( ServletContext context, String strConfPath, Logger _logger ) throws Exception
+    {
+        // Initialize and run StartUp services
+        AppLogService.info( "Running extra startup services ..." );
+        // Initializes the template services from the servlet context information
+        AppTemplateService.init( PATH_TEMPLATES, context );
+        // Initializes the Datastore Service
+        DatastoreService.init( );
+
+        // BeanUtil initialization, considering Lutèce availables locales and date
+        // format properties
+        BeanUtil.init( );
+        // Initializes the connection pools and waits for the database, before the services that use it: the wait ends at once when the
+        // application is stopping
+        _runner.runInterruptibly( ( ) -> initDatabase( strConfPath, _logger ) );
+        // the stop of the application is read between the phases, never inside one: a Liquibase run goes to its end
+        checkStop( );
+        StartUpServiceManager.initializeEarlyInitializationServices( );
+        checkStop( );
+        // The database scripts ran: the cache settings are read once for the caches created during the startup
+        CacheConfigUtil.beginStartupMemo( );
+        StartUpServiceManager.init( );
+        // Initializes Search Engine Indexation Service
+        IndexationService.init( );
+        checkStop( );
+        // Initializes PluginService
+        AppLogService.info( "Initializing plugins ..." );
+        PluginService.init( );
+        // Initializes FilterService and ServletService
+        AppLogService.info( "Initializing plugins filters ..." );
+        FilterService.init( context );
+        AppLogService.info( "Initializing plugins servlets ..." );
+        ServletService.init( context );
+
+        // Trace Contents services loading
+        traceContentServicesLoading( );
+
+        // Initializes the SecurityService
+        SecurityService.init( );
+
+        // Initializes plugins auto-includes and auto-imports - needs to be launched before the daemons
+        // (indexer could fail)
+        AppTemplateService.initMacros( );
+
+        checkStop( );
+        // Initializes the daemons service
+        AppDaemonService.init( );
+
+        // Initializes the admin authentication module
+        AdminAuthenticationService.init( );
+
+        // Initialize FileImageService
+        FileImageService.init( );
+
+        // Process post startup services
+        AppLogService.info( "Running post startup services ..." );
+        PostStartUpServiceManager.init( );
+
+        // Initialize Content Post Processor Service
+        ContentPostProcessorService.init( );
+
+        CacheConfigUtil.endStartupMemo( );
+        checkStop( );
+        // The observers @Initialized(ApplicationScoped.class) ServletContext of the Lutece beans (moved to @LuteceServicesStarted) run now,
+        // while the requests are still answered with 503: the eager beans (caches, admin controllers) are ready before the first request
+        fireServicesStartedEvent( context, _bServicesStartedEventFired );
+        checkStop( );
+        _status.started( );
+        long endTime = System.currentTimeMillis( );
+        long duration = endTime - startTime;
+        logStartupTime( );
+        // Start datastore's cache after all processes that may use Datastore
+        DatastoreService.startCache( );
+        String strBaseUrl = getBaseUrl( context );
+
+        StringBuilder sbBanner = new StringBuilder( );
+        sbBanner.append( AppInfo.LUTECE_BANNER_SERVER ).append( "  started successfully" )
+                .append( "\n   Front office " )
+                .append( strBaseUrl ).append(AppPathService.getPortalUrl( ))
+                .append( "\n   Back office  " )
+                .append( strBaseUrl ).append( AppPathService.getAdminMenuUrl( ) ).append( "\n" )
+                .append("   Lutece https port: ["+AppPropertiesService.getProperty("https.port","")).append("]\n" )
+                .append("   Lutece application services started in : ").append(duration/1000.0 ).append(" secondes \n");
+        _logger.info( sbBanner.toString( ) );
+        return duration;
+    }
+
+    /**
+     * The startup of the services
+     */
+    @FunctionalInterface
+    interface StartupBody
+    {
+        /**
+         * @return the duration of the startup in milliseconds
+         * @throws Exception
+         *             if the startup fails
+         */
+        long run( ) throws Exception;
+    }
+
+    /**
+     * Runs the startup. A failure is logged as an ERROR and the state becomes FAILED; a startup ended by the stop of the application is logged on
+     * one INFO line, without error, and the state becomes FAILED with a cause that says so. In both cases what the startup started (the daemons) is
+     * stopped.
+     *
+     * @param status
+     *            the startup status
+     * @param body
+     *            the startup
+     * @param stopRequested
+     *            tells whether the application is stopping
+     * @param stopStarted
+     *            stops what the startup started (the daemons)
+     * @param logger
+     *            the logger
+     * @return the duration of the startup in milliseconds, 0 if it did not end normally
+     */
+    static long runStartup( StartupStatus status, StartupBody body, BooleanSupplier stopRequested, Runnable stopStarted, Logger logger )
+    {
         try
         {
-            // Initialize and run StartUp services
-            AppLogService.info( "Running extra startup services ..." );           
-            // Initializes the template services from the servlet context information
-			AppTemplateService.init( PATH_TEMPLATES, context );     
-			// Initializes the Datastore Service
-			DatastoreService.init( );	
-			
-			// BeanUtil initialization, considering Lutèce availables locales and date
-			// format properties
-			BeanUtil.init( );
-			// Initializes the connection pools and waits for the database, before the services that use it
-			initDatabase( strConfPath, _logger );
-			StartUpServiceManager.initializeEarlyInitializationServices( );
-			// The database scripts ran: the cache settings are read once for the caches created during the startup
-			CacheConfigUtil.beginStartupMemo( );
-            StartUpServiceManager.init( );
-            // Initializes Search Engine Indexation Service
-            IndexationService.init( );
-            // Initializes PluginService
-            AppLogService.info( "Initializing plugins ..." );
-            PluginService.init( );
-            // Initializes FilterService and ServletService
-            AppLogService.info( "Initializing plugins filters ..." );
-            FilterService.init( context );
-            AppLogService.info( "Initializing plugins servlets ..." );
-            ServletService.init( context );
-
-            // Trace Contents services loading
-            traceContentServicesLoading( );
-
-            // Initializes the SecurityService
-            SecurityService.init( );
-
-            // Initializes plugins auto-includes and auto-imports - needs to be launched before the daemons
-            // (indexer could fail)
-            AppTemplateService.initMacros( );
-
-            // Initializes the daemons service
-            AppDaemonService.init( );
-
-            // Initializes the admin authentication module
-            AdminAuthenticationService.init( );
-
-            // Initialize FileImageService
-            FileImageService.init( );
-
-            // Process post startup services
-            AppLogService.info( "Running post startup services ..." );
-            PostStartUpServiceManager.init( );
-
-            // Initialize Content Post Processor Service
-            ContentPostProcessorService.init( );
-
-            CacheConfigUtil.endStartupMemo( );
-            _status.started( );
-            long endTime = System.currentTimeMillis(); 
-            long duration = endTime - startTime; 
-            lDuration = duration;
-            logStartupTime( );
-            // Start datastore's cache after all processes that may use Datastore
-            DatastoreService.startCache( );
-            String strBaseUrl = getBaseUrl( context );
-            
-            StringBuilder sbBanner = new StringBuilder( );
-            sbBanner.append( AppInfo.LUTECE_BANNER_SERVER ).append( "  started successfully" )
-                    .append( "\n   Front office " )
-                    .append( strBaseUrl ).append(AppPathService.getPortalUrl( ))
-                    .append( "\n   Back office  " )
-                    .append( strBaseUrl ).append( AppPathService.getAdminMenuUrl( ) ).append( "\n" )
-                    .append("   Lutece https port: ["+AppPropertiesService.getProperty("https.port","")).append("]\n" )
-                    .append("   Lutece application services started in : ").append(duration/1000.0 ).append(" secondes \n");                      
-            _logger.info( sbBanner.toString( ) );                                          
+            return body.run( );
         }
         catch( Exception | Error e )
         {
-        	CacheConfigUtil.endStartupMemo( );
-            fail( e, _logger );
-            if ( e instanceof Error )
+            if ( status.getState( ) != StartupState.STARTED && ( e instanceof StartupInterruptedException || stopRequested.getAsBoolean( ) ) )
             {
-                throw (Error) e;
+                // what fails once the application is stopping (class loader closed, pool released) is a consequence of the stop
+                interrupted( status, e, stopStarted, logger );
+                if ( e instanceof VirtualMachineError )
+                {
+                    throw (Error) e;
+                }
             }
+            else
+            {
+                CacheConfigUtil.endStartupMemo( );
+                fail( status, e, stopStarted, logger );
+                if ( e instanceof Error )
+                {
+                    throw (Error) e;
+                }
+            }
+            return 0;
         }
-        fireStartedEvent( _status, _bStartedEventFired, lDuration, _logger );
+    }
+
+    /**
+     * Fires the {@link LuteceServicesStarted} ServletContext event, once only: the observers {@code @Initialized(ApplicationScoped.class)} of the
+     * Lutece beans moved to it by {@link LuteceServicesStartedExtension} run on the current (startup) thread. Not fired without servlet context
+     * (unit tests). An exception of an observer is not caught: it fails the startup.
+     *
+     * @param context
+     *            the servlet context
+     * @param bFired
+     *            true once the event has been fired
+     * @return true if the event has been fired by this call
+     */
+    static boolean fireServicesStartedEvent( ServletContext context, AtomicBoolean bFired )
+    {
+        if ( context == null || !bFired.compareAndSet( false, true ) )
+        {
+            return false;
+        }
+        CDI.current( ).getBeanManager( ).getEvent( ).select( ServletContext.class, LuteceServicesStarted.Literal.INSTANCE ).fire( context );
+        return true;
+    }
+
+    /**
+     * Ends the startup between two phases if the application is stopping
+     *
+     * @throws StartupInterruptedException
+     *             if the application is stopping
+     */
+    private static void checkStop( )
+    {
+        if ( _runner.isStopRequested( ) )
+        {
+            throw new StartupInterruptedException( );
+        }
     }
 
     /**
@@ -326,21 +530,64 @@ public final class AppInit
             AppConnectionService.checkConnection( );
         }, nAttempts, lDelayMillis, Thread::sleep, logger,
                 AppPropertiesService.getPropertyLong( DatabaseStartupWatchdog.PROPERTY_WATCHDOG_SECONDS, DatabaseStartupWatchdog.DEFAULT_WATCHDOG_SECONDS )
-                        * 1000L );
+                        * 1000L, _runner::isStopRequested );
         AppLogService.info( "Connection pool 'portal' created, the database is reachable." );
+    }
+
+    /**
+     * Ends a startup stopped because the application is stopping: one INFO line, no error. The state is FAILED (final), its cause says that the
+     * startup was stopped. What fails then, and while stopping what the startup started, is a consequence of the stop: logged in debug only.
+     *
+     * @param status
+     *            the startup status
+     * @param e
+     *            the exception that ended the startup
+     * @param stopStarted
+     *            stops what the startup started
+     * @param logger
+     *            the logger
+     */
+    private static void interrupted( StartupStatus status, Throwable e, Runnable stopStarted, Logger logger )
+    {
+        try
+        {
+            CacheConfigUtil.endStartupMemo( );
+        }
+        catch( RuntimeException | LinkageError ex )
+        {
+            logger.debug( "Error while ending the startup memo of the caches after the stop", ex );
+        }
+        logger.info( StartupInterruptedException.MESSAGE );
+        if ( !( e instanceof StartupInterruptedException ) )
+        {
+            logger.debug( "Failure of the startup after the stop of the application", e );
+        }
+        status.failed( new StartupInterruptedException( ) );
+        try
+        {
+            stopStarted.run( );
+        }
+        catch( RuntimeException | LinkageError ex )
+        {
+            logger.debug( "Error while stopping the daemons after the stop of the application", ex );
+        }
     }
 
     /**
      * Marks the startup as failed (final), and stops what the core started before the failure
      *
+     * @param status
+     *            the startup status
      * @param e
      *            the failure
+     * @param stopStarted
+     *            stops what the startup started (the daemons)
      * @param logger
      *            the logger
      */
-    private static void fail( Throwable e, Logger logger )
+    private static void fail( StartupStatus status, Throwable e, Runnable stopStarted, Logger logger )
     {
-        if ( _status.getState( ) == StartupState.STARTED )
+        if ( status.getState( ) == StartupState.STARTED )
         {
             // the services started: a failure after that (startup time, banner) does not stop them
             logger.error( "Error after the startup of the services", e );
@@ -355,10 +602,10 @@ public final class AppInit
         {
             logger.error( "The startup of the Lutece services failed. " + MESSAGE_FAILURE_CONSEQUENCES, e );
         }
-        _status.failed( e );
+        status.failed( e );
         try
         {
-            AppDaemonService.shutdown( );
+            stopStarted.run( );
         }
         catch( Exception ex )
         {
@@ -406,6 +653,17 @@ public final class AppInit
     public static StartupState getStartupState( )
     {
         return _status.getState( );
+    }
+
+    /**
+     * Tells whether the startup of the services was stopped because the application stopped during it (undeployment, server stopped). The state is
+     * then FAILED, but it is not a failure of the application: what follows in the log is a consequence of the stop.
+     *
+     * @return true if the startup was stopped by the stop of the application
+     */
+    public static boolean isStartupInterruptedByShutdown( )
+    {
+        return _status.getState( ) == StartupState.FAILED && _status.isInterrupted( );
     }
 
     /**

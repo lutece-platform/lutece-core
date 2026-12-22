@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002-2022, City of Paris
+ * Copyright (c) 2002-2026, City of Paris
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -33,8 +33,11 @@
  */
 package fr.paris.lutece.portal.service.init;
 
-import java.lang.annotation.Annotation;
-import java.util.Set;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
 
 import org.apache.logging.log4j.LogManager;
 
@@ -44,121 +47,152 @@ import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.mail.MailService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
+import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import jakarta.annotation.Priority;
+import jakarta.enterprise.concurrent.ManagedExecutors;
+import jakarta.enterprise.concurrent.ManagedTask;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.BeforeDestroyed;
 import jakarta.enterprise.context.Destroyed;
 import jakarta.enterprise.context.Initialized;
 import jakarta.enterprise.event.Observes;
-import jakarta.enterprise.inject.spi.EventMetadata;
 import jakarta.servlet.ServletContext;
 
 /**
- * The initialization class of the application. This class is declared load-on-startup in the downloadFile web.xml
+ * Starts and stops the Lutece services with the application.
+ * <p>
+ * The startup does not block the deployment: on the {@code @Initialized(ApplicationScoped.class)} event, the services are started in the
+ * background, on a thread of the default managed executor of the server (Jakarta Concurrency). Until they are started, the startup state is
+ * STARTING and StartupStateFilter answers 503; then it is STARTED or FAILED. The observers {@code @Initialized(ApplicationScoped.class)} of the
+ * other Lutece beans run on the startup thread once the services are started (see {@link LuteceServicesStarted}). No request context is
+ * active on that thread.
+ * </p>
+ * <p>
+ * If the application stops while the services are starting, the startup is stopped (at once during the wait for the database, otherwise at the
+ * end of the current phase), what it started is stopped, and the log says that the startup was stopped, not that it failed.
+ * </p>
  */
 @ApplicationScoped
-public class AppInitListener 
+public class AppInitListener
 {
     // ////////////////////////////////////////////////////////////////////////////////
     // Constants
     private static final String PATH_CONF = "/WEB-INF/conf/";
-    
+    static final String JNDI_DEFAULT_MANAGED_EXECUTOR = "java:comp/DefaultManagedExecutorService";
+    static final String PROPERTY_STOP_TIMEOUT_SECONDS = "lutece.startup.stop.timeout";
+    static final int DEFAULT_STOP_TIMEOUT_SECONDS = 20;
+    static final String TASK_NAME = "Lutece services startup";
+
     /**
-     * Initialize the service of application
-     * 
+     * Starts the services of the application in the background
+     *
      * @param context
-     *            the context servlet initialized event
+     *            the servlet context
      */
-	public void initializedService(@Observes @Initialized(ApplicationScoped.class) @Priority(value=1)
-	ServletContext context){		
-        AppLogService.info( "Started initializing services");
-        AppPathService.init( context );    
-     }
-	
+    public void initializedService( @Observes @Initialized( ApplicationScoped.class ) @Priority( value = 1 ) ServletContext context )
+    {
+        AppLogService.info( "Started initializing services" );
+        AppPathService.init( context );
+        AppInit.startServicesInBackground( lookupManagedExecutor( ), managedTask( ( ) -> startServices( context ) ) );
+    }
+
     /**
-     * Initialize the service of application
-     * 
+     * Stops the startup of the services if the application stops while it runs, before the beans are destroyed
+     *
      * @param context
-     *            the context servlet initialized event
+     *            the servlet context
      */
-	public void initializedOtherService(@Observes @Priority(value=3) @Initialized(ApplicationScoped.class) 
-		ServletContext context){
-	    // Initializes lutece services
-	    AppInit.initServices(context, PATH_CONF );
-        AppLogService.info( "End initializing services");
-   	}
-	
+    public void beforeDestroyed( @Observes @BeforeDestroyed( ApplicationScoped.class ) @Priority( value = 1 ) ServletContext context )
+    {
+        AppInit.stopStartup( getStopTimeoutMillis( ) );
+    }
+
     /**
      * Shutdown the application
-     * 
-     * @param destroyed
-     *            context event
+     *
+     * @param context
+     *            the servlet context
      */
-
-	public void contextDestroyed(@Observes @Priority(value=1) @Destroyed(ApplicationScoped.class) 
-		ServletContext context){
-		MailService.shutdown( );
+    public void contextDestroyed( @Observes @Priority( value = 1 ) @Destroyed( ApplicationScoped.class ) ServletContext context )
+    {
+        // already done on @BeforeDestroyed: does nothing once the startup has ended
+        AppInit.stopStartup( getStopTimeoutMillis( ) );
+        MailService.shutdown( );
         AppDaemonService.shutdown( );
         ShutdownServiceManager.shutdown( );
         CacheService.shutdown( );
         AppConnectionService.releasePool( );
         AppLogService.info( "Application stopped" );
-        LogManager.shutdown();
-        if(AppInit.isLog4jConfigurationFileSet()) {
-        	System.clearProperty(AppInit.LOG4J_CONFIGURATION_FILE_PROPERTY);
+        LogManager.shutdown( );
+        if ( AppInit.isLog4jConfigurationFileSet( ) )
+        {
+            System.clearProperty( AppInit.LOG4J_CONFIGURATION_FILE_PROPERTY );
         }
         UninstalledPluginExtension.clearSystemProperties( );
-	}
-	
+    }
+
     /**
-     * Initialize the service of application. This method is a workaround to the Glassfish / Payara Issue https://github.com/payara/Payara/issues/5968:
-     * the initialization runs here if the container did not run it on the @Initialized event. It runs only on an initialization event (the
-     * CDI @Initialized event, or the event fired by {@link ServletContextInitNotifier}), never on the shutdown events, and only if the
-     * initialization has never been attempted: a failed initialization is not run again.
-     * 
+     * Starts the services, on the startup thread. No request context is active on this thread: a service that uses a request scoped bean during
+     * the startup fails (ContextNotActiveException), and must be fixed.
+     *
      * @param context
-     *            the context servlet event
-     * @param metadata
-     *            the metadata of the event (its qualifiers)
+     *            the servlet context
      */
-    public void initializedServiceFallback( @Observes @Priority( value = 6 ) ServletContext context, EventMetadata metadata )
+    static void startServices( ServletContext context )
     {
-        if ( isInitializationEvent( metadata.getQualifiers( ) ) && !isInitAttempted( ) )
+        AppInit.initServices( context, PATH_CONF );
+        AppLogService.info( "End initializing services" );
+    }
+
+    /**
+     * Gives the default managed executor of the server
+     *
+     * @return the executor, null if the server has none (the services are then started on the deployment thread)
+     */
+    static ExecutorService lookupManagedExecutor( )
+    {
+        try
         {
-            AppLogService.info( "The services were not initialized by the @Initialized event: initializing them now" );
-            initializedService( context );
-            initializedOtherService( context );
+            return (ExecutorService) new InitialContext( ).lookup( JNDI_DEFAULT_MANAGED_EXECUTOR );
+        }
+        catch( NamingException | RuntimeException | NoClassDefFoundError e )
+        {
+            AppLogService.debug( "No default managed executor ({})", JNDI_DEFAULT_MANAGED_EXECUTOR, e );
+            return null;
         }
     }
 
     /**
-     * Tells whether the initialization of the services has been attempted
-     * 
-     * @return true if attempted
+     * Gives the startup as a managed task: named, and long running (it may wait for the database)
+     *
+     * @param startup
+     *            the startup
+     * @return the task
      */
-    protected boolean isInitAttempted( )
+    static Runnable managedTask( Runnable startup )
     {
-        return AppInit.isInitAttempted( );
+        try
+        {
+            return ManagedExecutors.managedTask( startup, Map.of( ManagedTask.IDENTITY_NAME, TASK_NAME, ManagedTask.LONGRUNNING_HINT, "true" ), null );
+        }
+        catch( RuntimeException | LinkageError e )
+        {
+            return startup;
+        }
     }
 
     /**
-     * Tells whether a ServletContext event is an initialization event: the CDI @Initialized event, or the event with no lifecycle qualifier
-     * fired by {@link ServletContextInitNotifier}; not the @BeforeDestroyed and @Destroyed events
-     * 
-     * @param qualifiers
-     *            the qualifiers of the event
-     * @return true for an initialization event
+     * @return the maximum time to wait for the end of the startup when the application stops during it
      */
-    static boolean isInitializationEvent( Set<Annotation> qualifiers )
+    static long getStopTimeoutMillis( )
     {
-        for ( Annotation qualifier : qualifiers )
+        try
         {
-            Class<? extends Annotation> type = qualifier.annotationType( );
-            if ( type == Destroyed.class || type == BeforeDestroyed.class )
-            {
-                return false;
-            }
+            return AppPropertiesService.getPropertyInt( PROPERTY_STOP_TIMEOUT_SECONDS, DEFAULT_STOP_TIMEOUT_SECONDS ) * 1000L;
         }
-        return true;
+        catch( RuntimeException e )
+        {
+            return DEFAULT_STOP_TIMEOUT_SECONDS * 1000L;
+        }
     }
 }

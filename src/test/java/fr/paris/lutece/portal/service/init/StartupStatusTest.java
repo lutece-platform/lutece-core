@@ -103,4 +103,40 @@ public class StartupStatusTest
         assertEquals( "boom", status.getFailureCause( ) );
         assertNull( status.getFailureDetails( ) );
     }
+
+    @Test
+    public void testInterruptedByStop( )
+    {
+        // LUT-36272: a startup stopped by the stop of the application is FAILED, and known as interrupted
+        StartupStatus status = new StartupStatus( );
+        status.begin( );
+        assertFalse( status.isInterrupted( ) );
+        status.failed( new StartupInterruptedException( ) );
+        assertEquals( StartupState.FAILED, status.getState( ) );
+        assertTrue( status.isInterrupted( ) );
+        assertEquals( StartupInterruptedException.MESSAGE, status.getFailureCause( ) );
+
+        StartupStatus failed = new StartupStatus( );
+        failed.begin( );
+        failed.failed( new IllegalStateException( "plugin failure" ) );
+        assertFalse( failed.isInterrupted( ) );
+    }
+
+    @Test
+    public void testStoppedBeforeBegin( )
+    {
+        // LUT-36272: the application stopped before the startup task began: attempted, FAILED as interrupted, never run afterwards
+        StartupStatus status = new StartupStatus( );
+        status.stoppedBeforeBegin( );
+        assertTrue( status.isAttempted( ) );
+        assertEquals( StartupState.FAILED, status.getState( ) );
+        assertTrue( status.isInterrupted( ) );
+        assertFalse( status.begin( ) );
+
+        // once begun, it does nothing
+        StartupStatus begun = new StartupStatus( );
+        begun.begin( );
+        begun.stoppedBeforeBegin( );
+        assertEquals( StartupState.STARTING, begun.getState( ) );
+    }
 }

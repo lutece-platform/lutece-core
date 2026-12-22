@@ -40,7 +40,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.validation.MessageInterpolator;
 import jakarta.validation.Validation;
 
@@ -50,6 +49,7 @@ import jakarta.validation.Validation;
 public class LuteceMessageInterpolator implements MessageInterpolator
 {
     private static final Pattern PATTERN_LOCALIZED_KEY = Pattern.compile( "#i18n\\{(.*?)\\}" );
+    // the locale set by setLocale( Locale ); null: the default locale of the site, read at each interpolation
     private static Locale _locale;
     private MessageInterpolator _interpolator;
 
@@ -61,15 +61,33 @@ public class LuteceMessageInterpolator implements MessageInterpolator
         _interpolator = Validation.byDefaultProvider( ).configure( ).getDefaultMessageInterpolator( );        
     }
     
-    @PostConstruct
-    public void setLocale() {
-    	_locale = LocaleService.getDefault( );
+    /**
+     * Uses the default locale of the site for the messages: it is read at each interpolation, not here. The interpolator is created by the
+     * container during the deployment (bean validation of JAX-RS), possibly before the Lutece services and the datastore are started.
+     *
+     * @deprecated the default locale is used when no locale is set: use {@link #setLocale(Locale)} with null
+     */
+    @Deprecated
+    public void setLocale( )
+    {
+        _locale = null;
     }
+    /**
+     * Gives the locale of the messages: the locale set, or else the current default locale of the site
+     *
+     * @return the locale
+     */
+    static Locale getLocale( )
+    {
+        Locale locale = _locale;
+        return ( locale != null ) ? locale : LocaleService.getDefault( );
+    }
+
     /**
      * Sets the locale for messages
      * 
      * @param locale
-     *            The locale
+            The locale, null for the default locale of the site
      */
     public static void setLocale( Locale locale )
     {
@@ -84,7 +102,7 @@ public class LuteceMessageInterpolator implements MessageInterpolator
     {
         String strMessage = _interpolator.interpolate( messageTemplate, context );
 
-        return interpolateMessage( strMessage, _locale );
+        return interpolateMessage( strMessage, getLocale( ) );
     }
 
     /**

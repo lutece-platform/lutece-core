@@ -37,6 +37,7 @@ import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.sql.SQLException;
+import java.util.function.BooleanSupplier;
 
 import org.apache.logging.log4j.Logger;
 
@@ -47,6 +48,9 @@ import org.apache.logging.log4j.Logger;
  *
  * Properties: <code>lutece.startup.database.attempts</code> (default {@value #DEFAULT_ATTEMPTS}) and
  * <code>lutece.startup.database.delay</code> in seconds (default {@value #DEFAULT_DELAY_SECONDS}).
+ *
+ * The wait ends with a {@link StartupInterruptedException}, without logging a database failure, when the application is stopped during it: the
+ * stop is read before each attempt and after a failed attempt, and the delay between two attempts ends at once when the thread is interrupted.
  */
 final class DatabaseStartupWait
 {
@@ -134,10 +138,39 @@ final class DatabaseStartupWait
     static void waitForDatabase( Attempt attempt, int nAttempts, long lDelayMillis, Sleeper sleeper, Logger logger, long lWatchdogMillis )
             throws Exception
     {
+        waitForDatabase( attempt, nAttempts, lDelayMillis, sleeper, logger, lWatchdogMillis, ( ) -> false );
+    }
+
+    /**
+     * Same as {@link #waitForDatabase(Attempt, int, long, Sleeper, Logger, long)}, ended by the stop of the application: before each attempt and
+     * after a failed attempt, the wait ends with a {@link StartupInterruptedException} if stopRequested gives true.
+     *
+     * @param attempt
+     *            the attempt
+     * @param nAttempts
+     *            the maximum number of attempts (at least 1)
+     * @param lDelayMillis
+     *            the delay between two attempts
+     * @param sleeper
+     *            waits between two attempts
+     * @param logger
+     *            the logger
+     * @param lWatchdogMillis
+     *            the delay before the first warning of the watchdog; 0 or less: no watchdog
+     * @param stopRequested
+     *            tells whether the stop of the application is requested
+     * @throws StartupInterruptedException
+     *             if the stop is requested, or the delay is interrupted
+     * @throws Exception
+     *             see {@link #waitForDatabase(Attempt, int, long, Sleeper, Logger)}
+     */
+    static void waitForDatabase( Attempt attempt, int nAttempts, long lDelayMillis, Sleeper sleeper, Logger logger, long lWatchdogMillis,
+            BooleanSupplier stopRequested ) throws Exception
+    {
         try ( DatabaseStartupWatchdog watchdog = new DatabaseStartupWatchdog( lWatchdogMillis, DatabaseStartupWatchdog.REPEAT_MILLIS,
                 Math.max( 1, nAttempts ), logger::warn ) )
         {
-            waitForDatabase( attempt, nAttempts, lDelayMillis, sleeper, logger, watchdog );
+            waitForDatabase( attempt, nAttempts, lDelayMillis, sleeper, logger, watchdog, stopRequested );
         }
     }
 
@@ -147,10 +180,23 @@ final class DatabaseStartupWait
     static void waitForDatabase( Attempt attempt, int nAttempts, long lDelayMillis, Sleeper sleeper, Logger logger, DatabaseStartupWatchdog watchdog )
             throws Exception
     {
+        waitForDatabase( attempt, nAttempts, lDelayMillis, sleeper, logger, watchdog, ( ) -> false );
+    }
+
+    /**
+     * Runs the attempts, telling the watchdog (if any) the current attempt, until the stop of the application is requested
+     */
+    static void waitForDatabase( Attempt attempt, int nAttempts, long lDelayMillis, Sleeper sleeper, Logger logger, DatabaseStartupWatchdog watchdog,
+            BooleanSupplier stopRequested ) throws Exception
+    {
         int nMax = Math.max( 1, nAttempts );
         long lDelay = Math.max( 0, lDelayMillis );
         for ( int i = 1;; i++ )
         {
+            if ( stopRequested.getAsBoolean( ) )
+            {
+                throw new StartupInterruptedException( );
+            }
             if ( watchdog != null )
             {
                 watchdog.setAttempt( i );
@@ -166,6 +212,13 @@ final class DatabaseStartupWait
             }
             catch( Exception e )
             {
+                if ( stopRequested.getAsBoolean( ) )
+                {
+                    // the attempt failed because, or while, the application stops: not a database failure to report
+                    StartupInterruptedException interrupted = new StartupInterruptedException( );
+                    interrupted.addSuppressed( e );
+                    throw interrupted;
+                }
                 if ( !isConnectionFailure( e ) )
                 {
                     throw e;
@@ -191,8 +244,11 @@ final class DatabaseStartupWait
             }
             catch( InterruptedException e )
             {
+                // only the stop of the application interrupts the startup
                 Thread.currentThread( ).interrupt( );
-                throw new DatabaseUnavailableException( "Interrupted while waiting for the database", e );
+                StartupInterruptedException interrupted = new StartupInterruptedException( );
+                interrupted.addSuppressed( e );
+                throw interrupted;
             }
         }
     }

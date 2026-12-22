@@ -37,6 +37,7 @@ import fr.paris.lutece.portal.business.datastore.DataEntity;
 import fr.paris.lutece.portal.business.datastore.DataEntityHome;
 import fr.paris.lutece.portal.service.cache.ILuteceCacheManager;
 import fr.paris.lutece.portal.service.cache.Lutece107Cache;
+import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.init.AppInit;
 import fr.paris.lutece.portal.service.init.StartupState;
 import fr.paris.lutece.portal.service.template.FreeMarkerTemplateService;
@@ -48,6 +49,7 @@ import fr.paris.lutece.util.ReferenceList;
 import jakarta.enterprise.inject.spi.CDI;
 
 import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.Arrays;
 import java.util.List;
@@ -85,6 +87,8 @@ public final class DatastoreService
     private static final String LOGGER_INIT = "lutece.init";
     // the failed startup is logged once by the datastore
     private static final AtomicBoolean _bStartupFailureLogged = new AtomicBoolean( );
+    // a read before the database pool exists (bean created during the deployment) is logged once
+    private static final AtomicBoolean _bEarlyAccessLogged = new AtomicBoolean( );
 
     /**
      * Tells whether the datastore reads and writes the database. After a failed startup (final, every request answered with 503), the database
@@ -99,15 +103,44 @@ public final class DatastoreService
         {
             return false;
         }
-        if ( AppInit.getStartupState( ) == StartupState.FAILED )
+        StartupState state = AppInit.getStartupState( );
+        if ( state == StartupState.STARTING && AppConnectionService.getDefaultConnectionService( ) == null )
+        {
+            // the services start in the background: a bean created by the container during the deployment (JAX-RS, bean validation...) may
+            // read the datastore before the pool exists. The default value is given, nothing is cached, the datastore stays enabled
+            logEarlyAccess( );
+            return false;
+        }
+        if ( state == StartupState.FAILED )
         {
             if ( _bStartupFailureLogged.compareAndSet( false, true ) )
             {
-                LogManager.getLogger( LOGGER_INIT ).warn( "The startup of the Lutece services failed: the datastore does not use the database, the default values are used" );
+                logDatabaseNotUsed( LogManager.getLogger( LOGGER_INIT ), AppInit.isStartupInterruptedByShutdown( ) );
             }
             return false;
         }
         return true;
+    }
+
+    /**
+     * Logs that the datastore does not use the database after a failed startup: a warning, or a debug line only when the startup was stopped by
+     * the stop of the application (already logged as such by AppInit, not a failure)
+     *
+     * @param logger
+     *            the logger
+     * @param bInterruptedByShutdown
+     *            true if the startup was stopped by the stop of the application
+     */
+    static void logDatabaseNotUsed( Logger logger, boolean bInterruptedByShutdown )
+    {
+        if ( bInterruptedByShutdown )
+        {
+            logger.debug( "The startup of the Lutece services was stopped by the stop of the application: the datastore does not use the database" );
+        }
+        else
+        {
+            logger.warn( "The startup of the Lutece services failed: the datastore does not use the database, the default values are used" );
+        }
     }
 
     /**
@@ -670,6 +703,40 @@ public final class DatastoreService
     }
 
     /**
+     * Tells whether a NoDatabaseException disables the datastore: only once the startup has ended, never while the services are starting
+     *
+     * @param state
+     *            the startup state
+     * @return true if the datastore is disabled
+     */
+    static boolean isToDisable( StartupState state )
+    {
+        return state != StartupState.STARTING;
+    }
+
+    /**
+     * Logs once that the datastore was read before the database pool exists
+     */
+    private static void logEarlyAccess( )
+    {
+        if ( _bEarlyAccessLogged.compareAndSet( false, true ) )
+        {
+            LogManager.getLogger( LOGGER_INIT ).info( "The datastore is read before the database is ready (a bean created during the deployment):"
+                    + " the default values are given until the Lutece services are started" );
+        }
+    }
+
+    /**
+     * Tells whether the datastore uses the database (it is disabled for good by a NoDatabaseException once the startup has ended)
+     *
+     * @return true if enabled
+     */
+    static boolean isEnabled( )
+    {
+        return _bDatabase;
+    }
+
+    /**
      * Disable the Datastore if a NoDatabaseException is catched
      * 
      * @param e
@@ -677,6 +744,13 @@ public final class DatastoreService
      */
     private static void disableDatastore( NoDatabaseException e )
     {
+        if ( !isToDisable( AppInit.getStartupState( ) ) )
+        {
+            // during the startup, the pool may not exist yet: the datastore is never disabled for good before the end of the startup
+            logEarlyAccess( );
+            AppLogService.debug( "Datastore read during the startup without database", e );
+            return;
+        }
         _bDatabase = false;
         AppLogService.error( "##### CRITICAL ERROR ##### : Datastore has been disabled due to a NoDatabaseException catched", e );
     }

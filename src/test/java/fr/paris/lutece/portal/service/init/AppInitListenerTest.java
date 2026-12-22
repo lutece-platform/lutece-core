@@ -34,121 +34,42 @@
 package fr.paris.lutece.portal.service.init;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.lang.annotation.Annotation;
-import java.lang.reflect.Type;
-import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.context.BeforeDestroyed;
-import jakarta.enterprise.context.Destroyed;
-import jakarta.enterprise.context.Initialized;
-import jakarta.enterprise.inject.Any;
-import jakarta.enterprise.inject.Default;
-import jakarta.enterprise.inject.spi.EventMetadata;
-import jakarta.enterprise.inject.spi.InjectionPoint;
-import jakarta.servlet.ServletContext;
+import jakarta.enterprise.concurrent.ManagedTask;
 
 /**
- * Tests of the Payara fallback of the initialization: initialization events only, and only if the initialization was never attempted
+ * LUT-36272: the startup of the services runs in the background, as a managed task
  */
 public class AppInitListenerTest
 {
-    /** counts the initializations instead of running them */
-    private static class CountingListener extends AppInitListener
+    @Test
+    public void testNoManagedExecutorOutsideTheServer( )
     {
-        private final boolean _bAttempted;
-        private int _nInit;
-        private int _nOtherInit;
-
-        CountingListener( boolean bAttempted )
-        {
-            _bAttempted = bAttempted;
-        }
-
-        @Override
-        protected boolean isInitAttempted( )
-        {
-            return _bAttempted;
-        }
-
-        @Override
-        public void initializedService( ServletContext context )
-        {
-            _nInit++;
-        }
-
-        @Override
-        public void initializedOtherService( ServletContext context )
-        {
-            _nOtherInit++;
-        }
-    }
-
-    private static EventMetadata metadata( Annotation... qualifiers )
-    {
-        return new EventMetadata( ) {
-            @Override
-            public Set<Annotation> getQualifiers( )
-            {
-                return Set.of( qualifiers );
-            }
-
-            @Override
-            public InjectionPoint getInjectionPoint( )
-            {
-                return null;
-            }
-
-            @Override
-            public Type getType( )
-            {
-                return ServletContext.class;
-            }
-        };
+        // no JNDI in the unit tests: the services are started on the deployment thread
+        assertNull( AppInitListener.lookupManagedExecutor( ) );
     }
 
     @Test
-    public void testIsInitializationEvent( )
+    public void testManagedTask( )
     {
-        assertTrue( AppInitListener.isInitializationEvent( Set.of( Initialized.Literal.APPLICATION, Any.Literal.INSTANCE ) ) );
-        // the event fired by ServletContextInitNotifier (Payara)
-        assertTrue( AppInitListener.isInitializationEvent( Set.of( Default.Literal.INSTANCE, Any.Literal.INSTANCE ) ) );
-        assertFalse( AppInitListener.isInitializationEvent( Set.of( BeforeDestroyed.Literal.APPLICATION, Any.Literal.INSTANCE ) ) );
-        assertFalse( AppInitListener.isInitializationEvent( Set.of( Destroyed.Literal.APPLICATION, Any.Literal.INSTANCE ) ) );
+        AtomicInteger nRun = new AtomicInteger( );
+        Runnable task = AppInitListener.managedTask( nRun::incrementAndGet );
+        ManagedTask managed = assertInstanceOf( ManagedTask.class, task );
+        assertEquals( AppInitListener.TASK_NAME, managed.getExecutionProperties( ).get( ManagedTask.IDENTITY_NAME ) );
+        assertEquals( "true", managed.getExecutionProperties( ).get( ManagedTask.LONGRUNNING_HINT ) );
+        task.run( );
+        assertEquals( 1, nRun.get( ) );
     }
 
     @Test
-    public void testFallbackRunsWhenNeverAttempted( )
+    public void testStopTimeout( )
     {
-        CountingListener listener = new CountingListener( false );
-        listener.initializedServiceFallback( null, metadata( Initialized.Literal.of( ApplicationScoped.class ), Any.Literal.INSTANCE ) );
-        assertEquals( 1, listener._nInit );
-        assertEquals( 1, listener._nOtherInit );
-    }
-
-    @Test
-    public void testFallbackDoesNotRerunAnAttemptedInit( )
-    {
-        // a failed initialization is final: the following ServletContext events do not run it again
-        CountingListener listener = new CountingListener( true );
-        listener.initializedServiceFallback( null, metadata( Initialized.Literal.APPLICATION, Any.Literal.INSTANCE ) );
-        listener.initializedServiceFallback( null, metadata( Default.Literal.INSTANCE, Any.Literal.INSTANCE ) );
-        assertEquals( 0, listener._nInit );
-        assertEquals( 0, listener._nOtherInit );
-    }
-
-    @Test
-    public void testFallbackNeverRunsAtShutdown( )
-    {
-        CountingListener listener = new CountingListener( false );
-        listener.initializedServiceFallback( null, metadata( BeforeDestroyed.Literal.APPLICATION, Any.Literal.INSTANCE ) );
-        listener.initializedServiceFallback( null, metadata( Destroyed.Literal.APPLICATION, Any.Literal.INSTANCE ) );
-        assertEquals( 0, listener._nInit );
-        assertEquals( 0, listener._nOtherInit );
+        assertEquals( AppInitListener.DEFAULT_STOP_TIMEOUT_SECONDS * 1000L, AppInitListener.getStopTimeoutMillis( ) );
     }
 }

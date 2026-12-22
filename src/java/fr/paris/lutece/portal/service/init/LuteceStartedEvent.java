@@ -38,9 +38,11 @@ package fr.paris.lutece.portal.service.init;
  * {@link StartupState#STARTED}): the database, the plugins, the caches, the daemons and the other core services are
  * ready. It is never fired when the startup failed.
  * <p>
- * A plugin can observe it for work that needs the database or another Lutece service, instead of an
- * {@code @Observes @Initialized(ApplicationScoped.class)} method or an eager {@code @PostConstruct}, which may run
- * before the services are started or after a failed startup:
+ * A plugin can observe it for work that needs the database or another Lutece service, instead of an eager
+ * {@code @PostConstruct}, which may run before the services are started or after a failed startup. The services start
+ * in the background: an {@code @Observes @Initialized(ApplicationScoped.class) ServletContext} method of a Lutece bean
+ * is moved by the core to the {@link LuteceServicesStarted} ServletContext event, fired once on the same thread just
+ * before the state becomes STARTED; this event follows it, once the state is STARTED:
  * </p>
  *
  * <pre>
