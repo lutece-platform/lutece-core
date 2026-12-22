@@ -48,6 +48,7 @@ import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.eclipse.microprofile.config.ConfigProvider;
 
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.servlet.ServletContext;
@@ -194,9 +195,39 @@ public final class AppInit
             _logger.warn( "The startup of the Lutece services has already been attempted (state {}): it is not run again", _status.getState( ) );
             return;
         }
+        logConfigProfile( _logger );
         long lDuration = runStartup( _status, ( ) -> startServices( context, strConfPath, _logger ), _runner::isStopRequested, AppDaemonService::shutdown,
                 _logger );
         fireStartedEvent( _status, _bStartedEventFired, lDuration, _logger );
+    }
+
+    /**
+     * Logs the active MicroProfile Config profile, so that the logs of a start tell which profile ({@code %dev.}, {@code %rec.}, {@code %prod.}
+     * keys) the site runs with
+     *
+     * @param logger
+     *            the logger of the startup
+     */
+    static void logConfigProfile( Logger logger )
+    {
+        String strProfile = getConfigProfile( );
+        if ( strProfile != null )
+        {
+            logger.info( "Configuration profile (mp.config.profile): {}", strProfile );
+        }
+        else
+        {
+            logger.info( "Configuration profile (mp.config.profile): none, only the properties without a profile apply" );
+        }
+    }
+
+    /**
+     * @return the active MicroProfile Config profile, or null when none is set
+     */
+    static String getConfigProfile( )
+    {
+        return ConfigProvider.getConfig( ).getOptionalValue( "mp.config.profile", String.class ).filter( strValue -> !strValue.isBlank( ) )
+                .orElse( null );
     }
 
     /**
