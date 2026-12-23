@@ -86,46 +86,30 @@ public class MailSenderDaemon extends Daemon
 
         // Initializes a mail session with the SMTP server
         StringBuilder sbLogs = new StringBuilder( );
-        IMailQueue queue = MailService.getQueue( );
+        IMailQueue queue = getQueue( );
 
         if ( queue.size( ) != 0 )
         {
             sbLogs.append( new Date( ).toString( ) );
 
-            Session session = MailUtil.getMailSession( strHost, nStmpPort, strUsername, strPassword );
-            Transport transportSmtp = null;
-
             try
             {
-                transportSmtp = MailUtil.getTransport( session );
+                sendQueue( strHost, nStmpPort, strUsername, strPassword, queue, logger, sbLogs );
             }
-            catch( NoSuchProviderException e )
+            catch( MessagingException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                // the SMTP server cannot be reached (down, refusing, silent until the timeout): the mails stay in the queue, try again later
+                // instead of waiting for the next mail or the next run of the daemon (one day by default)
+                sbLogs.append( MESSAGE_ERROR_MAIL_MESSAGING );
+                sbLogs.append( e.getMessage( ) );
+                AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL_MESSAGING, e.getMessage( ), e );
+                scheduleRetry( );
             }
-
-            if ( transportSmtp != null )
+            catch( Exception e )
             {
-                try
-                {
-                    transportSmtp.connect( strHost, nStmpPort, strUsername, strPassword );
-
-                    sendMails( transportSmtp, session, queue, logger, sbLogs );
-
-                    transportSmtp.close( );
-                }
-                catch( MessagingException e )
-                {
-                    sbLogs.append( MESSAGE_ERROR_MAIL_MESSAGING );
-                    sbLogs.append( e.getMessage( ) );
-                    AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL_MESSAGING, e.getMessage( ), e );
-                }
-                catch( Exception e )
-                {
-                    sbLogs.append( MESSAGE_ERROR_MAIL );
-                    sbLogs.append( e.getMessage( ) );
-                    AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL, e.getMessage( ), e );
-                }
+                sbLogs.append( MESSAGE_ERROR_MAIL );
+                sbLogs.append( e.getMessage( ) );
+                AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL, e.getMessage( ), e );
             }
 
             // reset all resource stored in MailAttachmentCacheService
@@ -140,13 +124,72 @@ public class MailSenderDaemon extends Daemon
         }
     }
 
+    /**
+     * Connects to the SMTP server and sends the mails of the queue
+     *
+     * @param strHost
+     *            the SMTP server
+     * @param nStmpPort
+     *            the SMTP port
+     * @param strUsername
+     *            the user name, none if blank
+     * @param strPassword
+     *            the password
+     * @param queue
+     *            the mail queue
+     * @param logger
+     *            the mail logger
+     * @param sbLogs
+     *            the logs of the run
+     * @throws MessagingException
+     *             if the SMTP server cannot be reached
+     */
+    protected void sendQueue( String strHost, int nStmpPort, String strUsername, String strPassword, IMailQueue queue, Logger logger,
+            StringBuilder sbLogs ) throws MessagingException
+    {
+        Session session = MailUtil.getMailSession( strHost, nStmpPort, strUsername, strPassword );
+        Transport transportSmtp;
+
+        try
+        {
+            transportSmtp = MailUtil.getTransport( session );
+        }
+        catch( NoSuchProviderException e )
+        {
+            // a configuration error, not a connection error: no retry
+            AppLogService.error( e.getMessage( ), e );
+            return;
+        }
+
+        transportSmtp.connect( strHost, nStmpPort, strUsername, strPassword );
+        sendMails( transportSmtp, session, queue, logger, sbLogs );
+        transportSmtp.close( );
+    }
+
+    /**
+     * Returns the queue of the mails to send
+     *
+     * @return the mail queue
+     */
+    protected IMailQueue getQueue( )
+    {
+        return MailService.getQueue( );
+    }
+
+    /**
+     * Runs the daemon again after the wait time on error (mail.daemon.retryonerror.waittime)
+     */
+    protected void scheduleRetry( )
+    {
+        long nRetryWaitTime = AppPropertiesService.getPropertyLong( PROPERTY_MAIL_DAEMON_RETRYONERROR_WAITTIME, 60L );
+        TimeUnit retryWaitTimeUnit = TimeUnit.valueOf( AppPropertiesService.getProperty( PROPERTY_MAIL_DAEMON_RETRYONERROR_WAITTIME_UNIT, "SECONDS" ) );
+        AppDaemonService.signalDaemon( DAEMON_ID, nRetryWaitTime, retryWaitTimeUnit );
+    }
+
     private void sendMails( Transport transportSmtp, Session session, IMailQueue queue, Logger logger, StringBuilder sbLogs ) throws MessagingException
     {
         int nWaitTime = AppPropertiesService.getPropertyInt( PROPERTY_MAIL_DEAMON_WAITTIME, 1 );
         int nCount = AppPropertiesService.getPropertyInt( PROPERTY_MAIL_DEAMON_COUNT, 1000 );
-        long nRetryWaitTime = AppPropertiesService.getPropertyLong( PROPERTY_MAIL_DAEMON_RETRYONERROR_WAITTIME, 60L );
-        TimeUnit retryWaitTimeUnit = TimeUnit.valueOf( AppPropertiesService.getProperty( PROPERTY_MAIL_DAEMON_RETRYONERROR_WAITTIME_UNIT, "SECONDS" ) );
-
         MailItem mail = queue.consume( );
         int count = 0;
 
@@ -184,7 +227,7 @@ public class MailSenderDaemon extends Daemon
                 // we put the mail in the queue before end process
                 queue.send( mail );
                 AppLogService.error( "Error while sending a message. Will schedule a retry", e );
-                AppDaemonService.signalDaemon( DAEMON_ID, nRetryWaitTime, retryWaitTimeUnit );
+                scheduleRetry( );
                 break;
             }
 
