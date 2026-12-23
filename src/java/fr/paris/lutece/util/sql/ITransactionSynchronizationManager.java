@@ -40,4 +40,18 @@ public interface ITransactionSynchronizationManager
         // no managed transaction support by default
     }
 
+    /**
+     * Runs an action after the commit of the current managed transaction. The action is dropped if the transaction is rolled back.
+     * 
+     * @param action
+     *            The action to run
+     * @return true if the action is registered, false if there is no active managed transaction: the action is not run
+     * @since 8.1.1
+     */
+    default boolean runAfterCommit( Runnable action )
+    {
+        // no managed transaction support by default
+        return false;
+    }
+
 }

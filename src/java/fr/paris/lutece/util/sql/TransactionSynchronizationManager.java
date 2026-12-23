@@ -40,6 +40,7 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Status;
+import jakarta.transaction.Synchronization;
 import jakarta.transaction.TransactionSynchronizationRegistry;
 
 @ApplicationScoped
@@ -79,6 +80,38 @@ public class TransactionSynchronizationManager implements ITransactionSynchroniz
         {
             registry.setRollbackOnly( );
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean runAfterCommit( Runnable action )
+    {
+        if ( !isSynchronizationActive( ) )
+        {
+            return false;
+        }
+
+        registry.registerInterposedSynchronization( new Synchronization( )
+        {
+            @Override
+            public void beforeCompletion( )
+            {
+                // nothing to do before the commit
+            }
+
+            @Override
+            public void afterCompletion( int nStatus )
+            {
+                if ( Status.STATUS_COMMITTED == nStatus )
+                {
+                    action.run( );
+                }
+            }
+        } );
+
+        return true;
     }
 
     /**

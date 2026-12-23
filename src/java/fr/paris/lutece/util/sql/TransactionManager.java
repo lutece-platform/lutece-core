@@ -201,6 +201,7 @@ public final class TransactionManager
                 {
                     transaction.commit( );
                     mapTransactions.remove( strPoolName );
+                    transaction.runAfterCommitActions( );
                 }
                 else
                 {
@@ -208,6 +209,54 @@ public final class TransactionManager
                     transaction.decrementNbTransactionsOpened( );
                 }
             }
+        }
+    }
+
+    /**
+     * Runs an action once the data written by the caller on the pool of a given plugin is committed: after the commit of the transaction in progress, a Lutece
+     * transaction (the outermost one) or a transaction managed by the container (JTA), or at once when there is none. The action is dropped if the transaction
+     * is rolled back. It must not throw: an exception is logged and ignored, as the data is already committed.
+     * 
+     * @param plugin
+     *            The plugin associated to the pool of the transaction, or null to use the default pool.
+     * @param action
+     *            The action to run
+     * @since 8.1.1
+     */
+    public static void runAfterCommit( Plugin plugin, Runnable action )
+    {
+        MultiPluginTransaction transaction = getCurrentTransaction( plugin );
+
+        if ( ( transaction != null ) && ( transaction.getNbTransactionsOpened( ) > 0 ) )
+        {
+            transaction.addAfterCommitAction( action );
+            return;
+        }
+
+        if ( isManagedTransactionActive( plugin )
+                && DAOUtil.getTransactionSynchronizationManagers( ).stream( ).anyMatch( manager -> manager.runAfterCommit( ( ) -> runAction( action ) ) ) )
+        {
+            return;
+        }
+
+        action.run( );
+    }
+
+    /**
+     * Runs an action after a commit: its failure is logged, it must not reach the caller of the commit
+     * 
+     * @param action
+     *            The action to run
+     */
+    static void runAction( Runnable action )
+    {
+        try
+        {
+            action.run( );
+        }
+        catch( RuntimeException e )
+        {
+            AppLogService.error( "Error running an action after the commit of a transaction", e );
         }
     }
 
