@@ -265,4 +265,44 @@ public class AppPathServiceTest extends LuteceTestCase
             System.clearProperty( "lutece.security.allowedHosts" );
         }
     }
+
+    /**
+     * Without lutece.base.url, a request whose host is not listed gets the configured prod url: lutece.prod.url for the front office,
+     * lutece.admin.prod.url then lutece.prod.url for the back office. A listed host comes first, for both offices.
+     */
+    @Test
+    public void testGetTrustedBaseUrlFallsBackToTheProdUrls( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addHeader( "Host", "forged.example.test" );
+
+        System.setProperty( "lutece.prod.url", "https://front.example.test/site" );
+        try
+        {
+            assertEquals( "https://front.example.test/site/", AppPathService.getTrustedBaseUrl( request ), "front office: prod url" );
+            assertEquals( "https://front.example.test/site/", AppPathService.getTrustedAdminBaseUrl( request ),
+                    "back office without its own prod url: prod url" );
+            assertEquals( "https://front.example.test/site/", AppPathService.getTrustedBaseUrl( null ), "no request: prod url" );
+
+            System.setProperty( "lutece.admin.prod.url", "https://admin.example.test/site/" );
+            assertEquals( "https://admin.example.test/site/", AppPathService.getTrustedAdminBaseUrl( request ), "back office: admin prod url" );
+            assertEquals( "https://front.example.test/site/", AppPathService.getTrustedBaseUrl( request ), "front office: never the admin url" );
+
+            System.setProperty( "lutece.security.allowedHosts", "admin.example.test" );
+            MockHttpServletRequest requestAdmin = new MockHttpServletRequest( );
+            requestAdmin.addHeader( "Host", "admin.example.test" );
+            String strUrl = AppPathService.getTrustedBaseUrl( requestAdmin );
+            assertTrue( strUrl.startsWith( "http://admin.example.test" ), "the allowed host of the request comes before the prod url: " + strUrl );
+            assertEquals( "https://front.example.test/site/", AppPathService.getTrustedBaseUrl( request ), "host not listed: prod url" );
+        }
+        finally
+        {
+            System.clearProperty( "lutece.prod.url" );
+            System.clearProperty( "lutece.admin.prod.url" );
+            System.clearProperty( "lutece.security.allowedHosts" );
+        }
+
+        assertNull( AppPathService.getTrustedBaseUrl( request ), "nothing configured: no url" );
+        assertNull( AppPathService.getTrustedAdminBaseUrl( request ), "nothing configured: no url" );
+    }
 }

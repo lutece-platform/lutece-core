@@ -384,6 +384,7 @@ public final class AppInit
         // Process post startup services
         AppLogService.info( "Running post startup services ..." );
         PostStartUpServiceManager.init( );
+        AppPathService.logTrustedBaseUrls( );
 
         // Initialize Content Post Processor Service
         ContentPostProcessorService.init( );

@@ -89,6 +89,7 @@ public final class AppPathService
     private static final String PROPERTY_VIRTUAL_HOST = "virtualHost.";
     private static final String PROPERTY_PREFIX_URL = "url.";
     private static final String PROPERTY_PROD_BASE_URL = "lutece.prod.url";
+    private static final String PROPERTY_ADMIN_PROD_BASE_URL = "lutece.admin.prod.url";
     private static final String PROPERTY_INSTANCE = "lutece.webapp.instance";
     private static final String PROPERTY_EXPORT_PATH = "lutece.export.path";
     private static final String INSTANCE_DEFAULT = "default";
@@ -410,16 +411,43 @@ public final class AppPathService
     }
 
     /**
-     * Return the url of the webapp to write in a link that leaves the request, such as the link of an e-mail. Unlike
-     * {@link #getBaseUrl(HttpServletRequest)}, the url comes from the configuration only: the base url of the virtual host, then the
-     * 'lutece.base.url' property, then the url of the request only when its host is listed in 'lutece.security.allowedHosts'. The base url
-     * stored in session is not used, being computed from a request too.
+     * Return the url of the webapp to write in a link that leaves the request, such as the link of an e-mail of the front office. Unlike
+     * {@link #getBaseUrl(HttpServletRequest)}, the url never comes from the request alone: the base url of the virtual host, then the
+     * 'lutece.base.url' property, then the url of the request only when its host is listed in 'lutece.security.allowedHosts', then the
+     * 'lutece.prod.url' property. The base url stored in session is not used, being computed from a request too.
      *
      * @param request
      *            The HttpServletRequest
      * @return the webapp url ending with a slash, or null when no configured url applies and the host of the request is not allowed
      */
     public static String getTrustedBaseUrl( HttpServletRequest request )
+    {
+        return getTrustedBaseUrl( request, false );
+    }
+
+    /**
+     * Return the url of the webapp to write in a link of an e-mail of the back office: as {@link #getTrustedBaseUrl(HttpServletRequest)},
+     * with the 'lutece.admin.prod.url' property before 'lutece.prod.url', for a back office that has its own host.
+     *
+     * @param request
+     *            The HttpServletRequest
+     * @return the webapp url ending with a slash, or null when no configured url applies and the host of the request is not allowed
+     */
+    public static String getTrustedAdminBaseUrl( HttpServletRequest request )
+    {
+        return getTrustedBaseUrl( request, true );
+    }
+
+    /**
+     * Return the url of the webapp to write in a link that leaves the request
+     *
+     * @param request
+     *            The HttpServletRequest, may be null
+     * @param bAdmin
+     *            true for a link of the back office
+     * @return the webapp url ending with a slash, or null
+     */
+    private static String getTrustedBaseUrl( HttpServletRequest request, boolean bAdmin )
     {
         String strBase = ( request != null ) ? getVirtualHostBaseUrl( request ) : null;
 
@@ -428,17 +456,69 @@ public final class AppPathService
             strBase = AppPropertiesService.getProperty( PROPERTY_BASE_URL );
         }
 
+        // the allowed host the request came through is right for the back office as for the front office: before the prod urls
         if ( StringUtils.isEmpty( strBase ) && ( request != null ) && isAllowedHostAndPort( request ) )
         {
             strBase = getRequestBaseUrl( request );
         }
 
-        if ( StringUtils.isEmpty( strBase ) )
+        if ( StringUtils.isBlank( strBase ) )
+        {
+            strBase = getConfiguredProdUrl( bAdmin );
+        }
+
+        if ( StringUtils.isBlank( strBase ) )
         {
             return null;
         }
 
+        strBase = strBase.trim( );
+
         return strBase.endsWith( SLASH ) ? strBase : ( strBase + SLASH );
+    }
+
+    /**
+     * Return the prod url of the configuration: 'lutece.admin.prod.url' then 'lutece.prod.url' for the back office, 'lutece.prod.url' for
+     * the front office
+     *
+     * @param bAdmin
+     *            true for the back office
+     * @return the prod url, or null if none is set
+     */
+    private static String getConfiguredProdUrl( boolean bAdmin )
+    {
+        String strUrl = bAdmin ? AppPropertiesService.getProperty( PROPERTY_ADMIN_PROD_BASE_URL ) : null;
+
+        if ( StringUtils.isBlank( strUrl ) )
+        {
+            strUrl = AppPropertiesService.getProperty( PROPERTY_PROD_BASE_URL );
+        }
+
+        return StringUtils.isBlank( strUrl ) ? null : strUrl;
+    }
+
+    /**
+     * Logs at startup the url written in the links of the e-mails (lost password, lost login, account creation, unblocking), so that an
+     * operator sees it, or an error naming the properties to set when no url can be trusted
+     */
+    public static void logTrustedBaseUrls( )
+    {
+        String strBaseUrl = AppPropertiesService.getProperty( PROPERTY_BASE_URL );
+        boolean bAllowedHosts = StringUtils.isNotBlank( AppPropertiesService.getProperty( PROPERTY_ALLOWED_HOSTS ) );
+        String strFront = StringUtils.isNotBlank( strBaseUrl ) ? strBaseUrl : getConfiguredProdUrl( false );
+        String strAdmin = StringUtils.isNotBlank( strBaseUrl ) ? strBaseUrl : getConfiguredProdUrl( true );
+
+        if ( StringUtils.isBlank( strFront ) && !bAllowedHosts )
+        {
+            AppLogService.error( "No trusted url for the links of the e-mails: the mails of lost password, lost login, account creation and unblocking"
+                    + " are not sent. Set " + PROPERTY_PROD_BASE_URL + " (and " + PROPERTY_ADMIN_PROD_BASE_URL
+                    + " if the back office has its own host) or " + PROPERTY_ALLOWED_HOSTS + "." );
+            return;
+        }
+
+        AppLogService.info( "Links of the e-mails: {}front office {}, back office {}",
+                bAllowedHosts ? ( "the allowed host of the request (" + PROPERTY_ALLOWED_HOSTS + "), otherwise " ) : StringUtils.EMPTY,
+                StringUtils.defaultIfBlank( strFront, "none" ), StringUtils.defaultIfBlank( strAdmin, "none" ) );
     }
 
     /**

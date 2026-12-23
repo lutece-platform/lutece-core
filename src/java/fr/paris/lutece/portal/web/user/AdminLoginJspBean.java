@@ -538,7 +538,7 @@ public class AdminLoginJspBean implements Serializable
         }
 
         // the link of the mail is built from the configuration, never from the host of the request
-        String strBaseUrl = AppPathService.getTrustedBaseUrl( request );
+        String strBaseUrl = AppPathService.getTrustedAdminBaseUrl( request );
 
         if ( strBaseUrl == null )
         {
@@ -703,7 +703,7 @@ public class AdminLoginJspBean implements Serializable
         }
 
         // the link of the mail is built from the configuration, never from the host of the request
-        String strBaseUrl = AppPathService.getTrustedBaseUrl( request );
+        String strBaseUrl = AppPathService.getTrustedAdminBaseUrl( request );
 
         if ( strBaseUrl == null )
         {
