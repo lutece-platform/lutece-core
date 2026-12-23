@@ -586,7 +586,8 @@ final class MailUtil
     }
 
     /**
-     * Open mail session with the SMTP server using the given credentials. Will use no authentication if strUsername is null or blank.
+     * Open mail session with the SMTP server using the given credentials. Will use no authentication if strUsername is null or blank. Each call
+     * gives a new session, built on a copy of the system properties: the properties of the JVM are not changed.
      *
      * @param strHost
      *            The SMTP name or IP address.
@@ -603,41 +604,74 @@ final class MailUtil
         String strDebug = AppPropertiesService.getProperty( PROPERTY_MAIL_SESSION_DEBUG, Boolean.FALSE.toString( ) );
         boolean bSessionDebug = Boolean.parseBoolean( strDebug );
 
-        // Initializes a mail session with the SMTP server
-        Properties props = System.getProperties( );
+        // a session of its own (not the default session of the JVM, created once with the first properties and the first authenticator)
+        Session mailSession = Session.getInstance( getMailProperties( strHost, nPort, StringUtils.isNotBlank( strUsername ) ),
+                getAuthenticator( strUsername, strPassword ) );
+        // Activate debugging
+        mailSession.setDebug( bSessionDebug );
+
+        return mailSession;
+    }
+
+    /**
+     * Builds the properties of a mail session: a private copy of the mail.* system properties (the -Dmail.* of the JVM are the base), completed
+     * with the settings of Lutece. The properties of the JVM are never changed.
+     *
+     * @param strHost
+     *            The SMTP name or IP address
+     * @param nPort
+     *            The port to use
+     * @param bAuthentication
+     *            true if the SMTP server asks for an authentication
+     * @return the properties of the session
+     */
+    static Properties getMailProperties( String strHost, int nPort, boolean bAuthentication )
+    {
+        Properties props = new Properties( );
+        Properties propsSystem = System.getProperties( );
+        for ( String strName : propsSystem.stringPropertyNames( ) )
+        {
+            if ( strName.startsWith( MAIL ) )
+            {
+                props.put( strName, propsSystem.getProperty( strName ) );
+            }
+        }
         props.put( MAIL_HOST, strHost );
         props.put( MAIL_TRANSPORT_PROTOCOL, SMTP );
         props.put( MAIL_PROPTOCOL_HOST, strHost );
         props.put( MAIL_PROPTOCOL_PORT, nPort );
         applyTlsProperties( props );
         applyTimeoutProperties( props );
-
-        Authenticator auth;
-
-        if ( StringUtils.isNotBlank( strUsername ) )
+        if ( bAuthentication )
         {
             props.put( MAIL_SMTP_AUTH, TRUE );
-            // using authenticator class that return a PasswordAuthentication
-            auth = new Authenticator( )
-            {
-                @Override
-                protected PasswordAuthentication getPasswordAuthentication( )
-                {
-                    return new PasswordAuthentication( strUsername, strPassword );
-                }
-            };
         }
-        else
+        return props;
+    }
+
+    /**
+     * Builds the authenticator of a mail session
+     *
+     * @param strUsername
+     *            the username, no authentication if null or blank
+     * @param strPassword
+     *            the password
+     * @return the authenticator, or null without username
+     */
+    static Authenticator getAuthenticator( final String strUsername, final String strPassword )
+    {
+        if ( StringUtils.isBlank( strUsername ) )
         {
-            // no authentication data provided, no authenticator
-            auth = null;
+            return null;
         }
-
-        Session mailSession = Session.getDefaultInstance( props, auth );
-        // Activate debugging
-        mailSession.setDebug( bSessionDebug );
-
-        return mailSession;
+        return new Authenticator( )
+        {
+            @Override
+            protected PasswordAuthentication getPasswordAuthentication( )
+            {
+                return new PasswordAuthentication( strUsername, strPassword );
+            }
+        };
     }
 
     /**
