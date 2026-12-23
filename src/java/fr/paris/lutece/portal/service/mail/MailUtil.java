@@ -110,6 +110,18 @@ final class MailUtil
     private static final String MAIL_SMTP_STARTTLS_ENABLE = "mail.smtp.starttls.enable";
     private static final String MAIL_SMTP_STARTTLS_REQUIRED = "mail.smtp.starttls.required";
     private static final String MAIL_SMTP_CHECK_SERVER_IDENTITY = "mail.smtp.ssl.checkserveridentity";
+    // timeouts of the SMTP connection: without them JavaMail waits for ever and an unresponsive server blocks the mail daemon
+    private static final String PROPERTY_MAIL_CONNECTION_TIMEOUT = "mail.server.connectiontimeout";
+    private static final String PROPERTY_MAIL_TIMEOUT = "mail.server.timeout";
+    private static final int DEFAULT_MAIL_CONNECTION_TIMEOUT = 10000;
+    private static final int DEFAULT_MAIL_TIMEOUT = 30000;
+    // the same timeouts for both SMTP protocols: smtp (used by the core, with or without STARTTLS) and smtps (SMTP over SSL), whose
+    // properties have their own prefix
+    private static final String [ ] MAIL_TIMEOUT_PROTOCOLS = {
+            "smtp", "smtps"
+    };
+    private static final String MAIL_CONNECTION_TIMEOUT_SUFFIX = ".connectiontimeout";
+    private static final String MAIL_TIMEOUT_SUFFIX = ".timeout";
     private static final String MAIL_PROPTOCOL_HOST = MAIL + SMTP + ".host";
     private static final String MAIL_PROPTOCOL_PORT = MAIL + SMTP + ".port";
 
@@ -532,6 +544,39 @@ final class MailUtil
         putIfEnabled( props, PROPERTY_MAIL_CHECK_SERVER_IDENTITY, MAIL_SMTP_CHECK_SERVER_IDENTITY );
     }
 
+    /**
+     * Sets the connection and read timeouts of the SMTP connection, for the smtp and the smtps protocols, unless the JVM already defines
+     * them (-Dmail.smtp.* or -Dmail.smtps.* in jvm.options).
+     * The values come from the Lutece properties, in milliseconds; a value of 0 or below leaves the JavaMail default, an infinite wait.
+     * The write timeout is not set: JavaMail implements it with one extra thread per connection.
+     *
+     * @param props
+     *            the properties of the mail session
+     */
+    static void applyTimeoutProperties( Properties props )
+    {
+        for ( String strProtocol : MAIL_TIMEOUT_PROTOCOLS )
+        {
+            putTimeoutIfAbsent( props, PROPERTY_MAIL_CONNECTION_TIMEOUT, DEFAULT_MAIL_CONNECTION_TIMEOUT, MAIL + strProtocol + MAIL_CONNECTION_TIMEOUT_SUFFIX );
+            putTimeoutIfAbsent( props, PROPERTY_MAIL_TIMEOUT, DEFAULT_MAIL_TIMEOUT, MAIL + strProtocol + MAIL_TIMEOUT_SUFFIX );
+        }
+    }
+
+    private static void putTimeoutIfAbsent( Properties props, String strLuteceProperty, int nDefault, String strMailProperty )
+    {
+        if ( props.get( strMailProperty ) != null )
+        {
+            return;
+        }
+
+        int nTimeout = AppPropertiesService.getPropertyInt( strLuteceProperty, nDefault );
+
+        if ( nTimeout > 0 )
+        {
+            props.put( strMailProperty, String.valueOf( nTimeout ) );
+        }
+    }
+
     private static void putIfEnabled( Properties props, String strLuteceProperty, String strMailProperty )
     {
         if ( AppPropertiesService.getPropertyBoolean( strLuteceProperty, false ) )
@@ -565,6 +610,7 @@ final class MailUtil
         props.put( MAIL_PROPTOCOL_HOST, strHost );
         props.put( MAIL_PROPTOCOL_PORT, nPort );
         applyTlsProperties( props );
+        applyTimeoutProperties( props );
 
         Authenticator auth;
 
