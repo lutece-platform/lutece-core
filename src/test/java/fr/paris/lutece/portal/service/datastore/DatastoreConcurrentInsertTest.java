@@ -166,7 +166,7 @@ public class DatastoreConcurrentInsertTest extends LuteceTestCase
     @Test
     public void testDuplicateInsertInATransaction( )
     {
-        // the violation is rolled back to a savepoint: the transaction goes on and commits
+        // the violation is returned as false in a Lutece transaction too (no savepoint: on PostgreSQL it would abort the transaction, HSQLDB goes on)
         String strKey = PREFIX + "transaction";
         String strOther = PREFIX + "transaction.other";
         try

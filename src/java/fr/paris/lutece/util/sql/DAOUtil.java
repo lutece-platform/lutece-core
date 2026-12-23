@@ -51,7 +51,6 @@ import java.sql.RowId;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.SQLXML;
-import java.sql.Savepoint;
 import java.sql.Statement;
 import java.sql.Time;
 import java.sql.Timestamp;
@@ -415,8 +414,9 @@ public class DAOUtil implements AutoCloseable
      * request or instance) is an expected outcome rather than an error: the violation is returned as false, logged in debug only, and no
      * {@link AppException} (with its critical log) is built. Any other SQL error is thrown as by {@link #executeUpdate()}.
      * <p>
-     * In a transaction, the statement runs inside a savepoint that is rolled back on a violation, so that the transaction can go on (PostgreSQL
-     * aborts the whole transaction after a failed statement otherwise).
+     * No savepoint is set, in any kind of transaction: a transaction managed by the container (JTA) does not allow one, and the behaviour must be
+     * the same in a Lutece transaction. In a transaction on PostgreSQL, a violation therefore aborts the transaction of the caller, as any failed
+     * statement does.
      * </p>
      *
      * @return true if the request was executed, false if it violated an integrity constraint (nothing was changed)
@@ -424,21 +424,9 @@ public class DAOUtil implements AutoCloseable
      */
     public boolean executeUpdateUnlessConstraintViolation( )
     {
-        Savepoint savepoint = null;
-        Connection connection = null;
         try
         {
-            if ( _bTransactionnal )
-            {
-                // the connection of the transaction (the _connection field is not set in a transaction)
-                connection = _statement.getConnection( );
-                savepoint = connection.setSavepoint( );
-            }
             _returnedRowCount = _statement.executeUpdate( );
-            if ( savepoint != null )
-            {
-                connection.releaseSavepoint( savepoint );
-            }
             return true;
         }
         catch( SQLException e )
@@ -446,18 +434,6 @@ public class DAOUtil implements AutoCloseable
             if ( !isIntegrityConstraintViolation( e ) )
             {
                 throw freeAfterError( e );
-            }
-            if ( savepoint != null )
-            {
-                try
-                {
-                    connection.rollback( savepoint );
-                }
-                catch( SQLException eRollback )
-                {
-                    e.addSuppressed( eRollback );
-                    throw freeAfterError( e );
-                }
             }
             _logger.debug( "Integrity constraint violation, expected by the caller: {} (SQLState {})", e.getMessage( ), e.getSQLState( ) );
             return false;
