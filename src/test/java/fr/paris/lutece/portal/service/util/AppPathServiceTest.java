@@ -291,8 +291,8 @@ public class AppPathServiceTest extends LuteceTestCase
             System.setProperty( "lutece.security.allowedHosts", "admin.example.test" );
             MockHttpServletRequest requestAdmin = new MockHttpServletRequest( );
             requestAdmin.addHeader( "Host", "admin.example.test" );
-            String strUrl = AppPathService.getTrustedBaseUrl( requestAdmin );
-            assertTrue( strUrl.startsWith( "http://admin.example.test" ), "the allowed host of the request comes before the prod url: " + strUrl );
+            assertEquals( "https://admin.example.test/site/", AppPathService.getTrustedBaseUrl( requestAdmin ),
+                    "the allowed host of the request comes before the front prod url, with the configured url of that host" );
             assertEquals( "https://front.example.test/site/", AppPathService.getTrustedBaseUrl( request ), "host not listed: prod url" );
         }
         finally
@@ -304,5 +304,38 @@ public class AppPathServiceTest extends LuteceTestCase
 
         assertNull( AppPathService.getTrustedBaseUrl( request ), "nothing configured: no url" );
         assertNull( AppPathService.getTrustedAdminBaseUrl( request ), "nothing configured: no url" );
+    }
+
+    /**
+     * A request seen in http (proxy whose forwarded headers are not read) through an allowed host: the configured url of that host gives the
+     * scheme https and the context path, never the http url of the request
+     */
+    @Test
+    public void testGetTrustedBaseUrlTakesTheConfiguredUrlOfTheAllowedHost( )
+    {
+        MockHttpServletRequest requestFront = new MockHttpServletRequest( );
+        requestFront.addHeader( "Host", "front.example.test" );
+        MockHttpServletRequest requestAdmin = new MockHttpServletRequest( );
+        requestAdmin.addHeader( "Host", "ADMIN.example.test" );
+        MockHttpServletRequest requestOther = new MockHttpServletRequest( );
+        requestOther.addHeader( "Host", "other.example.test" );
+
+        System.setProperty( "lutece.prod.url", "https://front.example.test/site/" );
+        System.setProperty( "lutece.admin.prod.url", "https://admin.example.test/bo" );
+        System.setProperty( "lutece.security.allowedHosts", "front.example.test, admin.example.test, other.example.test" );
+        try
+        {
+            assertEquals( "https://front.example.test/site/", AppPathService.getTrustedBaseUrl( requestFront ) );
+            assertEquals( "https://admin.example.test/bo/", AppPathService.getTrustedAdminBaseUrl( requestAdmin ), "host compared without case" );
+            assertEquals( "https://admin.example.test/bo/", AppPathService.getTrustedBaseUrl( requestAdmin ), "the url of the host of the request" );
+            String strUrl = AppPathService.getTrustedBaseUrl( requestOther );
+            assertTrue( strUrl.startsWith( "http://other.example.test" ), "an allowed host without configured url: the url of the request " + strUrl );
+        }
+        finally
+        {
+            System.clearProperty( "lutece.prod.url" );
+            System.clearProperty( "lutece.admin.prod.url" );
+            System.clearProperty( "lutece.security.allowedHosts" );
+        }
     }
 }

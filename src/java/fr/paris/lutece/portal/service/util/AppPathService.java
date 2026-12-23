@@ -459,7 +459,14 @@ public final class AppPathService
         // the allowed host the request came through is right for the back office as for the front office: before the prod urls
         if ( StringUtils.isEmpty( strBase ) && ( request != null ) && isAllowedHostAndPort( request ) )
         {
-            strBase = getRequestBaseUrl( request );
+            // a configured url of the same host gives the scheme and the context path: behind a proxy whose forwarded headers are not
+            // read, the request is seen in http, and a link of the request would carry its key in clear
+            strBase = getConfiguredUrlOfHost( request.getServerName( ), bAdmin );
+
+            if ( StringUtils.isBlank( strBase ) )
+            {
+                strBase = getRequestBaseUrl( request );
+            }
         }
 
         if ( StringUtils.isBlank( strBase ) )
@@ -495,6 +502,52 @@ public final class AppPathService
         }
 
         return StringUtils.isBlank( strUrl ) ? null : strUrl;
+    }
+
+    /**
+     * Return the configured prod url whose host is the given host: 'lutece.admin.prod.url' then 'lutece.prod.url' for the back office,
+     * the other way round for the front office
+     *
+     * @param strHost
+     *            the host of the request
+     * @param bAdmin
+     *            true for the back office
+     * @return the configured url of that host, or null
+     */
+    private static String getConfiguredUrlOfHost( String strHost, boolean bAdmin )
+    {
+        String strAdmin = AppPropertiesService.getProperty( PROPERTY_ADMIN_PROD_BASE_URL );
+        String strFront = AppPropertiesService.getProperty( PROPERTY_PROD_BASE_URL );
+
+        for ( String strUrl : bAdmin ? new String [ ] { strAdmin, strFront } : new String [ ] { strFront, strAdmin } )
+        {
+            if ( StringUtils.isNotBlank( strUrl ) && StringUtils.isNotBlank( strHost ) && strHost.equalsIgnoreCase( getHost( strUrl.trim( ) ) ) )
+            {
+                return strUrl;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Return the host of an url
+     *
+     * @param strUrl
+     *            the url
+     * @return the host, or null if the url cannot be parsed
+     */
+    private static String getHost( String strUrl )
+    {
+        try
+        {
+            return new java.net.URI( strUrl ).getHost( );
+        }
+        catch( java.net.URISyntaxException e )
+        {
+            AppLogService.debug( "Not an url: {}", strUrl, e );
+            return null;
+        }
     }
 
     /**
