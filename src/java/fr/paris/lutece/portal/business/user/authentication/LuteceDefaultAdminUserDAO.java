@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.business.user.authentication;
 
+import fr.paris.lutece.portal.business.user.AdminUserAccessCodeResolver;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
@@ -49,10 +50,11 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class LuteceDefaultAdminUserDAO implements ILuteceDefaultAdminUserDAO
 {
-    private static final String SQL_QUERY_LOAD_PASSWORD = "SELECT password FROM core_admin_user WHERE  access_code = ? ";
-    private static final String SQL_QUERY_LOAD_USER = " SELECT access_code, id_user, password_max_valid_date, account_max_valid_date, email FROM core_admin_user WHERE access_code = ? ";
+    // the user of an access code is found by AdminUserAccessCodeResolver, then read and updated by its identifier
+    private static final String SQL_QUERY_LOAD_PASSWORD = "SELECT password FROM core_admin_user WHERE id_user = ? ";
+    private static final String SQL_QUERY_LOAD_USER = " SELECT access_code, id_user, password_max_valid_date, account_max_valid_date, email FROM core_admin_user WHERE id_user = ? ";
     private static final String SQL_QUERY_UPDATE_PASSWORD_RESET = "UPDATE core_admin_user set reset_password = ? WHERE id_user = ? ";
-    private static final String SQL_QUERY_UPDATE_PASSWORD = "UPDATE core_admin_user SET password = ? WHERE access_code = ?";
+    private static final String SQL_QUERY_UPDATE_PASSWORD = "UPDATE core_admin_user SET password = ? WHERE id_user = ?";
 
     @Inject
     private IPasswordFactory _passwordFactory;
@@ -75,7 +77,7 @@ public class LuteceDefaultAdminUserDAO implements ILuteceDefaultAdminUserDAO
         LuteceDefaultAdminUser user = new LuteceDefaultAdminUser( );
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_LOAD_USER ) )
         {
-            daoUtil.setString( 1, strAccessCode );
+            daoUtil.setInt( 1, AdminUserAccessCodeResolver.findUserId( strAccessCode ) );
             daoUtil.executeQuery( );
 
             if ( !daoUtil.next( ) )
@@ -127,7 +129,8 @@ public class LuteceDefaultAdminUserDAO implements ILuteceDefaultAdminUserDAO
         IPassword storedPassword;
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_LOAD_PASSWORD ) )
         {
-            daoUtil.setString( 1, strAccessCode );
+            // no user for the access code (-1): no line, the dummy password below
+            daoUtil.setInt( 1, AdminUserAccessCodeResolver.findUserId( strAccessCode ) );
             daoUtil.executeQuery( );
 
             if ( daoUtil.next( ) )
@@ -154,7 +157,7 @@ public class LuteceDefaultAdminUserDAO implements ILuteceDefaultAdminUserDAO
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_UPDATE_PASSWORD ) )
         {
             daoUtil.setString( 1, password.getStorableRepresentation( ) );
-            daoUtil.setString( 2, strAccessCode );
+            daoUtil.setInt( 2, AdminUserAccessCodeResolver.findUserId( strAccessCode ) );
             daoUtil.executeUpdate( );
         }
     }

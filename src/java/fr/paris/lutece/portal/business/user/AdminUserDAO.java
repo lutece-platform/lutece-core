@@ -69,7 +69,8 @@ public class AdminUserDAO implements IAdminUserDAO
     private static final String SQL_QUERY_INSERT = "INSERT INTO core_admin_user ( access_code, last_name , first_name, email, status, locale, level_user, accessibility_mode, password_max_valid_date, account_max_valid_date )  VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? ) ";
     private static final String SQL_QUERY_SELECTALL = "SELECT id_user , access_code, last_name , first_name, email, status, locale, level_user, accessibility_mode, reset_password, password_max_valid_date, account_max_valid_date, last_login, workgroup_key FROM core_admin_user ORDER BY last_name ";
     private static final String SQL_QUERY_SELECT_USER_FROM_USER_ID = "SELECT id_user , access_code, last_name , first_name, email, status, password, locale, level_user, reset_password, accessibility_mode, password_max_valid_date, account_max_valid_date, workgroup_key FROM core_admin_user WHERE id_user = ? ";
-    private static final String SQL_QUERY_SELECT_USER_FROM_ACCESS_CODE = "SELECT id_user, access_code, last_name, first_name, email, status, locale, level_user, reset_password, accessibility_mode, password_max_valid_date, last_login FROM core_admin_user  WHERE access_code = ? ";
+    // the user of an access code is found by AdminUserAccessCodeResolver, then read by its identifier
+    private static final String SQL_QUERY_SELECT_USER_FROM_ACCESS_CODE = "SELECT id_user, access_code, last_name, first_name, email, status, locale, level_user, reset_password, accessibility_mode, password_max_valid_date, last_login FROM core_admin_user WHERE id_user = ? ";
     private static final String SQL_QUERY_SELECT_USER_FROM_EMAIL = "SELECT access_code FROM core_admin_user  WHERE email = ? ";
     private static final String SQL_QUERY_SELECT_RIGHTS_FROM_USER_ID = " SELECT a.id_right , a.name, a.admin_url , a.description , a.plugin_name, a.id_feature_group, a.icon_url, a.level_right, a.documentation_url, a.id_order, a.is_external_feature "
             + " FROM core_admin_right a , core_user_right b " + " WHERE a.id_right = b.id_right " + " AND b.id_user = ? "
@@ -183,9 +184,16 @@ public class AdminUserDAO implements IAdminUserDAO
     public AdminUser selectUserByAccessCode( String strUserAccessCode )
     {
         AdminUser user = null;
+        int nUserId = AdminUserAccessCodeResolver.findUserId( strUserAccessCode );
+
+        if ( nUserId <= 0 )
+        {
+            return null;
+        }
+
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_USER_FROM_ACCESS_CODE ) )
         {
-            daoUtil.setString( 1, strUserAccessCode );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
 
             if ( daoUtil.next( ) )
@@ -224,9 +232,17 @@ public class AdminUserDAO implements IAdminUserDAO
 	
     	if(user != null)
     	{
+	    	 int nUserId = AdminUserAccessCodeResolver.findUserId( strUserAccessCode );
+
+	    	 if ( nUserId <= 0 )
+	    	 {
+	    		 // no user, or several users without an exact match, for this access code
+	    		 return null;
+	    	 }
+
 	    	 try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_USER_FROM_ACCESS_CODE ) )
 	         {
-	             daoUtil.setString( 1, strUserAccessCode );
+	             daoUtil.setInt( 1, nUserId );
 	             daoUtil.executeQuery( );
 	
 	             if ( daoUtil.next( ) )

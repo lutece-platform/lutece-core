@@ -609,3 +609,9 @@ CREATE TABLE IF NOT EXISTS core_editor_profile_target (
 -- changeset core:create_db_lutece_core.sql-rev5-postgresql.sql dbms:postgresql
 -- comment LUT-36391 : case-insensitive collation (accent sensitive) for the columns that must be compared without case, as the default collation of MariaDB/MySQL does ; a plugin declares such a column with COLLATE lutece_ci in a changeset dbms:postgresql
 CREATE COLLATION IF NOT EXISTS lutece_ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
+-- changeset core:create_db_lutece_core.sql-rev6-postgresql.sql dbms:postgresql
+-- preconditions onFail:HALT onError:HALT
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM ( SELECT 'x' COLLATE lutece_ci AS probe ) p
+-- comment LUT-36396 : the access code of the administrators is compared without case, as the default collation of MariaDB/MySQL does, for the login and the failed connections of an access code (collation lutece_ci, created above)
+ALTER TABLE core_admin_user ALTER COLUMN access_code TYPE varchar(100) COLLATE lutece_ci;
+ALTER TABLE core_connections_log ALTER COLUMN access_code TYPE varchar(100) COLLATE lutece_ci;

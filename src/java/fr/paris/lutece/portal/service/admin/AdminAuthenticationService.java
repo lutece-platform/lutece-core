@@ -50,6 +50,7 @@ import jakarta.servlet.http.HttpSession;
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.portal.business.user.AdminUser;
+import fr.paris.lutece.portal.business.user.AdminUserAccessCodeResolver;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.business.user.authentication.AdminAuthentication;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminAuthentication;
@@ -163,7 +164,7 @@ public final class AdminAuthenticationService
                     throw new AccessDeniedException( "User not found while retrieving from external authentication" );
                 }
                 else
-                    if ( !newUser.getAccessCode( ).equals( user.getAccessCode( ) ) )
+                    if ( !isSameUser( newUser, user ) )
                     {
                         unregisterUser( request );
                         renewSessionId( request );
@@ -262,6 +263,29 @@ public final class AdminAuthenticationService
         AccessLogService accessLogService = CDI.current( ).select( AccessLogService.class ).get( );
         accessLogService.info( AccessLoggerConstants.EVENT_TYPE_CONNECT, CONSTANT_ACTION_LOGOUT_ADMINUSER, user, null, CONSTANT_BO );
 
+    }
+
+    /**
+     * Tells whether the user given by the external authentication is still the user of the session. The user of the session carries the stored access
+     * code, the external authentication the one it knows, whose case may differ where the access codes are compared without case (MariaDB/MySQL,
+     * PostgreSQL with the collation lutece_ci): the two then designate the same user if the access code of the external authentication resolves to
+     * the user of the session.
+     *
+     * @param newUser
+     *            the user given by the external authentication
+     * @param user
+     *            the user of the session
+     * @return true if both designate the same user
+     */
+    static boolean isSameUser( AdminUser newUser, AdminUser user )
+    {
+        if ( newUser.getAccessCode( ).equals( user.getAccessCode( ) ) )
+        {
+            return true;
+        }
+
+        // only when the access codes differ: the user of the session is then looked up once
+        return AdminUserAccessCodeResolver.findUserId( newUser.getAccessCode( ) ) == user.getUserId( );
     }
 
     /**

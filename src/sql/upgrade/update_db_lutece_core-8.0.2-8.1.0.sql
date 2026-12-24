@@ -199,3 +199,17 @@ WHERE entity_key = 'core.advanced_parameters.email_pattern' AND entity_value =
 -- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev22-postgresql.sql dbms:postgresql
 -- comment LUT-36391 : case-insensitive collation (accent sensitive) for the columns that must be compared without case, as the default collation of MariaDB/MySQL does ; a plugin declares such a column with COLLATE lutece_ci in a changeset dbms:postgresql
 CREATE COLLATION IF NOT EXISTS lutece_ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev23-postgresql.sql dbms:postgresql
+-- preconditions onFail:CONTINUE onError:HALT
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM ( SELECT 'x' COLLATE lutece_ci AS probe ) p
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM ( SELECT LOWER( access_code ) FROM core_admin_user GROUP BY LOWER( access_code ) HAVING COUNT(*) > 1 ) d
+-- comment LUT-36396 : the access code of the administrators is compared without case, as the default collation of MariaDB/MySQL does (collation lutece_ci, changeset rev22). The column is converted only when no two access codes differ only by case: while some do, the changeset is attempted again at each start and the access codes stay compared with case, as before; they are never changed automatically
+ALTER TABLE core_admin_user ALTER COLUMN access_code TYPE varchar(100) COLLATE lutece_ci;
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev24-postgresql.sql dbms:postgresql
+-- preconditions onFail:MARK_RAN onError:HALT
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM ( SELECT 'x' COLLATE lutece_ci AS probe ) p
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'core_connections_log' AND column_name = 'access_code' AND collation_name = 'lutece_ci'
+-- comment LUT-36396 : the failed connections of an access code are counted whatever its case (collation lutece_ci, changeset rev22)
+ALTER TABLE core_connections_log ALTER COLUMN access_code TYPE varchar(100) COLLATE lutece_ci;

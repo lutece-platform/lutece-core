@@ -77,4 +77,23 @@ public class AdminAuthenticationServiceTest extends LuteceTestCase
         assertNotEquals( strSessionId, request.getSession( false ).getId( ) );
         assertNotNull( AdminUserService.getAdminUser( request ) );
     }
+
+    /**
+     * The user of the external authentication is the user of the session when its access code resolves to it, whatever its case where the access
+     * codes are compared without case; another access code is another user
+     */
+    @Test
+    public void testIsSameUser( )
+    {
+        AdminUser external = new AdminUser( );
+        external.setAccessCode( _user.getAccessCode( ) );
+        assertTrue( AdminAuthenticationService.isSameUser( external, _user ) );
+
+        external.setAccessCode( _user.getAccessCode( ) + "_other" );
+        assertFalse( AdminAuthenticationService.isSameUser( external, _user ) );
+
+        // on HSQLDB the access codes are compared with case: another case is another (unknown) user
+        external.setAccessCode( _user.getAccessCode( ).toUpperCase( ) );
+        assertFalse( AdminAuthenticationService.isSameUser( external, _user ) );
+    }
 }
