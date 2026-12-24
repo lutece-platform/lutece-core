@@ -19,6 +19,12 @@ You can easily customize and enhance modules to fit their city’s needs or crea
 | Lutece is built on open-source, which means its source code is freely available.| Lutece allows you to customize one of 400 off-the-shelf modules or create your own to meet your specific needs.| Lutece is a proven, stable and secure platform that is used by public sector organizations around the world.|
 
 
+# Supported databases
+
+* MariaDB and MySQL.
+* PostgreSQL 18 or later. Lutece 8.1 compares some columns without case on PostgreSQL (for example the access code of the administrators) through a nondeterministic ICU collation, `lutece_ci`; before PostgreSQL 18 such a column cannot be searched with `LIKE`.
+
+
 # Project Information
 
  
