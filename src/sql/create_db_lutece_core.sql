@@ -606,3 +606,6 @@ CREATE TABLE IF NOT EXISTS core_editor_profile_target (
 	target_value varchar(255) NOT NULL,
 	PRIMARY KEY (id_profile, target_type, target_value)
 );
+-- changeset core:create_db_lutece_core.sql-rev5-postgresql.sql dbms:postgresql
+-- comment LUT-36391 : case-insensitive collation (accent sensitive) for the columns that must be compared without case, as the default collation of MariaDB/MySQL does ; a plugin declares such a column with COLLATE lutece_ci in a changeset dbms:postgresql
+CREATE COLLATION IF NOT EXISTS lutece_ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);

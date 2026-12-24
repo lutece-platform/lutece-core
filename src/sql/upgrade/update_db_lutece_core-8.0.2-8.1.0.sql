@@ -195,3 +195,7 @@ UPDATE core_datastore SET entity_value =
 /*E*/'^[\\w_.\\-!\\#$\\%\\&''\\*\\+\\/\\=\\?\\^\\x60\\}\\{\\|\\~]+@[\\w_.\\-]+\\.[\\w]+$'
 WHERE entity_key = 'core.advanced_parameters.email_pattern' AND entity_value =
 /*E*/'^[\\w_.\\-!\\#$\\%\\&''\\*\\+\\/\\=\\?\\^\\\\}\\{\\|\\~]+@[\\w_.\\-]+\\.[\\w]+$';
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev22-postgresql.sql dbms:postgresql
+-- comment LUT-36391 : case-insensitive collation (accent sensitive) for the columns that must be compared without case, as the default collation of MariaDB/MySQL does ; a plugin declares such a column with COLLATE lutece_ci in a changeset dbms:postgresql
+CREATE COLLATION IF NOT EXISTS lutece_ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
