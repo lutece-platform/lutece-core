@@ -53,6 +53,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Markers;
 import fr.paris.lutece.portal.web.constants.Parameters;
 import fr.paris.lutece.util.html.HtmlTemplate;
+import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.util.url.UrlItem;
 
 
@@ -68,6 +69,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /**
@@ -103,6 +105,8 @@ public class PortalJspBean
     private static final String TEMPLATE_PAGE_ERROR405 = "skin/site/page_error405.html";
     private static final String PROPERTY_PAGE_TITLE_ERROR403 = "portal.util.error403.title";
     private static final String TEMPLATE_PAGE_ERROR403 = "skin/site/page_error403.html";
+    private static final String PROPERTY_PAGE_TITLE_ERROR429 = "portal.util.error429.title";
+    private static final String TEMPLATE_PAGE_ERROR429 = "skin/site/page_error429.html";
     private static final String MARK_BACK_URL = "back_url";
     private static final String HEADER_REFERER = "Referer";
     private static final String PATH_ADMIN = "/jsp/admin/";
@@ -349,6 +353,25 @@ public class PortalJspBean
     }
 
     /**
+     * Returns the 429 Error page, displayed when too many large requests came from the same client in a short time (DOS Guard).
+     *
+     * @param request
+     *            The HTTP request
+     * @return The page
+     */
+    public String getError429Page( HttpServletRequest request )
+    {
+        HashMap<String, Object> model = new HashMap<>( );
+        fillPageModel( request, model );
+        model.put( Markers.PAGE_TITLE, I18nService.getLocalizedString( PROPERTY_PAGE_TITLE_ERROR429, request.getLocale( ) ) );
+        model.put( MARK_BACK_URL, getError405BackUrl( request ) );
+
+        HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_PAGE_ERROR429, request.getLocale( ), model );
+
+        return template.getHtml( );
+    }
+
+    /**
      * Returns the 403 Error page, displayed when an operation is sent without its security token, or with an expired one.
      *
      * @param request
@@ -402,13 +425,27 @@ public class PortalJspBean
      */
     public String getError500Page( HttpServletRequest request, Throwable exception )
     {
+        // a status below 500 sent without exception (sendError) and without error page of its own is not an error of the application
+        Object status = request.getAttribute( RequestDispatcher.ERROR_STATUS_CODE );
+        if ( status instanceof Integer && (Integer) status < HttpServletResponse.SC_INTERNAL_SERVER_ERROR )
+        {
+            AppLogService.info( "Error page : status {} for {}", status,
+                    SecurityUtil.logForgingProtect( String.valueOf( request.getAttribute( RequestDispatcher.ERROR_REQUEST_URI ) ) ) );
+            return getError500Page( request, (String) null );
+        }
+
         if ( exception == null )
         {
             AppLogService.error( "Error 500 : No exception provided" );
             return getError500Page( request, (String) null );
         }
 
-        if ( exception instanceof AppException )
+        if ( exception.getStackTrace( ) == null )
+        {
+            // a throwable without stack trace makes the layout of the logs fail and the event is lost: its class and message are logged instead
+            AppLogService.error( "Error 500 : {} : {}", exception.getClass( ).getName( ), exception.getMessage( ) );
+        }
+        else if ( exception instanceof AppException )
         {
             // AppException calls AppLogService.error( message, this ) in the
             // constructor, so don't call it here again Call toString to have

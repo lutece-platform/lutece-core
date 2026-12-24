@@ -304,6 +304,11 @@
         <location>/jsp/site/Error403.jsp</location>
     </error-page>
 
+    <error-page>
+        <error-code>429</error-code>
+        <location>/jsp/site/Error429.jsp</location>
+    </error-page>
+
 	<error-page>
     	<exception-type>fr.paris.lutece.portal.service.admin.AdminTokenAccessDeniedException</exception-type>
         <location>/jsp/admin/ErrorPage.jsp</location>

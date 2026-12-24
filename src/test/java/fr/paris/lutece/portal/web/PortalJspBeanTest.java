@@ -38,10 +38,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.service.security.SecurityService;
+import fr.paris.lutece.portal.service.util.ErrorLogCapture;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.test.mocks.MockHttpServletResponse;
 import fr.paris.lutece.test.mocks.MockServletConfig;
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -196,5 +198,66 @@ public class PortalJspBeanTest extends LuteceTestCase
 
         assertNotNull( strHtml );
         assertFalse( strHtml.contains( "#i18n{" ) );
+    }
+
+    /**
+     * The 429 page explains the refusal and asks to wait before sending again
+     */
+    @Test
+    public void testGetError429Page( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        String strHtml = new PortalJspBean( ).getError429Page( request );
+
+        assertNotNull( strHtml );
+        assertFalse( strHtml.contains( "#i18n{" ) );
+    }
+
+    /**
+     * A status below 500 sent without exception and rendered by the error 500 page is not logged as an error
+     */
+    @Test
+    public void testError500PageWithStatusBelow500LogsNoError( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.setAttribute( RequestDispatcher.ERROR_STATUS_CODE, 429 );
+        request.setAttribute( RequestDispatcher.ERROR_REQUEST_URI, "/jsp/admin/plugins/forms/DoImport.jsp" );
+
+        try ( ErrorLogCapture capture = new ErrorLogCapture( ) )
+        {
+            String strHtml = new PortalJspBean( ).getError500Page( request, (Throwable) null );
+
+            assertTrue( StringUtils.isNotEmpty( strHtml ) );
+            assertTrue( capture.getErrors( ).isEmpty( ), "no error logged: " + capture.getErrors( ) );
+        }
+    }
+
+    /**
+     * A throwable without stack trace is logged with its class and its message instead of being lost
+     */
+    @Test
+    public void testError500PageWithThrowableWithoutStackTrace( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        Exception exception = new IllegalStateException( "junit-no-stack-trace" )
+        {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public StackTraceElement [ ] getStackTrace( )
+            {
+                return null;
+            }
+        };
+
+        try ( ErrorLogCapture capture = new ErrorLogCapture( ) )
+        {
+            String strHtml = new PortalJspBean( ).getError500Page( request, exception );
+
+            assertTrue( StringUtils.isNotEmpty( strHtml ) );
+            assertEquals( 1, capture.getErrors( ).size( ), "one error logged: " + capture.getErrors( ) );
+            assertTrue( capture.getErrors( ).get( 0 ).contains( exception.getClass( ).getName( ) ) );
+            assertTrue( capture.getErrors( ).get( 0 ).contains( "junit-no-stack-trace" ) );
+        }
     }
 }
