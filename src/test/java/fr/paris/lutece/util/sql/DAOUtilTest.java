@@ -50,6 +50,9 @@ public class DAOUtilTest extends LuteceTestCase
     private static final String SQL_DELETE = " DELETE FROM core_datastore where entity_key = ? ";
     private static final String TESTKEY = "daoutiltestkey";
     private static final String TESTVALUE = "daoutiltestvalue";
+    private static final String SQL_INSERT_ADMIN_USER = " INSERT INTO core_admin_user ( access_code, last_name, first_name, email ) VALUES ( ?, 'x', 'x', 'x' ) ";
+    private static final String SQL_SELECT_ADMIN_USER = " SELECT access_code FROM core_admin_user WHERE id_user = ? ";
+    private static final String SQL_DELETE_ADMIN_USER = " DELETE FROM core_admin_user WHERE access_code = ? ";
 
     @Test
     public void testDAOUtil_str( )
@@ -167,4 +170,47 @@ public class DAOUtilTest extends LuteceTestCase
         }
     }
 
+    /**
+     * executeUpdateUnlessConstraintViolation reads the generated keys as executeUpdate does (identity column id_user of core_admin_user), and
+     * returns false on a duplicate (unique constraint on the access code), with no generated key to read
+     */
+    @Test
+    public void testExecuteUpdateUnlessConstraintViolationReadsTheGeneratedKeys( )
+    {
+        String strAccessCode = TESTKEY + new SecureRandom( ).nextLong( );
+        int nUserId = -1;
+
+        try
+        {
+            try ( DAOUtil daoUtil = new DAOUtil( SQL_INSERT_ADMIN_USER, Statement.RETURN_GENERATED_KEYS ) )
+            {
+                daoUtil.setString( 1, strAccessCode );
+                assertTrue( daoUtil.executeUpdateUnlessConstraintViolation( ) );
+                assertTrue( daoUtil.nextGeneratedKey( ), "a generated key" );
+                nUserId = daoUtil.getGeneratedKeyInt( 1 );
+            }
+
+            try ( DAOUtil daoUtil = new DAOUtil( SQL_SELECT_ADMIN_USER ) )
+            {
+                daoUtil.setInt( 1, nUserId );
+                daoUtil.executeQuery( );
+                assertTrue( daoUtil.next( ), "the generated key is the identifier of the inserted line" );
+                assertEquals( strAccessCode, daoUtil.getString( 1 ) );
+            }
+
+            try ( DAOUtil daoUtil = new DAOUtil( SQL_INSERT_ADMIN_USER, Statement.RETURN_GENERATED_KEYS ) )
+            {
+                daoUtil.setString( 1, strAccessCode );
+                assertFalse( daoUtil.executeUpdateUnlessConstraintViolation( ), "a duplicate is refused without error" );
+            }
+        }
+        finally
+        {
+            try ( DAOUtil daoUtil = new DAOUtil( SQL_DELETE_ADMIN_USER ) )
+            {
+                daoUtil.setString( 1, strAccessCode );
+                daoUtil.executeUpdate( );
+            }
+        }
+    }
 }

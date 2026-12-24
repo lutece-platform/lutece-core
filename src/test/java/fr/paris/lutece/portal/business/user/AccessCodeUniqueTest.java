@@ -45,14 +45,15 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
-import fr.paris.lutece.portal.service.util.AppException;
+import fr.paris.lutece.portal.service.util.ErrorLogCapture;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.util.sql.DAOUtil;
 
 /**
  * The unique constraint on the access code of the administrators: two creations of the same access code made at the same time store one user and
  * refuse the other ones with AccessCodeAlreadyUsedException (« access code already used » for the callers), and, where the access codes are
- * compared without case as on the sites (emulated on HSQLDB with VARCHAR_IGNORECASE), « Bob » is refused when « bob » exists.
+ * compared without case as on the sites (emulated on HSQLDB with VARCHAR_IGNORECASE), « Bob » is refused when « bob » exists. A refusal writes
+ * no critical log.
  */
 public class AccessCodeUniqueTest extends LuteceTestCase
 {
@@ -118,7 +119,7 @@ public class AccessCodeUniqueTest extends LuteceTestCase
         CountDownLatch start = new CountDownLatch( 1 );
         List<Future<String>> listResults = new ArrayList<>( );
 
-        try
+        try ( ErrorLogCapture capture = new ErrorLogCapture( ) )
         {
             for ( int i = 0; i < THREADS; i++ )
             {
@@ -150,6 +151,8 @@ public class AccessCodeUniqueTest extends LuteceTestCase
             assertEquals( 1, Collections.frequency( listOutcomes, "created" ), listOutcomes.toString( ) );
             assertEquals( THREADS - 1, Collections.frequency( listOutcomes, "refused" ), listOutcomes.toString( ) );
             assertEquals( 1, count( strAccessCode ), "one user stored" );
+            // a refusal is an expected outcome, not an error: no « Critical AppException » logged for the refused creations
+            assertTrue( capture.getErrors( ).isEmpty( ), "errors logged: " + capture.getErrors( ) );
         }
         finally
         {
@@ -218,20 +221,5 @@ public class AccessCodeUniqueTest extends LuteceTestCase
             removeUsers( strAccessCode + "_other" );
             AccessCodeCaseEmulation.restore( true );
         }
-    }
-
-    /**
-     * Another error of the database is not taken for the refusal of the access code
-     */
-    @Test
-    public void testOtherErrorIsNotAnAccessCodeViolation( )
-    {
-        AppException error = new AppException( "error", new java.sql.SQLException( "integrity constraint violation: NOT NULL check constraint; SYS_CT_10 table: CORE_ADMIN_USER", "23502" ), false );
-        assertFalse( AccessCodeAlreadyUsedException.isAccessCodeViolation( error ) );
-        assertTrue( AccessCodeAlreadyUsedException.isAccessCodeViolation( new AppException( "error",
-                new java.sql.SQLException( "duplicate key value violates unique constraint \"uk_core_admin_user_access_code\"", "23505" ), false ) ) );
-        assertTrue( AccessCodeAlreadyUsedException.isAccessCodeViolation( new AppException( "error",
-                new java.sql.SQLIntegrityConstraintViolationException( "Duplicate entry 'bob' for key 'uk_core_admin_user_access_code'", "23000", 1062 ), false ) ) );
-        assertFalse( AccessCodeAlreadyUsedException.isAccessCodeViolation( new AppException( "error", new java.sql.SQLException( "uk_core_admin_user_access_code", "42000" ), false ) ) );
     }
 }

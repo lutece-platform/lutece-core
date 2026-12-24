@@ -34,7 +34,6 @@
 package fr.paris.lutece.portal.business.user;
 
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.util.sql.DAOUtil;
 
 /**
  * Thrown when the database refuses to store an administrator because its access code is already the access code of another administrator (unique
@@ -49,47 +48,12 @@ public class AccessCodeAlreadyUsedException extends AppException
 
     private static final long serialVersionUID = -2364780117345539416L;
     private static final String MESSAGE = "The access code is already used by another administrator";
-    private static final int MAX_CAUSE_DEPTH = 20;
 
     /**
      * Constructor
-     *
-     * @param cause
-     *            the error of the database, or null when the violation was reported without error
      */
-    public AccessCodeAlreadyUsedException( Throwable cause )
+    public AccessCodeAlreadyUsedException( )
     {
-        super( MESSAGE, cause, false );
-    }
-
-    /**
-     * Tells whether an error of the database is the violation of the unique constraint on the access code: an integrity constraint violation whose
-     * message, or the message of one of its causes, names the constraint (MariaDB/MySQL, PostgreSQL and HSQLDB all do, whatever its case)
-     *
-     * @param e
-     *            the error
-     * @return true for a violation of the unique constraint on the access code
-     */
-    public static boolean isAccessCodeViolation( Throwable e )
-    {
-        if ( !DAOUtil.isIntegrityConstraintViolation( e ) )
-        {
-            return false;
-        }
-
-        Throwable cause = e;
-        int nDepth = 0;
-
-        while ( ( cause != null ) && ( nDepth++ < MAX_CAUSE_DEPTH ) )
-        {
-            if ( ( cause.getMessage( ) != null ) && cause.getMessage( ).toLowerCase( java.util.Locale.ROOT ).contains( CONSTRAINT_NAME ) )
-            {
-                return true;
-            }
-
-            cause = cause.getCause( );
-        }
-
-        return false;
+        super( MESSAGE, null, false );
     }
 }
