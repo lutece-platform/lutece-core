@@ -40,6 +40,8 @@ import org.apache.commons.lang3.NotImplementedException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Class to represents transactions that are shared between plugins. Such transactions will be shared by each plugin using the same pool than the one that
@@ -48,6 +50,7 @@ import java.sql.SQLException;
 public class MultiPluginTransaction extends Transaction
 {
     private int _nNbTransactionsOpened;
+    private final List<Runnable> _listAfterCommitActions = new ArrayList<>( );
 
     /**
      * Constructor
@@ -95,6 +98,30 @@ public class MultiPluginTransaction extends Transaction
     public void decrementNbTransactionsOpened( )
     {
         _nNbTransactionsOpened--;
+    }
+
+    /**
+     * Adds an action to run once the transaction is committed
+     * 
+     * @param action
+     *            The action
+     */
+    void addAfterCommitAction( Runnable action )
+    {
+        _listAfterCommitActions.add( action );
+    }
+
+    /**
+     * Runs the actions waiting for the commit, in the order they were added. Nothing is run if the transaction is not committed.
+     */
+    void runAfterCommitActions( )
+    {
+        if ( getStatus( ) == COMMITTED )
+        {
+            _listAfterCommitActions.forEach( TransactionManager::runAction );
+        }
+
+        _listAfterCommitActions.clear( );
     }
 
     /**

@@ -45,6 +45,7 @@ import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.mail.FileAttachment;
 import fr.paris.lutece.util.mail.UrlAttachment;
+import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.enterprise.inject.spi.CDI;
 
 import java.util.List;
@@ -71,7 +72,8 @@ public final class MailService
     private static void enqueue( MailItem item )
     {
         getQueue( ).send( item );
-        AppDaemonService.signalDaemon( MailSenderDaemon.DAEMON_ID );
+        // The daemon only sees the mail once it is committed, with the transaction of the caller if there is one
+        TransactionManager.runAfterCommit( null, ( ) -> AppDaemonService.signalDaemon( MailSenderDaemon.DAEMON_ID ) );
         AppLogService.debug( "Adding new mail to the queue : subject = {} - recipients = {}", ( ) -> item.getSubject( ), ( ) -> item.getRecipientsTo( ) );
     }
 

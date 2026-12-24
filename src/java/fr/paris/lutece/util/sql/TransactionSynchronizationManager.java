@@ -88,6 +88,38 @@ public class TransactionSynchronizationManager implements ITransactionSynchroniz
     }
 
     /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean runAfterCommit( Runnable action )
+    {
+        if ( !isSynchronizationActive( ) )
+        {
+            return false;
+        }
+
+        registry.registerInterposedSynchronization( new Synchronization( )
+        {
+            @Override
+            public void beforeCompletion( )
+            {
+                // nothing to do before the commit
+            }
+
+            @Override
+            public void afterCompletion( int nStatus )
+            {
+                if ( Status.STATUS_COMMITTED == nStatus )
+                {
+                    action.run( );
+                }
+            }
+        } );
+
+        return true;
+    }
+
+    /**
      * Registers a TransactionSynchronization object to the current managed transaction
      * 
      * @param plugin
