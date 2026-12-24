@@ -34,8 +34,10 @@
 package fr.paris.lutece.portal.service.database;
 
 import fr.paris.lutece.util.pool.PoolManager;
+import fr.paris.lutece.util.pool.service.ConnectionService;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 
 /**
  * Class for Plugins connection services.
@@ -75,6 +77,26 @@ public class PluginConnectionService
     {
         PoolManager poolManager = AppConnectionService.getPoolManager( );
         return poolManager.getConnection( _strPoolName );
+    }
+
+    /**
+     * Returns a connection to database from the pool name, the failure of the pool being thrown rather than logged and turned into a null
+     * connection. The connection is given back with {@link #freeConnection(Connection)}.
+     *
+     * @return a connection to database from the pool, never null
+     * @throws SQLException
+     *             the error of the pool when no connection could be obtained (for example a timeout of a pool exhausted), or if the pool is
+     *             not defined
+     */
+    public Connection getConnectionOrThrow( ) throws SQLException
+    {
+        PoolManager poolManager = AppConnectionService.getPoolManager( );
+        ConnectionService pool = poolManager.getConnectionService( _strPoolName );
+        if ( pool == null )
+        {
+            throw new SQLException( "The pool " + _strPoolName + " is not defined" );
+        }
+        return pool.getConnectionOrThrow( );
     }
 
     /**

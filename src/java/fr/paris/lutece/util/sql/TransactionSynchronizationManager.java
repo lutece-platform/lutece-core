@@ -108,8 +108,17 @@ public class TransactionSynchronizationManager implements ITransactionSynchroniz
         // In case of managed connection by the container
         if ( MANAGED_CONNECTION_POOL_PROVIDER.equals( context.getConnectionService( ).getPoolProvider( ) ) )
         {
-            Connection connection = context.getConnectionService( ).getConnection( );
-            connection.setAutoCommit( false );
+            // a failure of the pool is thrown with its cause, never turned into a null connection
+            Connection connection = context.getConnectionService( ).getConnectionOrThrow( );
+            try
+            {
+                connection.setAutoCommit( false );
+            }
+            catch( SQLException e )
+            {
+                context.getConnectionService( ).freeConnection( connection );
+                throw e;
+            }
             context.complete( connection, false );
         }
         else
