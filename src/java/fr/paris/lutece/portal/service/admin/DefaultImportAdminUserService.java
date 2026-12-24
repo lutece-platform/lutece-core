@@ -52,6 +52,7 @@ import org.apache.commons.lang3.StringUtils;
 import fr.paris.lutece.api.user.User;
 import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.right.RightHome;
+import fr.paris.lutece.portal.business.user.AccessCodeAlreadyUsedException;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.business.user.attribute.AdminUserField;
@@ -91,6 +92,7 @@ public class DefaultImportAdminUserService extends ImportAdminUserService
     private static final String CONSTANT_WORKGROUP = "workgroup";
     private static final String PROPERTY_MESSAGE_EMAIL_SUBJECT_NOTIFY_USER = "portal.users.notify_user.email.subject";
     private static final String TEMPLATE_NOTIFY_USER = "admin/user/notify_user_account_created.html";
+    private static final String MESSAGE_ACCESS_CODE_ALREADY_USED = "portal.users.message.user.accessCodeAlreadyUsed";
     private static final String MESSAGE_ERROR_IMPORTING_ATTRIBUTES = "portal.users.import_users_from_file.errorImportingAttributes";
     private static final String MESSAGE_NO_LEVEL = "portal.users.import_users_from_file.importNoLevel";
     private static final String MESSAGE_NO_STATUS = "portal.users.import_users_from_file.importNoStatus";
@@ -357,7 +359,18 @@ public class DefaultImportAdminUserService extends ImportAdminUserService
         user.setAccessibilityMode( bAccessibilityMode );
 
         String strDateLastLogin = strLineDataArray [nIndex++];
-        user = saveOrUpdateUser( user, bUpdateUser, nUserId, strDateLastLogin, strBaseUrl );
+        try
+        {
+            user = saveOrUpdateUser( user, bUpdateUser, nUserId, strDateLastLogin, strBaseUrl );
+        }
+        catch( AccessCodeAlreadyUsedException e )
+        {
+            // given meanwhile to another administrator: refused by the unique constraint on the access code, the line is not imported
+            listMessages.add( new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
+                    I18nService.getLocalizedString( MESSAGE_ACCESS_CODE_ALREADY_USED, locale ) ) );
+
+            return listMessages;
+        }
 
         // We remove any previous right, roles, workgroup and attributes of the user
         AdminUserHome.removeAllRightsForUser( user.getUserId( ) );

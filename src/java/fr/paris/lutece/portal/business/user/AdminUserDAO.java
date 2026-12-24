@@ -36,6 +36,7 @@ package fr.paris.lutece.portal.business.user;
 import fr.paris.lutece.portal.business.rbac.RBACRole;
 import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUser;
+import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
 import fr.paris.lutece.util.sql.DAOUtil;
@@ -378,7 +379,7 @@ public class AdminUserDAO implements IAdminUserDAO
                 daoUtil.setLong( nIndex, user.getAccountMaxValidDate( ).getTime( ) );
             }
 
-            daoUtil.executeUpdate( );
+            executeInsertOfAccessCode( daoUtil );
 
             if ( daoUtil.nextGeneratedKey( ) )
             {
@@ -409,7 +410,52 @@ public class AdminUserDAO implements IAdminUserDAO
 
             daoUtil.setInt( 11, user.getUserId( ) );
 
+            executeUpdateOfAccessCode( daoUtil );
+        }
+    }
+
+    /**
+     * Executes the insertion of an administrator. The unique constraint on the access code refuses an access code already used by another
+     * administrator (two creations with the same access code made at the same time both pass the check of a free access code).
+     * DAOUtil.executeUpdateUnlessConstraintViolation does not read the generated keys, which the insertion needs: the violation is detected from
+     * the error of executeUpdate.
+     *
+     * @param daoUtil
+     *            the request, ready to be executed
+     * @throws AccessCodeAlreadyUsedException
+     *             if the unique constraint on the access code refuses the request
+     */
+    private static void executeInsertOfAccessCode( DAOUtil daoUtil )
+    {
+        try
+        {
             daoUtil.executeUpdate( );
+        }
+        catch( AppException e )
+        {
+            if ( AccessCodeAlreadyUsedException.isAccessCodeViolation( e ) )
+            {
+                throw new AccessCodeAlreadyUsedException( e );
+            }
+
+            throw e;
+        }
+    }
+
+    /**
+     * Executes the update of an administrator: its access code, changed, may be the access code of another administrator stored meanwhile. The only
+     * constraint the update can break is the unique constraint on the access code (the identifier is not changed)
+     *
+     * @param daoUtil
+     *            the request, ready to be executed
+     * @throws AccessCodeAlreadyUsedException
+     *             if the unique constraint on the access code refuses the request
+     */
+    private static void executeUpdateOfAccessCode( DAOUtil daoUtil )
+    {
+        if ( !daoUtil.executeUpdateUnlessConstraintViolation( ) )
+        {
+            throw new AccessCodeAlreadyUsedException( null );
         }
     }
 
@@ -643,7 +689,7 @@ public class AdminUserDAO implements IAdminUserDAO
 
             daoUtil.setTimestamp( nIndex++, user.getDateLastLogin( ) );
             daoUtil.setString( nIndex, user.getWorkgroupKey( ) );
-            daoUtil.executeUpdate( );
+            executeInsertOfAccessCode( daoUtil );
 
             if ( daoUtil.nextGeneratedKey( ) )
             {
@@ -685,7 +731,7 @@ public class AdminUserDAO implements IAdminUserDAO
 
             daoUtil.setInt( nArgIndex++, user.getUserId( ) );
 
-            daoUtil.executeUpdate( );
+            executeUpdateOfAccessCode( daoUtil );
         }
     }
 

@@ -55,20 +55,11 @@ public class AdminUserAccessCodeResolverTest extends LuteceTestCase
 {
     private static final String OTHER_PASSWORD = "Junit_Other_Password_2";
     private static final String SQL_UPDATE_ACCESS_CODE = "UPDATE core_admin_user SET access_code = ? WHERE id_user = ? ";
-    private static final String SQL_ALTER_ACCESS_CODE = "ALTER TABLE core_admin_user ALTER COLUMN access_code ";
 
     @Inject
     private IPasswordFactory _passwordFactory;
     @Inject
     private ILuteceDefaultAdminUserDAO _defaultAdminUserDAO;
-
-    private static void execute( String strSql )
-    {
-        try ( DAOUtil daoUtil = new DAOUtil( strSql ) )
-        {
-            daoUtil.executeUpdate( );
-        }
-    }
 
     private static void setAccessCode( AdminUser user, String strAccessCode )
     {
@@ -104,7 +95,8 @@ public class AdminUserAccessCodeResolverTest extends LuteceTestCase
     {
         LuteceDefaultAdminUser first = null;
         LuteceDefaultAdminUser second = null;
-        execute( SQL_ALTER_ACCESS_CODE + "VARCHAR_IGNORECASE(100)" );
+        // a site where the unique constraint is not added yet: two access codes differ only by case
+        AccessCodeCaseEmulation.compareWithoutCase( false );
 
         try
         {
@@ -140,7 +132,7 @@ public class AdminUserAccessCodeResolverTest extends LuteceTestCase
         {
             AdminUserTestUtils.removeUser( first );
             AdminUserTestUtils.removeUser( second );
-            execute( SQL_ALTER_ACCESS_CODE + "VARCHAR(100)" );
+            AccessCodeCaseEmulation.restore( false );
         }
     }
 }

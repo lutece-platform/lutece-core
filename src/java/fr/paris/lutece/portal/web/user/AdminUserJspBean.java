@@ -65,6 +65,7 @@ import fr.paris.lutece.portal.business.right.Level;
 import fr.paris.lutece.portal.business.right.LevelHome;
 import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.right.RightHome;
+import fr.paris.lutece.portal.business.user.AccessCodeAlreadyUsedException;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.business.user.PasswordUpdateMode;
@@ -750,7 +751,17 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             user.setAccessibilityMode( strAccessibilityMode != null );
             user.setWorkgroupKey( strWorkgroupKey );
 
-            AdminUserHome.create( user );
+            try
+            {
+                AdminUserHome.create( user );
+            }
+            catch( AccessCodeAlreadyUsedException e )
+            {
+                // created meanwhile by a concurrent request: refused by the unique constraint on the access code
+                return AdminMessageService.getMessageUrlReturningTo( request, PROPERTY_MESSAGE_ACCESS_CODE_ALREADY_USED, AdminMessage.TYPE_STOP,
+                        strReturnUrl );
+            }
+
             AdminUserFieldService.doCreateUserFields( user, request, getLocale( ) );
 
             if ( CONSTANTE_UN.equals( strNotifyUser ) )
@@ -777,7 +788,17 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             user.setAccessibilityMode( strAccessibilityMode != null );
             user.setWorkgroupKey( strWorkgroupKey );
 
-            AdminUserHome.create( user );
+            try
+            {
+                AdminUserHome.create( user );
+            }
+            catch( AccessCodeAlreadyUsedException e )
+            {
+                // created meanwhile by a concurrent request: refused by the unique constraint on the access code
+                return AdminMessageService.getMessageUrlReturningTo( request, PROPERTY_MESSAGE_ACCESS_CODE_ALREADY_USED, AdminMessage.TYPE_STOP,
+                        strReturnUrl );
+            }
+
             AdminUserFieldService.doCreateUserFields( user, request, getLocale( ) );
 
             _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_RIGHTS, CONSTANT_CREATE_ADMINUSER, getUser( ), user.getAccessCode( ),
@@ -1024,7 +1045,17 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             user.setLocale( new Locale( request.getParameter( PARAMETER_LANGUAGE ) ) );
             user.setAccessibilityMode( strAccessibilityMode != null );
 
-            AdminUserHome.update( user, PasswordUpdateMode.IGNORE );
+            try
+            {
+                AdminUserHome.update( user, PasswordUpdateMode.IGNORE );
+            }
+            catch( AccessCodeAlreadyUsedException e )
+            {
+                // given meanwhile to another administrator by a concurrent request: refused by the unique constraint on the access code
+                return AdminMessageService.getMessageUrlReturningTo( request, PROPERTY_MESSAGE_ACCESS_CODE_ALREADY_USED, AdminMessage.TYPE_STOP,
+                        strReturnUrl );
+            }
+
             renewLifeTimeOfReactivatedAccount( userToModify, nStatus );
 
             AdminUserFieldService.doModifyUserFields( user, request, getLocale( ), getUser( ) );
@@ -1053,7 +1084,17 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
                 return strError;
             }
 
-            AdminUserHome.update( user );
+            try
+            {
+                AdminUserHome.update( user );
+            }
+            catch( AccessCodeAlreadyUsedException e )
+            {
+                // given meanwhile to another administrator by a concurrent request: refused by the unique constraint on the access code
+                return AdminMessageService.getMessageUrlReturningTo( request, PROPERTY_MESSAGE_ACCESS_CODE_ALREADY_USED, AdminMessage.TYPE_STOP,
+                        strReturnUrl );
+            }
+
             renewLifeTimeOfReactivatedAccount( userToModify, user.getStatus( ) );
 
             AdminUserFieldService.doModifyUserFields( user, request, getLocale( ), getUser( ) );

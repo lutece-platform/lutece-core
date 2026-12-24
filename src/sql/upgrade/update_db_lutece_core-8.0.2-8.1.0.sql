@@ -213,3 +213,18 @@ ALTER TABLE core_admin_user ALTER COLUMN access_code TYPE varchar(100) COLLATE l
 -- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'core_connections_log' AND column_name = 'access_code' AND collation_name = 'lutece_ci'
 -- comment LUT-36396 : the failed connections of an access code are counted whatever its case (collation lutece_ci, changeset rev22)
 ALTER TABLE core_connections_log ALTER COLUMN access_code TYPE varchar(100) COLLATE lutece_ci;
+
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev25.sql dbms:mariadb,mysql
+-- preconditions onFail:CONTINUE onError:HALT
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = database() AND table_name = 'core_admin_user' AND constraint_name = 'uk_core_admin_user_access_code'
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM ( SELECT LOWER( access_code ) FROM core_admin_user GROUP BY LOWER( access_code ) HAVING COUNT(*) > 1 ) d
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM ( SELECT access_code FROM core_admin_user GROUP BY access_code HAVING COUNT(*) > 1 ) d
+-- comment LUT-36402 : Two administrators can no longer get the same access code, whatever its case: the check of a free access code and the insert are two requests, two creations made at the same time both passed the check. The constraint is added only when no two access codes are equal without case; while some are, the changeset is attempted again at each start and the access codes stay as they are: they are never changed automatically (compared without case, and with the collation of the column as the constraint compares them: case and accent insensitive by default on MariaDB/MySQL)
+ALTER TABLE core_admin_user ADD CONSTRAINT uk_core_admin_user_access_code UNIQUE ( access_code );
+-- changeset core:update_db_lutece_core-8.0.2-8.1.0-rev25-postgresql.sql dbms:postgresql
+-- preconditions onFail:CONTINUE onError:HALT
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = current_schema() AND table_name = 'core_admin_user' AND constraint_name = 'uk_core_admin_user_access_code'
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'core_admin_user' AND column_name = 'access_code' AND collation_name = 'lutece_ci'
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM ( SELECT access_code FROM core_admin_user GROUP BY access_code HAVING COUNT(*) > 1 ) d
+-- comment LUT-36402 : PostgreSQL twin of the changeset above, added once the column compares the access codes without case (collation lutece_ci, changeset rev23). Two administrators can no longer get the same access code, whatever its case: the check of a free access code and the insert are two requests, two creations made at the same time both passed the check. The constraint is added only when no two access codes are equal without case; while some are, the changeset is attempted again at each start and the access codes stay as they are: they are never changed automatically
+ALTER TABLE core_admin_user ADD CONSTRAINT uk_core_admin_user_access_code UNIQUE ( access_code );
