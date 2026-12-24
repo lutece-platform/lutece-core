@@ -36,10 +36,13 @@ package fr.paris.lutece.util.sql;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+import fr.paris.lutece.portal.service.database.PluginConnectionService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
+import fr.paris.lutece.portal.service.util.AppLogService;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Status;
+import jakarta.transaction.Synchronization;
 import jakarta.transaction.TransactionSynchronizationRegistry;
 
 @ApplicationScoped
@@ -47,6 +50,9 @@ public class TransactionSynchronizationManager implements ITransactionSynchroniz
 {
 
     static final String MANAGED_CONNECTION_POOL_PROVIDER = "Managed";
+
+    /** Prefix of the key of the connection of a pool, kept as a resource of the container transaction */
+    static final String CONNECTION_RESOURCE_KEY_PREFIX = TransactionSynchronizationManager.class.getName( ) + ".connection.";
 
     @Resource
     private TransactionSynchronizationRegistry registry;
@@ -108,18 +114,7 @@ public class TransactionSynchronizationManager implements ITransactionSynchroniz
         // In case of managed connection by the container
         if ( MANAGED_CONNECTION_POOL_PROVIDER.equals( context.getConnectionService( ).getPoolProvider( ) ) )
         {
-            // a failure of the pool is thrown with its cause, never turned into a null connection
-            Connection connection = context.getConnectionService( ).getConnectionOrThrow( );
-            try
-            {
-                connection.setAutoCommit( false );
-            }
-            catch( SQLException e )
-            {
-                context.getConnectionService( ).freeConnection( connection );
-                throw e;
-            }
-            context.complete( connection, false );
+            context.complete( getTransactionConnection( context.getConnectionService( ) ), false );
         }
         else
         {
@@ -127,6 +122,84 @@ public class TransactionSynchronizationManager implements ITransactionSynchroniz
             context.complete( null, true );
         }
         return context;
+    }
+
+    /**
+     * Gets the connection of a pool managed by the container for the current container transaction. The first call of a transaction for a pool
+     * obtains the connection and keeps it as a resource of the transaction: every DAOUtil of the transaction on this pool uses it, so it sees
+     * the uncommitted writes of the previous ones and the transaction holds one connection per pool, even when the server does not share the
+     * connections (enableSharingForDirectLookups="false" on Open Liberty). The connection is not closed by DAOUtil.free( ) but once, after the
+     * completion of the transaction (commit or rollback). A suspended transaction (REQUIRES_NEW) has its own resources, so its own connection.
+     * 
+     * @param connectionService
+     *            the connection service of the pool
+     * @return the connection of the pool for the current transaction
+     * @throws SQLException
+     *             the error of the pool when no connection could be obtained, or the error of setAutoCommit
+     */
+    private Connection getTransactionConnection( PluginConnectionService connectionService ) throws SQLException
+    {
+        if ( null == registry )
+        {
+            throw new IllegalStateException( "No TransactionSynchronizationRegistry: a connection cannot be bound to the container transaction" );
+        }
+        String strKey = CONNECTION_RESOURCE_KEY_PREFIX + connectionService.getPoolName( );
+        Connection connection = (Connection) registry.getResource( strKey );
+        if ( connection != null )
+        {
+            return connection;
+        }
+
+        // a failure of the pool is thrown with its cause, never turned into a null connection
+        connection = connectionService.getConnectionOrThrow( );
+        try
+        {
+            connection.setAutoCommit( false );
+            registry.registerInterposedSynchronization( new ConnectionRelease( connectionService, connection ) );
+        }
+        catch( SQLException | RuntimeException e )
+        {
+            connectionService.freeConnection( connection );
+            throw e;
+        }
+        registry.putResource( strKey, connection );
+
+        return connection;
+    }
+
+    /**
+     * Gives back the connection of a pool to the pool once the container transaction is completed, committed or rolled back
+     */
+    private static final class ConnectionRelease implements Synchronization
+    {
+        private final PluginConnectionService _connectionService;
+        private final Connection _connection;
+
+        ConnectionRelease( PluginConnectionService connectionService, Connection connection )
+        {
+            _connectionService = connectionService;
+            _connection = connection;
+        }
+
+        @Override
+        public void beforeCompletion( )
+        {
+            // the container commits the connection: nothing to do before
+        }
+
+        @Override
+        public void afterCompletion( int nStatus )
+        {
+            try
+            {
+                _connectionService.freeConnection( _connection );
+            }
+            catch( RuntimeException e )
+            {
+                AppLogService.error( "The connection of the pool {} could not be given back after the transaction", _connectionService.getPoolName( ),
+                        e );
+            }
+        }
     }
 
 }
