@@ -112,6 +112,9 @@ public class DAOUtil implements AutoCloseable
 
     /** The debug logger */
     private Logger _logger;
+
+    /** Where the object was created, kept only when the debug logger is enabled, to name the caller of a missing free( ) */
+    private Throwable _creationPoint;
     private StringBuilder _sbLogs = new StringBuilder( );
     
     /** Number of rows returned by an execute update statement */
@@ -283,6 +286,7 @@ public class DAOUtil implements AutoCloseable
 
         if ( _logger.isDebugEnabled( ) )
         {
+            _creationPoint = new Throwable( "DAOUtil created here" );
             log( "Module : '" + _strPluginName + "' - SQL Statement : " + ( _bLogQueries ? _strSQL : "(query log disabled)" ) );
         }
 
@@ -3380,6 +3384,26 @@ public class DAOUtil implements AutoCloseable
     }
 
     /**
+     * Gets the first frame of a stack that is not in DAOUtil: the caller that created the object
+     * 
+     * @param creationPoint
+     *            the stack of the creation
+     * @return the frame of the caller, or "unknown caller"
+     */
+    static String getCaller( Throwable creationPoint )
+    {
+        for ( StackTraceElement frame : creationPoint.getStackTrace( ) )
+        {
+            String strClassName = frame.getClassName( );
+            if ( !strClassName.equals( DAOUtil.class.getName( ) ) && !strClassName.startsWith( DAOUtil.class.getName( ) + "$" ) )
+            {
+                return frame.toString( );
+            }
+        }
+        return "unknown caller";
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override
@@ -3388,9 +3412,18 @@ public class DAOUtil implements AutoCloseable
         if ( !_bReleased )
         {
             free( );
-            AppLogService.error(
-                    "A call to DAOUtil.free() seems to be missing or an unexpected exception has occured during the use of a DAOUtil object - plugin : {} - SQL statement : {}",
-                    _strPluginName, _strSQL );
+            if ( _creationPoint != null )
+            {
+                AppLogService.error(
+                        "A call to DAOUtil.free() seems to be missing or an unexpected exception has occured during the use of a DAOUtil object - plugin : {} - SQL statement : {} - created by {}",
+                        _strPluginName, _strSQL, getCaller( _creationPoint ), _creationPoint );
+            }
+            else
+            {
+                AppLogService.error(
+                        "A call to DAOUtil.free() seems to be missing or an unexpected exception has occured during the use of a DAOUtil object - plugin : {} - SQL statement : {} - enable the logger {}{} to get the caller",
+                        _strPluginName, _strSQL, LOGGER_DEBUG_SQL, _strPluginName );
+            }
         }
 
         super.finalize( );
