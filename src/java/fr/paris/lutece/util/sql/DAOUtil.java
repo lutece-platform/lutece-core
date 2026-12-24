@@ -106,6 +106,9 @@ public class DAOUtil implements AutoCloseable
 
     /** True if SQL request are logged */
     private boolean _bReleased;
+
+    /** True once the request violated an integrity constraint expected by the caller: a failure to close the statement is then logged in debug only */
+    private boolean _bExpectedViolation;
     private String _strSQL;
     private boolean _bTransactionnal;
     private boolean _bLogQueries;
@@ -458,6 +461,7 @@ public class DAOUtil implements AutoCloseable
                 throw freeAfterError( e );
             }
             _logger.debug( "Integrity constraint violation, expected by the caller: {} (SQLState {})", e.getMessage( ), e.getSQLState( ) );
+            _bExpectedViolation = true;
             return false;
         }
 
@@ -603,7 +607,9 @@ public class DAOUtil implements AutoCloseable
     }
 
     /**
-     * Free connection
+     * Frees the statement and gives the connection back. Never throws: a failure to close the statement or an array (a driver that fails to close a
+     * statement after an error, such as MariaDB Connector/J under Open Liberty after a constraint violation) is logged, in debug after a constraint
+     * violation expected by the caller and as a warning otherwise, and the connection is always given back.
      */
     public final void free( )
     {
@@ -627,9 +633,9 @@ public class DAOUtil implements AutoCloseable
                 }
             }
         }
-        catch( SQLException e )
+        catch( Exception e )
         {
-            throw new AppException( e.getMessage( ), e );
+            logCloseFailure( e );
         }
         finally
         {
@@ -645,6 +651,24 @@ public class DAOUtil implements AutoCloseable
             }
 
             _bReleased = true;
+        }
+    }
+
+    /**
+     * Logs a failure to close the statement or an array: in debug after a constraint violation expected by the caller, as a warning otherwise
+     *
+     * @param e
+     *            the failure
+     */
+    private void logCloseFailure( Exception e )
+    {
+        if ( _bExpectedViolation )
+        {
+            _logger.debug( "The statement could not be closed after an expected integrity constraint violation - SQL statement : {}", _strSQL, e );
+        }
+        else
+        {
+            AppLogService.getLogger( ).warn( "The statement could not be closed - plugin : {} - SQL statement : {}", _strPluginName, _strSQL, e );
         }
     }
 
