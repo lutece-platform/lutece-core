@@ -130,24 +130,16 @@ document.documentElement.classList.add('loaded');
                         <h3 class="alert-heading"><%= I18nService.getLocalizedString( PROPERTY_TITLE, locale ) %></h3>
                         <div class="alert-description">
                         <%
-							if ( exception instanceof AppException )
-							{
-								//AppException calls AppLogService.error( message, this ) in the
-								//constructor, so don't call it here again Call toString to have
-								//the Class and the message to be able to identify the correct
-								//stacktrace in the preceding logs.
-								AppLogService.error( "Error 500 : Caused by previous Critical AppException" );
-							}
-							else
-							{
-								AppLogService.error( exception.getMessage(  ), exception );
-							}
+							// the exception of the page may be the error report of the server, whose stack trace is null when there is no
+							// exception: the error of the application is resolved and logged without ever giving the logger a throwable it cannot format
+							Throwable applicationException = fr.paris.lutece.portal.web.util.ErrorPageUtil.logError( request, exception );
 							if( AppPropertiesService.getProperty( PROPERTY_DEBUG , PROPERTY_DEBUG_DEFAULT ).equalsIgnoreCase( "true" ))
 							{
 							%>
 							<p class="fw-bold fs-3">
 								<%
-								String strErrorMessage = (exception.getMessage() != null ) ? exception.getMessage() : exception.toString();
+								Throwable shownException = ( applicationException != null ) ? applicationException : exception;
+								String strErrorMessage = (shownException.getMessage() != null ) ? shownException.getMessage() : shownException.toString();
 								%>
 								<%= StringEscapeUtils.escapeHtml4( strErrorMessage ) %>
 							</p>
@@ -160,7 +152,7 @@ document.documentElement.classList.add('loaded');
 <%
 java.io.CharArrayWriter cw = new java.io.CharArrayWriter();
 java.io.PrintWriter pw = new java.io.PrintWriter(cw,true);
-exception.printStackTrace(pw);
+shownException.printStackTrace(pw);
 out.println( StringEscapeUtils.escapeHtml4( cw.toString() ) );
 %>
 									</code>

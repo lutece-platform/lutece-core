@@ -46,12 +46,12 @@ import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Markers;
 import fr.paris.lutece.portal.web.constants.Parameters;
+import fr.paris.lutece.portal.web.util.ErrorPageUtil;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.util.url.UrlItem;
@@ -434,39 +434,24 @@ public class PortalJspBean
             return getError500Page( request, (String) null );
         }
 
-        if ( exception == null )
-        {
-            AppLogService.error( "Error 500 : No exception provided" );
-            return getError500Page( request, (String) null );
-        }
+        // the exception of the page may be the error report of the server, whose stack trace is null when there is no exception: the error
+        // of the application is resolved and logged without ever giving the logger a throwable it cannot format
+        Throwable applicationException = ErrorPageUtil.logError( request, exception );
 
-        if ( exception.getStackTrace( ) == null )
+        if ( applicationException == null )
         {
-            // a throwable without stack trace makes the layout of the logs fail and the event is lost: its class and message are logged instead
-            AppLogService.error( "Error 500 : {} : {}", exception.getClass( ).getName( ), exception.getMessage( ) );
-        }
-        else if ( exception instanceof AppException )
-        {
-            // AppException calls AppLogService.error( message, this ) in the
-            // constructor, so don't call it here again Call toString to have
-            // the Class and the message to be able to indentify the correct
-            // stacktrace in the preceding logs.
-            AppLogService.error( "Error 500 : Caused by previous Critical AppException" );
-        }
-        else
-        {
-            AppLogService.error( "Error 500 : {}", exception.getMessage( ), exception );
+            return getError500Page( request, (String) null );
         }
 
         String strCause = null;
 
         if ( isDebugMode( ) )
         {
-            strCause = exception.getMessage( );
+            strCause = applicationException.getMessage( );
 
-            if ( exception.getCause( ) != null )
+            if ( applicationException.getCause( ) != null )
             {
-                strCause += exception.getCause( ).getMessage( );
+                strCause += applicationException.getCause( ).getMessage( );
             }
         }
 

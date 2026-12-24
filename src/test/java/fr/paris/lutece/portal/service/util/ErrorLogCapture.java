@@ -51,6 +51,8 @@ public final class ErrorLogCapture implements AutoCloseable
 {
     private static final String NAME = "errorLogCapture";
     private final List<String> _listErrors = new CopyOnWriteArrayList<>( );
+
+    private final List<Throwable> _listThrown = new CopyOnWriteArrayList<>( );
     private final AbstractAppender _appender;
     private final LoggerContext _context;
     private final LoggerConfig _loggerConfig;
@@ -68,6 +70,7 @@ public final class ErrorLogCapture implements AutoCloseable
                 if ( event.getLevel( ).isMoreSpecificThan( Level.ERROR ) )
                 {
                     _listErrors.add( event.getMessage( ).getFormattedMessage( ) );
+                    _listThrown.add( event.getThrown( ) );
                 }
             }
         };
@@ -76,6 +79,14 @@ public final class ErrorLogCapture implements AutoCloseable
         _loggerConfig = _context.getConfiguration( ).getLoggerConfig( "lutece.application" );
         _loggerConfig.addAppender( _appender, Level.ALL, null );
         _context.updateLoggers( );
+    }
+
+    /**
+     * @return the throwables of the errors recorded so far, in the same order as the messages (null for an error without throwable)
+     */
+    public List<Throwable> getThrowns( )
+    {
+        return _listThrown;
     }
 
     /**
