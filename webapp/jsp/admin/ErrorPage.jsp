@@ -43,10 +43,13 @@
 	TransactionManager.rollBackEveryTransaction( exception.getCause(  ) );
 	// The language of the administrator, the one of the back office pages; used down to the footer, outside the error branch
 	Locale locale = AdminUserService.getLocale( request );
-    if( exception.getCause(  ) instanceof fr.paris.lutece.portal.service.admin.AccessDeniedException )
+	// The error is wrapped when the bean is called by an EL expression, not when it is called by a scriptlet
+	Throwable error = ( exception instanceof fr.paris.lutece.portal.service.admin.AccessDeniedException || exception instanceof PasswordResetException )
+			? exception : exception.getCause( );
+    if( error instanceof fr.paris.lutece.portal.service.admin.AccessDeniedException )
     {
     	// a refusal is not a server error: one line in lutece.security, without stack trace
-    	fr.paris.lutece.portal.service.admin.AdminAccessDeniedLog.log( request, exception.getCause( ) );
+    	fr.paris.lutece.portal.service.admin.AdminAccessDeniedLog.log( request, error );
         if ( AdminAuthenticationService.getInstance( ).getRegisteredUser( request ) == null )
         {
 			String strLoginUrl = AdminAuthenticationService.getInstance( ).getLoginPageUrl( );
@@ -62,7 +65,7 @@
             response.sendRedirect( AdminMessageService.getMessageUrl( request , Messages.USER_ACCESS_DENIED , AdminMessage.TYPE_STOP ) );
         }
     }
-    else if ( exception.getCause( ) instanceof fr.paris.lutece.portal.service.admin.PasswordResetException )
+    else if ( error instanceof fr.paris.lutece.portal.service.admin.PasswordResetException )
     {
         String strRedirectUrl = AdminMessageService.getMessageUrl( request,
                 Messages.MESSAGE_USER_MUST_CHANGE_PASSWORD, JSP_URL_MODIFY_DEFAULT_USER_PASSWORD,
