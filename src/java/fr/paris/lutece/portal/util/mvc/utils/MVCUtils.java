@@ -263,7 +263,7 @@ public final class MVCUtils
             }
         }
 
-        _logger.error( "MVC controller - No default view found" );
+        _logger.error( "MVC controller - No default view found in {}", ( ) -> ( methods.length > 0 ) ? methods [0].getDeclaringClass( ).getName( ) : "a controller without method" );
 
         return null;
     }

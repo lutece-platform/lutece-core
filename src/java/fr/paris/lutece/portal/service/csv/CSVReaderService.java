@@ -466,7 +466,8 @@ public abstract class CSVReaderService
                 catch( IOException | CsvValidationException e )
                 {
                     strLine = null;
-                    AppLogService.error( e.getMessage( ), e );
+                    // the file comes from the user, who gets a message for this line
+                    AppLogService.info( "CSV import, line {} cannot be read: {}", nLineNumber, e.getClass( ).getSimpleName( ) );
 
                     CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
                             I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
