@@ -820,7 +820,8 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
      */
     protected void download( String strData, String strFilename, String strContentType )
     {
-        HttpServletResponse response = _response;
+        HttpServletRequest request = getCurrentRequest( );
+        HttpServletResponse response = getResponse( request );
         response.setHeader( "Content-Disposition", fr.paris.lutece.util.http.ContentDisposition.attachment( strFilename ) );
         MVCUtils.addDownloadHeaderToResponse( response, strFilename, strContentType );
 
@@ -828,7 +829,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
         {
             PrintWriter out = response.getWriter( );
             out.print( strData );
-            MVCUtils.markResponseWritten( _request );
+            MVCUtils.markResponseWritten( request );
             // Close the response so the controller JSP that runs after the download writes into a closed
             // writer and is ignored, leaving only the downloaded data.
             out.close( );
@@ -852,14 +853,15 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
      */
     protected void download( byte [ ] data, String strFilename, String strContentType )
     {
-        HttpServletResponse response = _response;
+        HttpServletRequest request = getCurrentRequest( );
+        HttpServletResponse response = getResponse( request );
         MVCUtils.addDownloadHeaderToResponse( response, strFilename, strContentType );
 
         try
         {
             OutputStream os = response.getOutputStream( );
             os.write( data );
-            MVCUtils.markResponseWritten( _request );
+            MVCUtils.markResponseWritten( request );
             // Close the response so the controller JSP that runs after the download writes into a closed
             // stream and is ignored, leaving only the downloaded data.
             os.close( );
@@ -885,6 +887,19 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
         Object response = ( request != null ) ? request.getAttribute( ATTRIBUTE_RESPONSE ) : null;
 
         return ( response instanceof HttpServletResponse ) ? (HttpServletResponse) response : _response;
+    }
+
+    /**
+     * Gives the request of the current thread, for the methods that do not receive it. The bean serves every request of the session, so its field may
+     * hold the request of another thread. It is the fallback, for a request that did not go through {@link #processController}.
+     *
+     * @return the current request
+     */
+    private HttpServletRequest getCurrentRequest( )
+    {
+        HttpServletRequest request = LocalVariables.getRequest( );
+
+        return ( request != null && request.getAttribute( ATTRIBUTE_RESPONSE ) != null ) ? request : _request;
     }
 
     /**

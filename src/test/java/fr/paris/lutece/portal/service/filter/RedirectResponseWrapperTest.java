@@ -35,17 +35,22 @@ package fr.paris.lutece.portal.service.filter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PrintWriter;
+import java.io.UnsupportedEncodingException;
 
 import org.junit.jupiter.api.Test;
+
+import jakarta.servlet.ServletOutputStream;
 
 import fr.paris.lutece.test.mocks.MockHttpServletResponse;
 
 /**
- * Tests that the body written after a redirect is discarded.
+ * Tests that the body written after a redirect or after a closed output stream is discarded.
  */
 public class RedirectResponseWrapperTest
 {
@@ -90,5 +95,69 @@ public class RedirectResponseWrapperTest
 
         assertTrue( wrapper.isRedirected( ) );
         assertEquals( "", response.getContentAsString( ) );
+    }
+
+    /**
+     * After a file has been sent and the output stream closed, the header and footer of the JSP are discarded and the writer is not refused.
+     *
+     * @throws IOException
+     *             if an I/O error occurs
+     */
+    @Test
+    public void testPageDiscardedAfterOutputStreamClosed( ) throws IOException
+    {
+        StrictResponse response = new StrictResponse( );
+        RedirectResponseWrapper wrapper = new RedirectResponseWrapper( response );
+
+        OutputStream os = wrapper.getOutputStream( );
+        os.write( "file".getBytes( ) );
+        os.close( );
+        PrintWriter writer = wrapper.getWriter( );
+        writer.write( "<html>header</html>" );
+        writer.flush( );
+
+        assertFalse( wrapper.isRedirected( ) );
+        assertEquals( "file", response.getContentAsString( ) );
+    }
+
+    /**
+     * While the output stream is still open, asking for the writer is refused as the servlet API requires.
+     *
+     * @throws IOException
+     *             if an I/O error occurs
+     */
+    @Test
+    public void testWriterRefusedWhileOutputStreamOpen( ) throws IOException
+    {
+        RedirectResponseWrapper wrapper = new RedirectResponseWrapper( new StrictResponse( ) );
+
+        wrapper.getOutputStream( ).write( "file".getBytes( ) );
+
+        assertThrows( IllegalStateException.class, wrapper::getWriter );
+    }
+
+    /**
+     * Response that refuses the writer once the output stream has been obtained, as a servlet container does
+     */
+    private static final class StrictResponse extends MockHttpServletResponse
+    {
+        private boolean _bOutputStreamObtained;
+
+        @Override
+        public ServletOutputStream getOutputStream( ) throws IOException
+        {
+            _bOutputStreamObtained = true;
+            return super.getOutputStream( );
+        }
+
+        @Override
+        public PrintWriter getWriter( ) throws UnsupportedEncodingException
+        {
+            if ( _bOutputStreamObtained )
+            {
+                throw new IllegalStateException( "OutputStream already obtained" );
+            }
+            return super.getWriter( );
+        }
     }
 }

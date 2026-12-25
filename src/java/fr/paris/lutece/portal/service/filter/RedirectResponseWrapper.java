@@ -43,11 +43,16 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletResponseWrapper;
 
 /**
- * Discards the body written after a redirect.
+ * Discards the body written after a redirect, or after the output stream has been closed.
  * <p>
  * The JSP of a MVC controller still renders its content, header and footer once the controller has redirected. OpenLiberty then fails with
  * "Message already sent" and closes the persistent connection without announcing it: the next request sent on that connection by a reverse proxy
  * (nginx, Kubernetes ingress) gets no response, a 502 for the user.
+ * </p>
+ * <p>
+ * The same JSP runs after a controller has sent a file through the output stream. The servlet API forbids asking for the writer once the output stream
+ * has been obtained: the JSP then fails with an IllegalStateException, and so does the error page, although the file has been sent. Once the output
+ * stream is closed the response is complete, so the writer discards what it receives.
  * </p>
  */
 public class RedirectResponseWrapper extends HttpServletResponseWrapper
@@ -55,6 +60,7 @@ public class RedirectResponseWrapper extends HttpServletResponseWrapper
     private boolean _bRedirected;
     private PrintWriter _discardWriter;
     private ServletOutputStream _discardOutputStream;
+    private CloseTrackingOutputStream _outputStream;
 
     /**
      * Constructor
@@ -93,7 +99,7 @@ public class RedirectResponseWrapper extends HttpServletResponseWrapper
     @Override
     public PrintWriter getWriter( ) throws IOException
     {
-        if ( _bRedirected )
+        if ( _bRedirected || ( _outputStream != null && _outputStream.isClosed( ) ) )
         {
             if ( _discardWriter == null )
             {
@@ -118,7 +124,11 @@ public class RedirectResponseWrapper extends HttpServletResponseWrapper
             }
             return _discardOutputStream;
         }
-        return super.getOutputStream( );
+        if ( _outputStream == null )
+        {
+            _outputStream = new CloseTrackingOutputStream( super.getOutputStream( ) );
+        }
+        return _outputStream;
     }
 
     /**
@@ -130,6 +140,73 @@ public class RedirectResponseWrapper extends HttpServletResponseWrapper
         if ( !_bRedirected )
         {
             super.flushBuffer( );
+        }
+    }
+
+    /**
+     * Output stream of the response, which remembers that it has been closed
+     */
+    private static final class CloseTrackingOutputStream extends ServletOutputStream
+    {
+        private final ServletOutputStream _delegate;
+        private boolean _bClosed;
+
+        /**
+         * Constructor
+         *
+         * @param delegate
+         *            The output stream of the response
+         */
+        CloseTrackingOutputStream( ServletOutputStream delegate )
+        {
+            _delegate = delegate;
+        }
+
+        /**
+         * Tells whether the stream has been closed
+         *
+         * @return true if the stream has been closed
+         */
+        boolean isClosed( )
+        {
+            return _bClosed;
+        }
+
+        @Override
+        public void write( int b ) throws IOException
+        {
+            _delegate.write( b );
+        }
+
+        @Override
+        public void write( byte [ ] b, int off, int len ) throws IOException
+        {
+            _delegate.write( b, off, len );
+        }
+
+        @Override
+        public void flush( ) throws IOException
+        {
+            _delegate.flush( );
+        }
+
+        @Override
+        public void close( ) throws IOException
+        {
+            _bClosed = true;
+            _delegate.close( );
+        }
+
+        @Override
+        public boolean isReady( )
+        {
+            return _delegate.isReady( );
+        }
+
+        @Override
+        public void setWriteListener( WriteListener writeListener )
+        {
+            _delegate.setWriteListener( writeListener );
         }
     }
 
