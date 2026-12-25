@@ -24,7 +24,7 @@ const request = new XMLHttpRequest();
 request.open( "GET", "jsp/admin/insert/GetAvailableInsertServicesData.jsp?input=tinymce&selected_text=&mode=2", false ); 
 request.send( null );
 
-if (request.status === 200) { luteceInsertServices = request.responseText.trim().split(',') }
+if (request.status === 200) { luteceInsertServices = request.responseText.trim().split(',').filter( Boolean ) }
 
 if( luteceInsertServices.length > 0){
   luteceInsertServices=Array.from( new Set( luteceInsertServices ))
