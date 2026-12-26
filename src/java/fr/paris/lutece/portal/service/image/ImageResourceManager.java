@@ -34,7 +34,7 @@
 package fr.paris.lutece.portal.service.image;
 
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.util.url.UrlItem;
 
 import java.util.HashMap;
@@ -63,7 +63,7 @@ public final class ImageResourceManager
     public static void registerProvider( ImageResourceProvider resourceProvider )
     {
         _mapResourceTypes.put( resourceProvider.getResourceTypeId( ), resourceProvider );
-        AppLogService.info( "New ImageResourceType registered : {}", resourceProvider.getClass( ).getName( ) );
+        StartupLog.COMPONENTS.debug( "New ImageResourceType registered : {}", resourceProvider.getClass( ).getName( ) );
     }
 
     /**

@@ -62,7 +62,7 @@ public final class ShutdownServiceManager
         {
             try
             {
-                AppLogService.info( "Processing shutdown service : {}", service.getName( ) );
+                StartupLog.COMPONENTS.debug( "Processing shutdown service : {}", service.getName( ) );
                 service.process( );
             }
             catch( Exception e )

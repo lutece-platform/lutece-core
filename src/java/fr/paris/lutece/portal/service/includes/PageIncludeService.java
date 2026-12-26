@@ -34,7 +34,7 @@
 package fr.paris.lutece.portal.service.includes;
 
 import fr.paris.lutece.portal.service.init.LuteceInitException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.init.StartupLog;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -73,7 +73,7 @@ public final class PageIncludeService
             PageInclude pageInclude = (PageInclude) Class.forName( entry.getClassName( ) ).getDeclaredConstructor().newInstance( );
             entry.setPageInclude( pageInclude );
             _mapPageIncludes.put( entry.getId( ), entry );
-            AppLogService.info( "New Page Include Service registered : {} {}", entry.getId( ), ( ( !entry.isEnabled( ) ) ? " (disabled)" : "" ) );
+            StartupLog.COMPONENTS.debug( "New Page Include Service registered : {} {}", entry.getId( ), ( ( !entry.isEnabled( ) ) ? " (disabled)" : "" ) );
         }
         catch( ClassNotFoundException | IllegalAccessException | InstantiationException | InvocationTargetException | NoSuchMethodException e )
         {

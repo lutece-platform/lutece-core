@@ -33,7 +33,7 @@
  */
 package fr.paris.lutece.portal.service.content;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -55,7 +55,7 @@ public final class ContentPostProcessorService
     public static void init( )
     {
     	CDI.current().select( ContentPostProcessor.class ).forEach(
-    			processor -> AppLogService.info( "New Content Post Processor registered : {}", processor.getName( ) )
+    			processor -> StartupLog.COMPONENTS.debug( "New Content Post Processor registered : {}", processor.getName( ) )
     			);
       
     }

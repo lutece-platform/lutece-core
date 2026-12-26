@@ -44,6 +44,7 @@ import fr.paris.lutece.portal.service.i18n.I18nTemplateMethod;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.security.SecurityTokenHandler;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -167,7 +168,7 @@ public final class AppTemplateService
     {
         for ( String strFileName : plugin.getFreeMarkerAutoIncludes( ) )
         {
-            AppLogService.info( "New freemarker autoinclude : {} from {}", strFileName, plugin.getName( ) );
+            StartupLog.COMPONENTS.debug( "New freemarker autoinclude : {} from {}", strFileName, plugin.getName( ) );
             getFreeMarkerTemplateService( ).addPluginAutoInclude( strFileName );
         }
     }
@@ -182,7 +183,7 @@ public final class AppTemplateService
     {
         for ( Map.Entry<String, String> importEntry : plugin.getFreeMarkerAutoImports( ).entrySet( ) )
         {
-            AppLogService.info( "New freemarker autoimport : {} as {} from {}", importEntry.getValue( ), importEntry.getKey( ), plugin.getName( ) );
+            StartupLog.COMPONENTS.debug( "New freemarker autoimport : {} as {} from {}", importEntry.getValue( ), importEntry.getKey( ), plugin.getName( ) );
             getFreeMarkerTemplateService( ).addPluginAutoImport( importEntry.getKey( ), importEntry.getValue( ) );
         }
     }

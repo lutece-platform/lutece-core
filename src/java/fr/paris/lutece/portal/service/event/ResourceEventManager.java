@@ -35,7 +35,7 @@ package fr.paris.lutece.portal.service.event;
 
 import fr.paris.lutece.portal.business.event.EventRessourceListener;
 import fr.paris.lutece.portal.business.event.ResourceEvent;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.init.StartupLog;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,7 +67,7 @@ public final class ResourceEventManager
     public static void register( EventRessourceListener listener )
     {
         _lstListeners.add( listener );
-        AppLogService.info( "New resource evnt listener registered : {}", listener.getName( ) );
+        StartupLog.COMPONENTS.debug( "New resource evnt listener registered : {}", listener.getName( ) );
     }
 
     /**

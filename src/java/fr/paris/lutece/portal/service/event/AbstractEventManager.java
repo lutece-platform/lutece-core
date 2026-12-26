@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import fr.paris.lutece.portal.business.event.AbstractLuteceEvent;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.init.StartupLog;
 
 /**
  * @deprecated Use CDI events and @observes listeners instead
@@ -26,7 +26,7 @@ public  abstract class  AbstractEventManager <T extends AbstractLuteceEvent>
 	public void register( String strName, Consumer<T> consumerFunction )
     {
     	_listeners.put( strName, consumerFunction );
-        AppLogService.info( "New Lutece event listener registered : {}", strName );
+        StartupLog.COMPONENTS.debug( "New Lutece event listener registered : {}", strName );
     }
     
     /**

@@ -64,6 +64,7 @@ import fr.paris.lutece.portal.business.indexeraction.IndexerActionFilter;
 import fr.paris.lutece.portal.business.indexeraction.IndexerActionHome;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -148,7 +149,7 @@ public final class IndexationService
         if ( indexer != null )
         {
             _mapIndexers.put( indexer.getName( ), indexer );
-            AppLogService.info( "New search indexer registered : {}", ( ) -> indexer.getName( ) );
+            StartupLog.COMPONENTS.debug( "New search indexer registered : {}", ( ) -> indexer.getName( ) );
         }
     }
 
@@ -164,7 +165,7 @@ public final class IndexationService
         {
             if ( _mapIndexers.remove( indexer.getName( ), indexer ) )
             {
-                AppLogService.info( "Search indexer unregistered : {}", ( ) -> indexer.getName( ) );
+                StartupLog.COMPONENTS.debug( "Search indexer unregistered : {}", ( ) -> indexer.getName( ) );
             }
             else
             {

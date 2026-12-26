@@ -73,11 +73,11 @@ public final class StartUpServiceManager
                     String serviceName = service.getClass().getName();
                     try {
                         // Display an informational message before processing the service
-                        AppLogService.info("Processing StartUp service: {} before starting Spring Context", serviceName);
+                        StartupLog.COMPONENTS.debug("Processing StartUp service: {} before starting Spring Context", serviceName);
                         // Call the service processing method
                         service.process();
                         // Display a success message after processing the service
-                        AppLogService.info("StartUp service processed successfully: {}", serviceName);
+                        StartupLog.COMPONENTS.debug("StartUp service processed successfully: {}", serviceName);
                     } catch (Exception e) {
 
                         // A critical service stops the startup: the failure is logged once, by AppInit
@@ -102,7 +102,7 @@ public final class StartUpServiceManager
         {
             try
             {
-                AppLogService.info( "Processing StartUp service : {}", service.getName( ) );
+                StartupLog.COMPONENTS.debug( "Processing StartUp service : {}", service.getName( ) );
                 service.process( );
             }
             catch( Exception e )

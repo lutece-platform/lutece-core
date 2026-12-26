@@ -63,7 +63,7 @@ public final class PostStartUpServiceManager
         {
             try
             {
-                AppLogService.info( "Processing PostStartUp service : {}", service.getName( ) );
+                StartupLog.COMPONENTS.debug( "Processing PostStartUp service : {}", service.getName( ) );
                 service.process( );
             }
             catch( Exception e )

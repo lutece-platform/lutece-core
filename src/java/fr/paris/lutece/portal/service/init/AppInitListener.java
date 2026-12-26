@@ -82,6 +82,8 @@ public class AppInitListener
     static final String PROPERTY_STOP_TIMEOUT_SECONDS = "lutece.startup.stop.timeout";
     static final int DEFAULT_STOP_TIMEOUT_SECONDS = 20;
     static final String TASK_NAME = "Lutece services startup";
+    /** when the stop was requested (nanoTime), 0 before */
+    private static volatile long _lStopRequested;
 
     /**
      * Starts the services of the application in the background
@@ -91,7 +93,7 @@ public class AppInitListener
      */
     public void initializedService( @Observes @Initialized( ApplicationScoped.class ) @Priority( value = 1 ) ServletContext context )
     {
-        AppLogService.info( "Started initializing services" );
+        StartupLog.COMPONENTS.debug( "Started initializing services" );
         AppPathService.init( context );
         AppInit.startServicesInBackground( lookupManagedExecutor( ), managedTask( ( ) -> startServices( context ) ) );
     }
@@ -104,7 +106,20 @@ public class AppInitListener
      */
     public void beforeDestroyed( @Observes @BeforeDestroyed( ApplicationScoped.class ) @Priority( value = 1 ) ServletContext context )
     {
+        logStopRequested( );
         AppInit.stopStartup( getStopTimeoutMillis( ) );
+    }
+
+    /**
+     * Logs the beginning of the stop, once: the application may be destroyed without the event that precedes it
+     */
+    private void logStopRequested( )
+    {
+        if ( _lStopRequested == 0 )
+        {
+            _lStopRequested = System.nanoTime( );
+            StartupLog.MILESTONES.info( "Application stop requested" );
+        }
     }
 
     /**
@@ -115,6 +130,7 @@ public class AppInitListener
      */
     public void contextDestroyed( @Observes @Priority( value = 1 ) @Destroyed( ApplicationScoped.class ) ServletContext context )
     {
+        logStopRequested( );
         // already done on @BeforeDestroyed: does nothing once the startup has ended
         AppInit.stopStartup( getStopTimeoutMillis( ) );
         MailService.shutdown( );
@@ -122,7 +138,7 @@ public class AppInitListener
         ShutdownServiceManager.shutdown( );
         CacheService.shutdown( );
         AppConnectionService.releasePool( );
-        AppLogService.info( "Application stopped" );
+        StartupLog.MILESTONES.info( "Application stopped in {} ms", ( System.nanoTime( ) - _lStopRequested ) / 1_000_000 );
         LogManager.shutdown( );
         if ( AppInit.isLog4jConfigurationFileSet( ) )
         {
@@ -141,7 +157,7 @@ public class AppInitListener
     static void startServices( ServletContext context )
     {
         AppInit.initServices( context, PATH_CONF );
-        AppLogService.info( "End initializing services" );
+        StartupLog.COMPONENTS.debug( "End initializing services" );
     }
 
     /**

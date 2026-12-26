@@ -44,6 +44,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.portal.business.user.menu.AdminUserMenuItem;
 import fr.paris.lutece.portal.business.user.menu.IAdminUserMenuItemProvider;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 
 /**
@@ -93,7 +94,7 @@ public class AdminUserMenuService
             {
                 _itemProviders.add( itemProvider );
             }
-        AppLogService.info( "New admin user menu item provider registered : {}", itemProvider.getName( ) );
+        StartupLog.COMPONENTS.debug( "New admin user menu item provider registered : {}", itemProvider.getName( ) );
     }
 
     private void addItemProviderInPosition( IAdminUserMenuItemProvider itemProvider, String strRefName,

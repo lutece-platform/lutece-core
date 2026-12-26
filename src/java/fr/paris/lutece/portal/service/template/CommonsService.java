@@ -36,7 +36,7 @@ package fr.paris.lutece.portal.service.template;
 import fr.paris.lutece.portal.business.template.CommonsImport;
 import fr.paris.lutece.portal.business.template.CommonsInclude;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.util.ReferenceList;
 import jakarta.enterprise.inject.spi.CDI;
 
@@ -122,7 +122,7 @@ public class CommonsService
                 if ( ( listAutoIncludes != null ) && listAutoIncludes.contains( strExclude ) )
                 {
                     serviceFMT.removeAutoInclude( strExclude );
-                    AppLogService.info( "Existing Freemarker AutoInclude removed : {}", strExclude );
+                    StartupLog.COMPONENTS.debug( "Existing Freemarker AutoInclude removed : {}", strExclude );
                 }
             }
         }
@@ -132,7 +132,7 @@ public class CommonsService
             if ( ( listAutoIncludes != null ) && !listAutoIncludes.contains( strInclude ) )
             {
                 serviceFMT.addAutoInclude( strInclude );
-                AppLogService.info( "New Freemarker AutoInclude added : {}", strInclude );
+                StartupLog.COMPONENTS.debug( "New Freemarker AutoInclude added : {}", strInclude );
             }
         }
     }
@@ -161,14 +161,14 @@ public class CommonsService
             for ( Map.Entry<String, String> mapFilesEntry : ciCurrent.getMapFiles( ).entrySet( ) )
             {
                 serviceFMT.removeAutoImport( mapFilesEntry.getKey( ) );
-                AppLogService.info( "Existing Freemarker AutoImport removed : {} as {}", mapFilesEntry.getValue( ), mapFilesEntry.getKey( ) );
+                StartupLog.COMPONENTS.debug( "Existing Freemarker AutoImport removed : {} as {}", mapFilesEntry.getValue( ), mapFilesEntry.getKey( ) );
             }
         }
         // Add auto-import that aren't already present
         for ( Map.Entry<String, String> mapFilesEntry : ciNew.getMapFiles( ).entrySet( ) )
         {
             serviceFMT.addAutoImport( mapFilesEntry.getKey( ), mapFilesEntry.getValue( ) );
-            AppLogService.info( "New Freemarker AutoImport added : {} as {}", mapFilesEntry.getValue( ), mapFilesEntry.getKey( ) );
+            StartupLog.COMPONENTS.debug( "New Freemarker AutoImport added : {} as {}", mapFilesEntry.getValue( ), mapFilesEntry.getKey( ) );
         }
     }
 

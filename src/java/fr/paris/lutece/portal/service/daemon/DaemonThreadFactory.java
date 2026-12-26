@@ -35,7 +35,7 @@ package fr.paris.lutece.portal.service.daemon;
 
 import java.util.concurrent.ThreadFactory;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.concurrent.ManagedThreadFactory;
@@ -68,7 +68,7 @@ public class DaemonThreadFactory implements ThreadFactory
         thread.setDaemon( RUN_THREAD_AS_DAEMON );
         thread.setPriority( Thread.MIN_PRIORITY );
         thread.setName( DAEMONS_NAME_PREFIX + _nIndex );
-        AppLogService.info( "New Scheduled Thread added to the pool for daemons. Index:{}", _nIndex );
+        StartupLog.COMPONENTS.debug( "New Scheduled Thread added to the pool for daemons. Index:{}", _nIndex );
         increaseIndex( );
 
         return thread;

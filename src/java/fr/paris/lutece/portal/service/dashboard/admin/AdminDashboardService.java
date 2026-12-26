@@ -52,6 +52,7 @@ import fr.paris.lutece.portal.business.dashboard.AdminDashboardHome;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.dashboard.DashboardComponentEntry;
 import fr.paris.lutece.portal.service.plugin.Plugin;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
@@ -150,7 +151,7 @@ public class AdminDashboardService
 
             if ( bRegistered )
             {
-                AppLogService.info( "New Admin Dashboard Component registered : {}", entry.getName( ) );
+                StartupLog.COMPONENTS.debug( "New Admin Dashboard Component registered : {}", entry.getName( ) );
             }
             else
             {

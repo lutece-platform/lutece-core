@@ -49,6 +49,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.ConfigValueUtil;
@@ -383,7 +384,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
     public void shutdown( )
     {
         _bShuttingDown = true; // prevent future scheduling of daemons
-        AppLogService
+        StartupLog.MILESTONES
                 .info( "Lutece daemons scheduler stop requested : trying to terminate gracefully daemons list (max wait {} s).", _maxAwaitTerminationDelay );
         _coordinatorThread.interrupt( );
         _executor.shutdown( );
@@ -397,16 +398,16 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
         {
             if ( _executor.awaitTermination( _maxAwaitTerminationDelay, TimeUnit.SECONDS ) )
             {
-                AppLogService.info( "All daemons shutdown successfully." );
+                StartupLog.MILESTONES.info( "All daemons shutdown successfully." );
             }
             else
             {
-                AppLogService.info( "Some daemons are still running, trying to interrupt them..." );
+                StartupLog.MILESTONES.info( "Some daemons are still running, trying to interrupt them..." );
                 _executor.shutdownNow( );
 
                 if ( _executor.awaitTermination( 1, TimeUnit.SECONDS ) )
                 {
-                    AppLogService.info( "All running daemons successfully interrupted." );
+                    StartupLog.MILESTONES.info( "All running daemons successfully interrupted." );
                 }
                 else
                 {

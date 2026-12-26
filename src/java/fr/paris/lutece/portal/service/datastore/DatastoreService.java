@@ -41,6 +41,7 @@ import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.init.AppInit;
 import fr.paris.lutece.portal.service.init.StartupState;
 import fr.paris.lutece.portal.service.template.FreeMarkerTemplateService;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -699,7 +700,7 @@ public final class DatastoreService
         Configuration<String, DataEntity> con = new MutableConfiguration<String, DataEntity>( ).setTypes( String.class, DataEntity.class )
                 .setStoreByValue( false );
     	_cache = luteceCacheManager.createCache(CACHE_SERVICE_NAME,con, true );      		
-        AppLogService.info( "Datastore's cache started." );
+        StartupLog.COMPONENTS.debug( "Datastore's cache started." );
     }
 
     /**

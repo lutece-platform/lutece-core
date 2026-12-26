@@ -35,6 +35,7 @@ package fr.paris.lutece.portal.service.servlet;
 
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.plugin.Plugin;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 
 import java.lang.reflect.InvocationTargetException;
@@ -93,11 +94,12 @@ public class ServletService
             HttpServlet servlet = (HttpServlet) Class.forName( entry.getServletClass( ) ).getDeclaredConstructor().newInstance( );
             LuteceServlet s = new LuteceServlet( entry.getName( ), servlet, entry.getMappingUrlPattern( ), plugin, entry.getInitParameters( ) );
             _listServlets.add( s );
-            AppLogService.info( "New Servlet registered : {}", entry.getName( ) );
+            StartupLog.COMPONENTS.debug( "New Servlet registered : {}", entry.getName( ) );
 
             for ( String strKey : entry.getInitParameters( ).keySet( ) )
             {
-                AppLogService.info( " * init parameter - name : '{}' - value : '{}'", strKey, entry.getInitParameters( ).get( strKey ) );
+                // not the value : it may be a secret
+                StartupLog.COMPONENTS.debug( " * init parameter : {}", strKey );
             }
         }
         catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
@@ -127,7 +129,7 @@ public class ServletService
      */
     public static void init( ServletContext context ) throws LuteceInitException
     {
-        AppLogService.info( "Initialize plugins servlets" );
+        StartupLog.COMPONENTS.debug( "Initialize plugins servlets" );
         _context = context;
 
         for ( LuteceServlet servlet : ServletService.getInstance( ).getServlets( ) )
@@ -140,7 +142,7 @@ public class ServletService
                     // Create a ServletConfig wrapper to provide init parameters to the servlet
                     LuteceServletConfig servletConfig = new LuteceServletConfig( servlet.getName( ), _context, servlet.getInitParameters( ) );
                     servlet.getServlet( ).init( servletConfig );
-                    AppLogService.info( " * servlet '{}' from plugin {} initialized.", servlet.getName( ), servlet.getPlugin( ).getName( ) );
+                    StartupLog.COMPONENTS.debug( " * servlet '{}' from plugin {} initialized.", servlet.getName( ), servlet.getPlugin( ).getName( ) );
                 }
             }
             catch( Exception e )

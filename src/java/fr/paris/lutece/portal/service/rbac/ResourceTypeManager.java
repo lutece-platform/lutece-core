@@ -34,7 +34,7 @@
 package fr.paris.lutece.portal.service.rbac;
 
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.util.ReferenceList;
 
 import java.util.Collection;
@@ -69,7 +69,7 @@ public final class ResourceTypeManager
     public static void registerResourceType( ResourceType rt )
     {
         _mapResourceTypes.put( rt.getResourceTypeKey( ), rt );
-        AppLogService.info( "New RBAC resource type registered : {}", rt.getResourceTypeKey( ) );
+        StartupLog.COMPONENTS.debug( "New RBAC resource type registered : {}", rt.getResourceTypeKey( ) );
     }
 
     /**

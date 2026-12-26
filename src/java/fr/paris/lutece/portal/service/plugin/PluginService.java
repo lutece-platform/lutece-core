@@ -55,6 +55,7 @@ import fr.paris.lutece.portal.service.cache.CacheConfigUtil;
 import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import jakarta.enterprise.inject.spi.CDI;
@@ -274,7 +275,7 @@ public final class PluginService
     {
         //_mapPlugins.put( plugin.getName( ), plugin );
         String strStatusWarning = ( plugin.isInstalled( ) ) ? "" : " *** Warning : current status is 'disabled' ***";
-        AppLogService.info( "New Plugin registered : {} {}", plugin.getName( ), strStatusWarning );
+        StartupLog.COMPONENTS.debug( "New Plugin registered : {} {}", plugin.getName( ), strStatusWarning );
     }
     /**
      * Gets the core.
@@ -466,7 +467,7 @@ public final class PluginService
 
         if ( strPoolname.equals( AppConnectionService.NO_POOL_DEFINED ) && plugin.isDbPoolRequired( ) && !plugin.getName( ).equals( CORE ) )
         {
-            AppLogService.info( " *** WARNING *** - The plugin '{}' has no pool defined in db.properties or datastore. Using the default pool '{}' instead.",
+            StartupLog.COMPONENTS.debug( "The plugin '{}' has no pool defined in db.properties or datastore. Using the default pool '{}' instead.",
                     plugin, AppConnectionService.DEFAULT_POOL_NAME );
             strPoolname = AppConnectionService.DEFAULT_POOL_NAME;
         }

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.sessionlistener;
 
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 
 import java.lang.reflect.InvocationTargetException;
@@ -71,7 +72,7 @@ public final class HttpSessionListenerService
         {
             HttpSessionListener listener = (HttpSessionListener) Class.forName( strListenerClass ).getDeclaredConstructor().newInstance( );
             LIST_LISTENERS.add( listener );
-            AppLogService.info( "New Listener registered : {}", strListenerClass );
+            StartupLog.COMPONENTS.debug( "New Listener registered : {}", strListenerClass );
         }
         catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {

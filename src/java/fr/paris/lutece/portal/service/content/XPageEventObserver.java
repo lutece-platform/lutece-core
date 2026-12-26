@@ -39,6 +39,7 @@ import java.util.Set;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginEvent;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.util.mvc.xpage.MVCApplication;
@@ -78,7 +79,7 @@ public  class XPageEventObserver {
 	                entry.setEnabled(AppPropertiesService.getPropertyBoolean(xPagePropertieEnabled, true));
 		    		XPageAppService.registerXPageApplication( entry );
 				}
-	            AppLogService.info(LOG_REGISTERED_XPAGES, entries.size(), plugin.getName());
+	            StartupLog.COMPONENTS.debug(LOG_REGISTERED_XPAGES, entries.size(), plugin.getName());
     		} catch (Exception e) {
                 AppLogService.error("Failed to process XPage applications for plugin: {}", 
                     event.getPlugin().getName(), e);

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.search;
 
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.CDI;
@@ -87,7 +88,7 @@ public class QueryListenersService
     public void registerQueryListener( QueryEventListener listener )
     {
         _listListeners.add( listener );
-        AppLogService.info( "New Query Event Listener registered : {}", listener.getClass( ).getName( ) );
+        StartupLog.COMPONENTS.debug( "New Query Event Listener registered : {}", listener.getClass( ).getName( ) );
     }
 
     /**

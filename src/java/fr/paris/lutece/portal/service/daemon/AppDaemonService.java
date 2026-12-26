@@ -44,6 +44,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import jakarta.enterprise.inject.spi.CDI;
@@ -221,7 +222,7 @@ public final class AppDaemonService
 
         _mapDaemonEntries.put( entry.getId( ), entry );
 
-        AppLogService.info( "New Daemon registered : {} ", entry.getId( ) );
+        StartupLog.COMPONENTS.debug( "New Daemon registered : {} ", entry.getId( ) );
     }
 
     /**
@@ -398,7 +399,7 @@ public final class AppDaemonService
      */
     private static void scheduleThread( DaemonEntry entry, int nInitialDelay )
     {
-        AppLogService.info( "Scheduling daemon {} ; first run in {} seconds", entry.getId( ), nInitialDelay );
+        StartupLog.COMPONENTS.debug( "Scheduling daemon {} ; first run in {} seconds", entry.getId( ), nInitialDelay );
         entry.setIsRunning( true );
         _executor.schedule( entry, nInitialDelay, TimeUnit.SECONDS );
         // update onStartup property
@@ -432,7 +433,7 @@ public final class AppDaemonService
         entry.setIsRunning( false );
         // update onStartup property
         DatastoreService.setInstanceDataValue( getOnStartupKey( entry.getId( ) ), DatastoreService.VALUE_FALSE );
-        AppLogService.info( "Stopping daemon '{}'", entry.getId( ) );
+        StartupLog.COMPONENTS.debug( "Stopping daemon '{}'", entry.getId( ) );
     }
 
     /**

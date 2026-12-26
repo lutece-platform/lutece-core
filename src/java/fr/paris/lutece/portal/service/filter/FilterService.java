@@ -35,6 +35,7 @@ package fr.paris.lutece.portal.service.filter;
 
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.plugin.Plugin;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 
 import java.lang.reflect.InvocationTargetException;
@@ -95,11 +96,12 @@ public class FilterService
             LuteceFilter f = new LuteceFilter( entry.getName( ), filter, entry.getMappingUrlPattern( ), plugin, entry.getInitParameters( ) );
             f.setOrder( entry.getOrder( ) );
             _listFilters.add( f );
-            AppLogService.info( "New Filter registered : {}", entry.getName( ) );
+            StartupLog.COMPONENTS.debug( "New Filter registered : {}", entry.getName( ) );
 
             for ( String strKey : entry.getInitParameters( ).keySet( ) )
             {
-                AppLogService.info( " * init parameter - name : '{}' - value : '{}'", ( ) -> strKey, ( ) -> entry.getInitParameters( ).get( strKey ) );
+                // not the value : it may be a secret
+                StartupLog.COMPONENTS.debug( " * init parameter : {}", strKey );
             }
         }
         catch( ClassNotFoundException | IllegalAccessException | InstantiationException | InvocationTargetException | NoSuchMethodException e )
@@ -130,7 +132,7 @@ public class FilterService
     public static void init( ServletContext context ) throws LuteceInitException
     {
         _context = context;
-        AppLogService.info( "Initialize plugins filters" );
+        StartupLog.COMPONENTS.debug( "Initialize plugins filters" );
 
         for ( LuteceFilter filter : FilterService.getInstance( ).getFilters( ) )
         {
@@ -142,7 +144,7 @@ public class FilterService
                     // Create a FilterConfig wrapper to provide init parameters to the filter
                     LuteceFilterConfig filterConfig = new LuteceFilterConfig( filter.getName( ), _context, filter.getInitParameters( ) );
                     filter.getFilter( ).init( filterConfig );
-                    AppLogService.info( " * filter '{}' from plugin {} initialized.", filter.getName( ), filter.getPlugin( ).getName( ) );
+                    StartupLog.COMPONENTS.debug( " * filter '{}' from plugin {} initialized.", filter.getName( ), filter.getPlugin( ).getName( ) );
                 }
             }
             catch( Exception e )

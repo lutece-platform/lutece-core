@@ -41,6 +41,7 @@ import fr.paris.lutece.portal.service.file.IFileDownloadUrlService;
 import fr.paris.lutece.portal.service.file.IFileRBACService;
 import fr.paris.lutece.portal.service.file.IFileStoreService;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.CdiHelper;
 import fr.paris.lutece.portal.service.util.ConfigValueUtil;
@@ -101,11 +102,11 @@ public class DefaultFileStoreServiceProviderProducer {
     
     @PostConstruct
     private void validateConfiguration() {
-    	 AppLogService.info("Initializing DefaultFileStoreServiceProviderProducer");
+    	 StartupLog.COMPONENTS.debug("Initializing DefaultFileStoreServiceProviderProducer");
     	 fileStoreImplName = getImplName( fileStoreImplValue, PROPERTY_FILE_STORE_SERVICE, DEFAULT_FILE_STORE_SERVICE );
     	 rbacImplName = getImplName( rbacImplValue, PROPERTY_RBAC_SERVICE, DEFAULT_RBAC_SERVICE );
     	 downloadImplName = getImplName( downloadImplValue, PROPERTY_DOWNLOAD_SERVICE, DEFAULT_DOWNLOAD_SERVICE );
-    	 AppLogService.info("Configuration validated successfully");
+    	 StartupLog.COMPONENTS.debug("Configuration validated successfully");
     }
     
     /**
@@ -181,7 +182,7 @@ public class DefaultFileStoreServiceProviderProducer {
     static String getImplName( Optional<String> configured, String strProperty, String strDefault )
     {
         return ConfigValueUtil.getValue( configured ).orElseGet( ( ) -> {
-            AppLogService.info( "Property {} not set or empty: service {} used", strProperty, strDefault );
+            StartupLog.COMPONENTS.debug( "Property {} not set or empty: service {} used", strProperty, strDefault );
             return strDefault;
         } );
     }

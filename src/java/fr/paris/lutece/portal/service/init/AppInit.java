@@ -35,6 +35,9 @@ package fr.paris.lutece.portal.service.init;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.SQLException;
 import java.text.DateFormat;
 import java.util.Arrays;
 import java.util.Date;
@@ -57,6 +60,7 @@ import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.cache.CacheConfigUtil;
 import fr.paris.lutece.portal.service.content.ContentPostProcessorService;
 import fr.paris.lutece.portal.service.content.ContentService;
+import fr.paris.lutece.portal.service.content.XPageAppService;
 import fr.paris.lutece.portal.service.daemon.AppDaemonService;
 import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.datastore.CoreDataKeys;
@@ -64,8 +68,10 @@ import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.fileimage.FileImageService;
 import fr.paris.lutece.portal.service.filter.FilterService;
 import fr.paris.lutece.portal.service.mailinglist.AdminMailingListService;
+import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.portal.PortalService;
+import fr.paris.lutece.portal.service.rbac.ResourceTypeManager;
 import fr.paris.lutece.portal.service.search.IndexationService;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.servlet.ServletService;
@@ -330,7 +336,7 @@ public final class AppInit
     private static long startServices( ServletContext context, String strConfPath, Logger _logger ) throws Exception
     {
         // Initialize and run StartUp services
-        AppLogService.info( "Running extra startup services ..." );
+        StartupLog.COMPONENTS.debug( "Running extra startup services ..." );
         // Initializes the template services from the servlet context information
         AppTemplateService.init( PATH_TEMPLATES, context );
         // Initializes the Datastore Service
@@ -353,12 +359,12 @@ public final class AppInit
         IndexationService.init( );
         checkStop( );
         // Initializes PluginService
-        AppLogService.info( "Initializing plugins ..." );
+        StartupLog.COMPONENTS.debug( "Initializing plugins ..." );
         PluginService.init( );
         // Initializes FilterService and ServletService
-        AppLogService.info( "Initializing plugins filters ..." );
+        StartupLog.COMPONENTS.debug( "Initializing plugins filters ..." );
         FilterService.init( context );
-        AppLogService.info( "Initializing plugins servlets ..." );
+        StartupLog.COMPONENTS.debug( "Initializing plugins servlets ..." );
         ServletService.init( context );
 
         // Trace Contents services loading
@@ -382,7 +388,7 @@ public final class AppInit
         FileImageService.init( );
 
         // Process post startup services
-        AppLogService.info( "Running post startup services ..." );
+        StartupLog.COMPONENTS.debug( "Running post startup services ..." );
         PostStartUpServiceManager.init( );
         AppPathService.logTrustedBaseUrls( );
 
@@ -402,6 +408,7 @@ public final class AppInit
         // Start datastore's cache after all processes that may use Datastore
         DatastoreService.startCache( );
         String strBaseUrl = getBaseUrl( context );
+        logComponents( _logger );
 
         StringBuilder sbBanner = new StringBuilder( );
         sbBanner.append( AppInfo.LUTECE_BANNER_SERVER ).append( "  started successfully" )
@@ -563,7 +570,7 @@ public final class AppInit
         }, nAttempts, lDelayMillis, Thread::sleep, logger,
                 AppPropertiesService.getPropertyLong( DatabaseStartupWatchdog.PROPERTY_WATCHDOG_SECONDS, DatabaseStartupWatchdog.DEFAULT_WATCHDOG_SECONDS )
                         * 1000L, _runner::isStopRequested );
-        AppLogService.info( "Connection pool 'portal' created, the database is reachable." );
+        logDatabase( logger );
     }
 
     /**
@@ -739,13 +746,60 @@ public final class AppInit
     }
 
     /**
+     * Logs the product and the version of the database, without its address: a URL may hold a password. Never stops the startup.
+     *
+     * @param logger
+     *            the logger of the startup
+     */
+    private static void logDatabase( Logger logger )
+    {
+        String strDatabase = "unknown product";
+        Connection connection = null;
+        try
+        {
+            connection = AppConnectionService.getConnection( );
+            DatabaseMetaData metaData = connection.getMetaData( );
+            strDatabase = metaData.getDatabaseProductName( ) + " " + metaData.getDatabaseProductVersion( );
+        }
+        catch( SQLException | RuntimeException e )
+        {
+            StartupLog.COMPONENTS.debug( "The product of the database could not be read", e );
+        }
+        finally
+        {
+            if ( connection != null )
+            {
+                AppConnectionService.freeConnection( connection );
+            }
+        }
+        logger.info( "Connection pool 'portal' created, the database is reachable: {}", strDatabase );
+    }
+
+    /**
+     * Logs the version of the core and the number of components of each type, read from their registries at the end of the startup. The
+     * components are listed one by one at the DEBUG level (see {@link StartupLog#COMPONENTS}).
+     *
+     * @param logger
+     *            the logger of the startup
+     */
+    static void logComponents( Logger logger )
+    {
+        long nInstalled = PluginService.getPluginList( ).stream( ).filter( Plugin::isInstalled ).count( );
+        logger.info( "Lutece {} components: {} plugins ({} installed), {} XPages, {} daemons, {} resource types, {} filters, {} servlets, {} search indexers",
+                AppInfo.getVersion( ), PluginService.getPluginList( ).size( ), nInstalled, XPageAppService.getXPageApplicationsList( ).size( ),
+                AppDaemonService.getDaemonEntries( ).size( ), ResourceTypeManager.getResourceTypeList( ).size( ),
+                FilterService.getInstance( ).getFilters( ).size( ), ServletService.getInstance( ).getServlets( ).size( ),
+                IndexationService.getIndexers( ).size( ) );
+    }
+
+    /**
      * Traces Content Services loading
      */
     private static void traceContentServicesLoading( )
     {
         for ( ContentService cs : PortalService.getContentServicesList( ) )
         {
-            AppLogService.info( "Content Service '{}' is loaded ", cs.getName( ) );
+            StartupLog.COMPONENTS.debug( "Content Service '{}' is loaded ", cs.getName( ) );
         }
     }
 

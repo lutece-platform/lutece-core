@@ -38,6 +38,7 @@ import fr.paris.lutece.portal.business.dashboard.DashboardFilter;
 import fr.paris.lutece.portal.business.dashboard.DashboardHome;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.plugin.Plugin;
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.ReferenceList;
@@ -189,7 +190,7 @@ public class DashboardService
 
             if ( bRegistered )
             {
-                AppLogService.info( "New Dashboard Component registered : {}", entry.getName( ) );
+                StartupLog.COMPONENTS.debug( "New Dashboard Component registered : {}", entry.getName( ) );
             }
             else
             {
