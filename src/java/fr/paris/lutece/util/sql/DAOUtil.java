@@ -542,7 +542,8 @@ public class DAOUtil implements AutoCloseable
     }
 
     /**
-     * Log a parameter
+     * Log a parameter : the value of a number, a boolean or a date, only the length of a text (it may be a password, a token or personal data), and only
+     * the type of any other value
      * 
      * @param oName
      *            The parameter name
@@ -554,10 +555,27 @@ public class DAOUtil implements AutoCloseable
         if ( _logger.isDebugEnabled( ) )
         {
             Object [ ] args = {
-                    oName, oValue
+                    oName, describeValue( oValue )
             };
             log( MessageFormat.format( "\n               Index : ''{0}''       Value : ''{1}'' ", args ) );
         }
+    }
+
+    /**
+     * Describes the value of a parameter for the logs
+     * 
+     * @param oValue
+     *            The value
+     * @return The description
+     */
+    private static String describeValue( Object oValue )
+    {
+        if ( oValue == null || oValue instanceof Number || oValue instanceof Boolean || oValue instanceof java.util.Date )
+        {
+            return String.valueOf( oValue );
+        }
+
+        return oValue instanceof CharSequence ? "text (" + ( (CharSequence) oValue ).length( ) + " characters)" : oValue.getClass( ).getSimpleName( );
     }
 
     /**
@@ -1241,7 +1259,7 @@ public class DAOUtil implements AutoCloseable
         try
         {
             _statement.setNull( nIndex, Types.DOUBLE );
-            logParameter( nIndex, "null" );
+            logParameter( nIndex, null );
         }
         catch( SQLException e )
         {
@@ -1975,7 +1993,7 @@ public class DAOUtil implements AutoCloseable
         try
         {
             _statement.setNull( nIndex, Types.INTEGER );
-            logParameter( nIndex, "null" );
+            logParameter( nIndex, null );
         }
         catch( SQLException e )
         {
@@ -1994,7 +2012,7 @@ public class DAOUtil implements AutoCloseable
         try
         {
             _statement.setNull( nIndex, Types.BIGINT );
-            logParameter( nIndex, "null" );
+            logParameter( nIndex, null );
         }
         catch( SQLException e )
         {
@@ -2890,7 +2908,7 @@ public class DAOUtil implements AutoCloseable
         try
         {
             _statement.setNull( nIndex, nType );
-            logParameter( nIndex, "null" );
+            logParameter( nIndex, null );
         }
         catch( SQLException e )
         {
@@ -2915,7 +2933,7 @@ public class DAOUtil implements AutoCloseable
         try
         {
             _statement.setNull( nIndex, nType, strTypeName );
-            logParameter( nIndex, "null" );
+            logParameter( nIndex, null );
         }
         catch( SQLException e )
         {

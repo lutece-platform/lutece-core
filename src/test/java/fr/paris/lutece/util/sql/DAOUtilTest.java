@@ -35,6 +35,7 @@ package fr.paris.lutece.util.sql;
 
 import java.security.SecureRandom;
 import java.sql.Statement;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -212,5 +213,49 @@ public class DAOUtilTest extends LuteceTestCase
                 daoUtil.executeUpdate( );
             }
         }
+    }
+
+    /**
+     * The debug log of the statements holds no text : it may be a password, a token or personal data
+     */
+    @Test
+    public void testDebugLogHoldsNoText( )
+    {
+        List<String> listMessages = new java.util.concurrent.CopyOnWriteArrayList<>( );
+        org.apache.logging.log4j.core.Logger logger = (org.apache.logging.log4j.core.Logger) org.apache.logging.log4j.LogManager.getLogger( "lutece.debug.sql.lutece" );
+        org.apache.logging.log4j.Level level = logger.getLevel( );
+        org.apache.logging.log4j.core.appender.AbstractAppender appender = new org.apache.logging.log4j.core.appender.AbstractAppender( "logContent", null, null,
+                true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY )
+        {
+            @Override
+            public void append( org.apache.logging.log4j.core.LogEvent event )
+            {
+                listMessages.add( event.getMessage( ).getFormattedMessage( ) + " " + event.getThrown( ) );
+            }
+        };
+        appender.start( );
+        logger.addAppender( appender );
+        logger.setLevel( org.apache.logging.log4j.Level.ALL );
+        try
+        {
+            try ( DAOUtil daoUtil = new DAOUtil( " SELECT entity_key FROM core_datastore WHERE entity_key = ? AND entity_value = ? AND 12 = ? " ) )
+            {
+                daoUtil.setString( 1, "canary-key" );
+                daoUtil.setObject( 2, "canary-value" );
+                daoUtil.setInt( 3, 12 );
+                daoUtil.executeQuery( );
+            }
+        }
+        finally
+        {
+            logger.removeAppender( appender );
+            logger.setLevel( level );
+            appender.stop( );
+        }
+        String strLog = listMessages.toString( );
+        assertTrue( strLog.contains( "FROM core_datastore" ), strLog );
+        assertTrue( strLog.contains( "Index : '1'       Value : 'text (10 characters)'" ), strLog );
+        assertTrue( strLog.contains( "Index : '3'       Value : '12'" ), strLog );
+        assertFalse( strLog.contains( "canary" ), strLog );
     }
 }
