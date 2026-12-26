@@ -40,12 +40,20 @@
 
 %>
 <%
-	TransactionManager.rollBackEveryTransaction( exception.getCause(  ) );
+	// Page requested directly, not for an error: nothing to show
+	if ( exception == null && request.getAttribute( jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE ) == null && !response.isCommitted( ) )
+	{
+		response.sendRedirect( AppPathService.getBaseUrl( request ) + AppPathService.getAdminMenuUrl( ) );
+		return;
+	}
+	// An error sent without exception (sendError) gives no exception to the page
+	Throwable cause = ( exception != null ) ? exception.getCause( ) : null;
+	TransactionManager.rollBackEveryTransaction( cause );
 	// The language of the administrator, the one of the back office pages; used down to the footer, outside the error branch
 	Locale locale = AdminUserService.getLocale( request );
 	// The error is wrapped when the bean is called by an EL expression, not when it is called by a scriptlet
 	Throwable error = ( exception instanceof fr.paris.lutece.portal.service.admin.AccessDeniedException || exception instanceof PasswordResetException )
-			? exception : exception.getCause( );
+			? exception : cause;
     if( error instanceof fr.paris.lutece.portal.service.admin.AccessDeniedException )
     {
     	// a refusal is not a server error: one line in lutece.security, without stack trace
@@ -142,7 +150,8 @@ document.documentElement.classList.add('loaded');
 							<p class="fw-bold fs-3">
 								<%
 								Throwable shownException = ( applicationException != null ) ? applicationException : exception;
-								String strErrorMessage = (shownException.getMessage() != null ) ? shownException.getMessage() : shownException.toString();
+								String strErrorMessage = ( shownException == null ) ? I18nService.getLocalizedString( PROPERTY_MESSAGE, locale )
+										: ( shownException.getMessage() != null ) ? shownException.getMessage() : shownException.toString();
 								%>
 								<%= StringEscapeUtils.escapeHtml4( strErrorMessage ) %>
 							</p>
@@ -155,7 +164,7 @@ document.documentElement.classList.add('loaded');
 <%
 java.io.CharArrayWriter cw = new java.io.CharArrayWriter();
 java.io.PrintWriter pw = new java.io.PrintWriter(cw,true);
-shownException.printStackTrace(pw);
+if ( shownException != null && shownException.getStackTrace( ) != null ) { shownException.printStackTrace(pw); }
 out.println( StringEscapeUtils.escapeHtml4( cw.toString() ) );
 %>
 									</code>
