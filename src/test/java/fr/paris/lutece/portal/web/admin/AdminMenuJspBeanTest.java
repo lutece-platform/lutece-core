@@ -41,6 +41,12 @@ import java.util.Locale;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.Logger;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Property;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.business.right.FeatureGroup;
@@ -113,6 +119,52 @@ public class AdminMenuJspBeanTest extends LuteceTestCase
 
         
         assertNotNull( instance.getAdminMenuHeader( request ) );
+    }
+
+    /**
+     * The access trace gives the user id, the address, the path and the names of the parameters, neither the name of the user nor a value
+     */
+    @Test
+    public void testAccessTraceHoldsNoPersonalData( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( )
+        {
+            @Override
+            public String getQueryString( )
+            {
+                return "search=canary-search&plugin_name=canary-plugin";
+            }
+        };
+        AdminUserUtils.registerAdminUser( request, _user );
+        request.setRequestURI( "/lutece/jsp/admin/AdminMenu.jsp;jsessionid=canary-session" );
+
+        List<String> listMessages = new ArrayList<>( );
+        Logger logger = (Logger) LogManager.getLogger( "lutece.adminaccess" );
+        Level level = logger.getLevel( );
+        AbstractAppender appender = new AbstractAppender( "AdminMenuJspBeanTest", null, null, true, Property.EMPTY_ARRAY )
+        {
+            @Override
+            public void append( LogEvent event )
+            {
+                listMessages.add( event.getMessage( ).getFormattedMessage( ) );
+            }
+        };
+        appender.start( );
+        logger.addAppender( appender );
+        logger.setLevel( Level.INFO );
+        try
+        {
+            instance.getAdminMenuFooter( request );
+        }
+        finally
+        {
+            logger.removeAppender( appender );
+            logger.setLevel( level );
+            appender.stop( );
+        }
+
+        assertEquals( List.of( "USER id: " + _user.getUserId( ) + ", ip: " + request.getRemoteAddr( )
+                + ", path: /lutece/jsp/admin/AdminMenu.jsp, parameters: [search, plugin_name]" ), listMessages );
     }
 
     /**

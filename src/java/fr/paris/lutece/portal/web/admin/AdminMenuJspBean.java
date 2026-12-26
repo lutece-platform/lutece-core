@@ -98,6 +98,7 @@ import fr.paris.lutece.portal.web.constants.Parameters;
 import fr.paris.lutece.portal.web.dashboard.DashboardJspBean;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 import fr.paris.lutece.util.html.HtmlTemplate;
+import fr.paris.lutece.util.http.LogFacts;
 import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
 
@@ -908,17 +909,9 @@ public class AdminMenuJspBean implements Serializable
         AdminUser user = AdminUserService.getAdminUser( request );
         if ( user != null )
         {
-            StringBuilder sbAccessLog = new StringBuilder( );
-            sbAccessLog.append( "USER id:" ).append( user.getUserId( ) ).append( ", name: " ).append( user.getFirstName( ) ).append( " " )
-                    .append( user.getLastName( ) ).append( ", ip: " ).append( request.getRemoteAddr( ) ).append( ", url: " ).append( request.getScheme( ) )
-                    .append( "://" ).append( request.getServerName( ) ).append( ':' ).append( request.getServerPort( ) ).append( request.getRequestURI( ) );
-            String strQuery = request.getQueryString( );
-            if ( strQuery != null )
-            {
-                sbAccessLog.append( "?" ).append( strQuery );
-            }
-            _loggerAccess.info( sbAccessLog.toString( ) );
-
+            // Neither the name of the user, nor the values of the query string
+            _loggerAccess.info( "USER id: {}, ip: {}, path: {}, parameters: {}", ( ) -> user.getUserId( ), request::getRemoteAddr,
+                    ( ) -> LogFacts.pathWithoutQuery( request.getRequestURI( ) ), ( ) -> LogFacts.queryNames( request.getQueryString( ) ) );
         }
     }
 }
