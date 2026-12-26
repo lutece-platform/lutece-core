@@ -33,11 +33,15 @@
  */
 package fr.paris.lutece.portal.service.security;
 
+import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.InvocationTargetException;
 import java.security.Principal;
 import java.util.Collection;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.security.auth.login.LoginException;
 
@@ -49,8 +53,13 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.CdiHelper;
 import fr.paris.lutece.util.url.UrlItem;
 import fr.paris.lutece.util.http.SessionAttributeCache;
+import jakarta.enterprise.inject.AmbiguousResolutionException;
+import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.ResolutionException;
+import jakarta.enterprise.inject.spi.Bean;
+import jakarta.enterprise.inject.spi.BeanManager;
 import jakarta.enterprise.inject.spi.CDI;
+import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
@@ -350,7 +359,7 @@ public final class SecurityService
         {
             try
             {
-                authentication = (LuteceAuthentication) Class.forName( strAuthenticationClass ).getDeclaredConstructor().newInstance( );
+                authentication = getAuthenticationByClass( Class.forName( strAuthenticationClass ) );
                 AppLogService.info( "Authentication service loaded : {}", authentication.getAuthServiceName( ) );
             }
             catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
@@ -360,6 +369,68 @@ public final class SecurityService
         }
 
         return authentication;
+    }
+
+    /**
+     * Gets the authentication service of a class: the CDI bean of this class if there is one, so that its dependencies are injected, a new instance
+     * otherwise.
+     *
+     * @param clazz
+     *            The class of the authentication service
+     * @return The authentication service
+     * @throws LuteceInitException
+     *             If several beans of this class are found
+     */
+    private static LuteceAuthentication getAuthenticationByClass( Class<?> clazz )
+            throws LuteceInitException, InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException
+    {
+        BeanManager beanManager = CDI.current( ).getBeanManager( );
+        // the beans of the subclasses are not the class asked
+        Set<Bean<?>> setBeans = beanManager.getBeans( clazz, Any.Literal.INSTANCE ).stream( ).filter( bean -> clazz.equals( bean.getBeanClass( ) ) )
+                .collect( Collectors.toSet( ) );
+
+        if ( setBeans.isEmpty( ) )
+        {
+            if ( hasInjectedMember( clazz ) )
+            {
+                AppLogService.getLogger( ).warn( "The authentication class {} is not a CDI bean: its @Inject members stay null", clazz.getName( ) );
+            }
+
+            return (LuteceAuthentication) clazz.getDeclaredConstructor( ).newInstance( );
+        }
+
+        try
+        {
+            Bean<?> bean = beanManager.resolve( setBeans );
+
+            return (LuteceAuthentication) beanManager.getReference( bean, clazz, beanManager.createCreationalContext( bean ) );
+        }
+        catch( AmbiguousResolutionException e )
+        {
+            throw new LuteceInitException( "Error instantiating Authentication Class - Several beans of the class " + clazz.getName( )
+                    + ", choose one with " + PROPERTY_AUTHENTICATION_BEAN_NAME, e );
+        }
+    }
+
+    /**
+     * Tells whether a class, or one of its superclasses, expects injected dependencies
+     *
+     * @param clazz
+     *            The class
+     * @return true if a field, a method or a constructor has the annotation Inject
+     */
+    private static boolean hasInjectedMember( Class<?> clazz )
+    {
+        for ( Class<?> current = clazz; current != null; current = current.getSuperclass( ) )
+        {
+            if ( Stream.<AccessibleObject [ ]> of( current.getDeclaredFields( ), current.getDeclaredMethods( ), current.getDeclaredConstructors( ) )
+                    .flatMap( Stream::of ).anyMatch( member -> member.isAnnotationPresent( Inject.class ) ) )
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
