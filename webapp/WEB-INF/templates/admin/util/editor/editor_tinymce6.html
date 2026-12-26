@@ -3,7 +3,7 @@
 <script src="themes/admin/shared/js/editors/lutece-editor-upload.js"></script>
 <#macro initEditor editorWidth=0 cssFiles='' type='' insert='"pagelinkservice","library"' selector='.richtext' config={}>
 <#assign editorLocale='en' />
-<#assign themeEditorConfig={}>
+<#assign themeEditorConfig=''>
 <#assign themeEditorExtraConfig=''>
 <#local toolbar='' />
 <#-- Language packs installed in themes/admin/shared/js/editors/tinymce6/langs: fr_FR and es; English is built in. A wrong value stops tinyMCE -->
@@ -14,6 +14,16 @@
 <#local contentCss = cssFiles?has_content?then( cssFiles, "themes/skin/${commonsGlobalThemeCode}/css/theme.min.css, themes/skin/shared/css/site.css, themes/skin/shared/css/shared.css, css/site.css" ) />
 <#local optEditorConfig=.get_optional_template('editor_tinymce_theme.html')>
 <#if optEditorConfig.exists><@optEditorConfig.include /></#if>
+<#-- A theme (site-theme-parisfr) may capture the site property in themeEditorConfig: the capture is markup, where the quotes of the JavaScript are escaped.
+     The site property is then read again as it was entered; a configuration written in the theme itself is used as it is. -->
+<#if themeEditorConfig?is_markup_output>
+<#local siteEditorConfig = ( dskey('portal.theme.site_property.config.editor.textblock')!'' )?string />
+<#if siteEditorConfig?has_content && !siteEditorConfig?starts_with('DS Value')>
+<#assign themeEditorConfig = siteEditorConfig />
+<#else>
+<#assign themeEditorConfig = themeEditorConfig?markup_string />
+</#if>
+</#if>
 <#if editorLocale != 'en'><script src="themes/admin/shared/js/editors/tinymce6/langs/${editorLocale}.js"></script></#if>
 <script>
 <#-- themeEditorConfig set in optionnal template : editor_tinymce_theme.html -->
