@@ -161,7 +161,7 @@ public class HtmlDocument {
 					mapUrl.put(getUrlName(url), url);
 				} catch (MalformedURLException e) {
 					// ignored document
-					LOGGER.info(" {} not found, location ignored.", strSrc);
+					LOGGER.warn(" {} not found, location ignored.", strSrc);
 				}
 			}
 		}
@@ -216,7 +216,7 @@ public class HtmlDocument {
 					listUrlAttachement.add(urlAttachement);
 				} catch (MalformedURLException e) {
 					// ignored document
-					LOGGER.info(" {} not found, location ignored.", strSrc);
+					LOGGER.warn(" {} not found, location ignored.", strSrc);
 				}
 			}
 		}

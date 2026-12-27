@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.util;
 
+import fr.paris.lutece.portal.service.init.StartupLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import java.io.File;
@@ -572,7 +573,7 @@ public final class AppPathService
             return;
         }
 
-        LOGGER.info( "Links of the e-mails: {}front office {}, back office {}",
+        StartupLog.MILESTONES.info( "Links of the e-mails: {}front office {}, back office {}",
                 bAllowedHosts ? ( "the allowed host of the request (" + PROPERTY_ALLOWED_HOSTS + "), otherwise " ) : StringUtils.EMPTY,
                 StringUtils.defaultIfBlank( strFront, "none" ), StringUtils.defaultIfBlank( strAdmin, "none" ) );
     }

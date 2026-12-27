@@ -827,7 +827,7 @@ final class MailUtil
         catch( IOException e )
         {
             // Document is ignored
-            LOGGER.info( "{} {} ", urlAttachement.getContentLocation( ), MSG_ATTACHMENT_NOT_FOUND );
+            LOGGER.warn( "{} {} ", urlAttachement.getContentLocation( ), MSG_ATTACHMENT_NOT_FOUND );
         }
         finally
         {

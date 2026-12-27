@@ -269,7 +269,7 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
             Plugin xmltransformerPlugin = PluginService.getPlugin( PLUGIN_XMLTRANSFORMER ); 
             if (null == xmltransformerPlugin || !xmltransformerPlugin.isInstalled( ))
             {
-                LOGGER.info( "Warning: XSL rendering not available. Please consider installing the XML transformer plugin (xmltransformer)." );
+                LOGGER.warn( "XSL rendering not available. Please consider installing the XML transformer plugin (xmltransformer)." );
             }
             return AdminMessageService.getMessageUrl( request, Messages.MANDATORY_FIELDS, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );
         }
@@ -450,7 +450,8 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
 
         if ( !bAllowed )
         {
-            LOGGER.info( "Portlet action refused: user {} may not {} a portlet of type {} on the pages {}", user, strPermission, strPortletTypeId,
+            LogManager.getLogger( "lutece.security" ).warn( "Portlet action refused: user {} may not {} a portlet of type {} on the pages {}",
+                    ( user != null ) ? user.getUserId( ) : null, strPermission, strPortletTypeId,
                     java.util.Arrays.toString( pageIds ) );
 
             return AdminMessageService.getMessageUrl( request, Messages.USER_ACCESS_DENIED, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );

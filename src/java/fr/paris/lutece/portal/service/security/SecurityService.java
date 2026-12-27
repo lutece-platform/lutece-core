@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.security;
 
+import fr.paris.lutece.portal.service.init.StartupLog;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.InvocationTargetException;
 import java.security.Principal;
@@ -354,7 +355,7 @@ public final class SecurityService
                             new ResolutionException( strAuthenticationBeanName ) );
                 }
                 authentication = CdiHelper.getReference( LuteceAuthentication.class, strAuthenticationBeanName );
-                LOGGER.info( "Authentication service loaded : {}", authentication.getAuthServiceName( ) );
+                StartupLog.MILESTONES.info( "Authentication service loaded : {}", authentication.getAuthServiceName( ) );
             }
         }
         else if ( ( strAuthenticationClass != null ) && !strAuthenticationClass.equals( "" ) )
@@ -362,7 +363,7 @@ public final class SecurityService
             try
             {
                 authentication = getAuthenticationByClass( Class.forName( strAuthenticationClass ) );
-                LOGGER.info( "Authentication service loaded : {}", authentication.getAuthServiceName( ) );
+                StartupLog.MILESTONES.info( "Authentication service loaded : {}", authentication.getAuthServiceName( ) );
             }
             catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
             {

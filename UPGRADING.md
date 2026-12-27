@@ -83,6 +83,19 @@ reviewed.
 For a daemon of a plugin (needs lutece-core 8.1.0): call `countHandled( "document(s) archived", n )` and `countFailed( )` during the
 run to get the line of the run. A scheduler of daemons other than the one of the core calls `DaemonRunner.run( id, daemon )`.
 
+### Messages that become visible
+These messages were written at `info` on `lutece.application`, whose level is `warn`: nobody saw them. No message at `warn` or `error` is removed.
+
+| Message | Logger | Level |
+|---------|--------|-------|
+| `DOS Guard: n large request(s) refused since the last message, ...`: at most one line per minute, with the address of the last client | `lutece.security` | `warn` |
+| `Portlet action refused: ...`, `Back office session ended: ...`: the user is named by its id | `lutece.security` | `warn` |
+| `Authentication module loaded`, `Authentication service loaded`, `Links of the e-mails`, `default locale set to` | `lutece.init` | `info` |
+| `Daemon's ... run not processed because it has been stopped` | `lutece.daemon.<daemon id>` | `info` |
+| attachment or image of a mail not found, theme not available, cache of the stylesheets full, XSL rendering not available, alias portlet that shows nothing, deprecated property of the security tokens | the class | `warn` |
+
+A new error, `A collection cannot be converted to a list with the methods ...`, tells why `ReferenceList.convert` returns `null`.
+
 ### Mails in the logs and in the daemons screen
 The lines of `lutece.mail`, the errors of the mail daemon and the text of its last run no longer hold the addresses nor the
 subject of the mails: `Mail 123 - 2 recipient(s) - Status [ OK ]`. The number is the id of the mail in the queue. The reason given

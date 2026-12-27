@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.admin;
 
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.security.AccessLogService;
 import java.util.Collection;
 import java.util.Enumeration;
@@ -98,7 +99,7 @@ public final class AdminAuthenticationService
     public static synchronized void init( )
     {
         _authentication = CDI.current().select(AdminAuthentication.class ).get( );
-        LOGGER.info( "Authentication module loaded : {}", ( ) -> _authentication.getAuthServiceName( ) );
+        StartupLog.MILESTONES.info( "Authentication module loaded : {}", ( ) -> _authentication.getAuthServiceName( ) );
 
         if ( LuteceDefaultAdminAuthentication.class.isAssignableFrom( _authentication.getClass( ) ) )
         {
@@ -371,7 +372,7 @@ public final class AdminAuthenticationService
 
         if ( ( current == null ) || ( ( strAtLogin != null ) && !strAtLogin.equals( current.account( ) ) ) || !current.covers( user ) )
         {
-            LOGGER.info( "Back office session ended: the account of the user {} was removed, its password, status or level changed, or a right, a role or a workgroup of the session was withdrawn after the login",
+            LogManager.getLogger( "lutece.security" ).warn( "Back office session ended: the account of the user {} was removed, its password, status or level changed, or a right, a role or a workgroup of the session was withdrawn after the login",
                     user.getUserId( ) );
             unregisterUser( request );
             throw new UserNotSignedException( );

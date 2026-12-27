@@ -162,7 +162,7 @@ public class AliasPortlet extends Portlet
             // logged once per alias, so that an alias no longer shown is visible to the administrators
             if ( LOGGED_HIDDEN_ALIASES.add( getId( ) ) )
             {
-                LOGGER.info( "The alias portlet {} shows nothing: its target {} is unpublished or does not accept aliases", getId( ), portlet.getId( ) );
+                LOGGER.warn( "The alias portlet {} shows nothing: its target {} is unpublished or does not accept aliases", getId( ), portlet.getId( ) );
             }
 
             return null;

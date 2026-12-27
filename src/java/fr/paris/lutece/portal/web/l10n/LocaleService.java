@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.l10n;
 
+import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -132,7 +133,7 @@ public final class LocaleService
                     if ( strISOLang.equals( dsLang ) )
                     {
                         _locale = new Locale( dsLang );
-                        LOGGER.info( "LocaleService : default locale set to : {}", dsLang );
+                        StartupLog.MILESTONES.info( "LocaleService : default locale set to : {}", dsLang );
 
                         return _locale;
                     }

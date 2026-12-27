@@ -296,7 +296,7 @@ public final class XmlTransformer
                     // Aggressive release ( speed up GC )
                     transformerList.clear( );
 
-                    LOGGER.info( "XmlTransformer : cache is full, you may need to increase cache size." );
+                    LOGGER.warn( "XmlTransformer : cache is full, you may need to increase cache size." );
                 }
             }
             while ( ( result != null ) && ( nTransformerListIndex < TRANSFORMER_POOL_SIZE ) );

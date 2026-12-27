@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.util;
 
+import org.apache.logging.log4j.LogManager;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -144,6 +145,11 @@ public class ReferenceList extends ArrayList<ReferenceItem>
         }
         catch( Exception ex )
         {
+            if ( collection != null )
+            {
+                LogManager.getLogger( ).error( "A collection cannot be converted to a list with the methods {} and {}", strCodeGetter, strNameGetter, ex );
+            }
+
             return null;
         }
 

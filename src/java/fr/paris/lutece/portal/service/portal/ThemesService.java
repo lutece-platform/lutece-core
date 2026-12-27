@@ -274,7 +274,7 @@ public final class ThemesService
         }
         catch( ThemeNotAvailableException e )
         {
-            LOGGER.info( MESSAGE_THEME_NOT_AVAILABLE );
+            LOGGER.warn( MESSAGE_THEME_NOT_AVAILABLE );
         }
     }
 

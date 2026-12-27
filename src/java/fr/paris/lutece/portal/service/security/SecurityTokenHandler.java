@@ -168,7 +168,7 @@ public class SecurityTokenHandler
             if ( _checkSafeMethods != null && _checkSafeMethods.isPresent( ) )
             {
                 _getActionPolicy = _checkSafeMethods.get( ) ? GetActionPolicy.TOKEN : GetActionPolicy.ALLOW;
-                LOGGER.info( "{} is deprecated, replaced by {}={}", PROPERTY_CHECK_SAFE_METHODS, PROPERTY_GET_ACTION_POLICY,
+                LOGGER.warn( "{} is deprecated, replaced by {}={}", PROPERTY_CHECK_SAFE_METHODS, PROPERTY_GET_ACTION_POLICY,
                         _getActionPolicy.name( ).toLowerCase( Locale.ROOT ) );
             }
     }

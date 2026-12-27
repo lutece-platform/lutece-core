@@ -35,13 +35,17 @@ package fr.paris.lutece.portal.web.upload;
 
 import java.io.IOException;
 import java.security.SecureRandom;
+import java.util.List;
 
+import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.service.init.LogCapture;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.test.mocks.MockHttpServletResponse;
+import fr.paris.lutece.util.http.SecurityUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletResponseWrapper;
 
@@ -126,6 +130,25 @@ public class DosGuardFilterTest extends LuteceTestCase
         assertEquals( 0, pass( upload( strIp, false ) ), "first request" );
         assertEquals( 429, pass( upload( strIp, false ) ), "second request within the interval" );
         assertEquals( 0, pass( upload( randomIp( ), false ) ), "another client" );
+    }
+
+    /**
+     * The refusals of a flood are written on the security logger, at most one line per minute
+     */
+    @Test
+    public void testRefusalsDoNotFillTheLogs( ) throws IOException, ServletException
+    {
+        String strIp = randomIp( );
+
+        try ( LogCapture log = new LogCapture( "lutece.security" ) )
+        {
+            for ( int i = 0; i < 5; i++ )
+            {
+                pass( upload( strIp, false ) );
+            }
+
+            assertEquals( List.of( "DOS Guard: 1 large request(s) refused since the last message, the last one from " + SecurityUtil.logForgingProtect( strIp ) ), log.messages( Level.WARN ) );
+        }
     }
 
     /**

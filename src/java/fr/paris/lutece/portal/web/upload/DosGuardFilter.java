@@ -62,6 +62,8 @@ import org.apache.commons.collections.CollectionUtils;
 public class DosGuardFilter implements Filter
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final Logger SECURITY_LOGGER = LogManager.getLogger( "lutece.security" );
+    private static final long REFUSAL_LOG_INTERVAL_NANOS = java.time.Duration.ofMinutes( 1 ).toNanos( );
     private static final String ATTRIBUTE_CHECKED = "lutece.dosGuardFilter.checked";
 
     // properties
@@ -91,6 +93,10 @@ public class DosGuardFilter implements Filter
     // The LinkedList used to store entries in their order of arrival (to speed
     // up cleaning the HashMap)
     private LinkedList<Entry> _listOrderedRequests;
+
+    // The refusals not written yet, and the time of the last message
+    private int _nRefused;
+    private Long _lastRefusalLog;
 
     /**
      * {@inheritDoc}
@@ -145,13 +151,33 @@ public class DosGuardFilter implements Filter
         else
             if ( response instanceof HttpServletResponse )
             {
-                LOGGER.info( "DOS Guard: too many large requests from {}", SecurityUtil.logForgingProtect( strRemoteAddr ) );
+                logRefusal( strRemoteAddr );
                 ( (HttpServletResponse) response ).sendError( SC_TOO_MANY_REQUESTS );
             }
             else
             {
                 throw new ServletException( "DOS Guard : Too many upload from the same IP !" );
             }
+    }
+
+    /**
+     * Writes the refusals, at most one line per minute: a flood of requests must not fill the logs
+     *
+     * @param strRemoteAddr
+     *            the address of the client
+     */
+    private synchronized void logRefusal( String strRemoteAddr )
+    {
+        _nRefused++;
+        long lNow = System.nanoTime( );
+
+        if ( ( _lastRefusalLog == null ) || ( lNow - _lastRefusalLog >= REFUSAL_LOG_INTERVAL_NANOS ) )
+        {
+            SECURITY_LOGGER.warn( "DOS Guard: {} large request(s) refused since the last message, the last one from {}", _nRefused,
+                    SecurityUtil.logForgingProtect( strRemoteAddr ) );
+            _nRefused = 0;
+            _lastRefusalLog = lNow;
+        }
     }
 
     /**
