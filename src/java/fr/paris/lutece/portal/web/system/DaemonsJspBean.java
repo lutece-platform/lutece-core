@@ -38,6 +38,7 @@ import fr.paris.lutece.portal.service.daemon.AppDaemonService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import org.apache.logging.log4j.LogManager;
@@ -49,6 +50,7 @@ import fr.paris.lutece.util.html.HtmlTemplate;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.HashMap;
+import java.util.Map;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Named;
@@ -122,14 +124,17 @@ public class DaemonsJspBean extends AdminFeaturesPageJspBean
             case ACTION_START:
                 assertSecurityToken( request );
                 AppDaemonService.startDaemon( strDaemonKey );
+                logDaemonAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "lutece.admin.startDaemon", strDaemonKey );
                 break;
             case ACTION_STOP:
                 assertSecurityToken( request );
                 AppDaemonService.stopDaemon( strDaemonKey );
+                logDaemonAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "lutece.admin.stopDaemon", strDaemonKey );
                 break;
             case ACTION_RUN:
                 assertSecurityToken( request );
                 AppDaemonService.signalDaemon( strDaemonKey );
+                logDaemonAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "lutece.admin.runDaemon", strDaemonKey );
                 break;
             case ACTION_UPDATE_INTERVAL:
                 String strErrorMessage = null;
@@ -167,6 +172,7 @@ public class DaemonsJspBean extends AdminFeaturesPageJspBean
 
                 assertSecurityToken( request );
                 AppDaemonService.modifyDaemonInterval( strDaemonKey, strDaemonInterval );
+                logDaemonAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyDaemonInterval", strDaemonKey );
                 break;
             case ACTION_UPDATE_CRON:
                 String strCronErrorMessage = null;
@@ -196,12 +202,31 @@ public class DaemonsJspBean extends AdminFeaturesPageJspBean
 
                 assertSecurityToken( request );
                 AppDaemonService.modifyDaemonCron( strDaemonKey, strDaemonCron );
+                logDaemonAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyDaemonInterval", strDaemonKey );
                 break;
             default:
                 LOGGER.error( "Unknown daemon action : {}", strAction );
         }
 
         return getHomeUrl( request );
+    }
+
+    /**
+     * Writes the action on a daemon in the access log. The key comes from the request: only a known daemon is written.
+     *
+     * @param strEventType
+     *            the type of the event
+     * @param strEventCode
+     *            the code of the event
+     * @param strDaemonKey
+     *            the key of the daemon
+     */
+    private void logDaemonAction( String strEventType, String strEventCode, String strDaemonKey )
+    {
+        if ( strDaemonKey != null && AppDaemonService.getDaemonEntry( strDaemonKey ) != null )
+        {
+            logAdminAction( strEventType, strEventCode, Map.of( "daemon", strDaemonKey ) );
+        }
     }
 
     /**

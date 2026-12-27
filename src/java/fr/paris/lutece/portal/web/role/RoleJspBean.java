@@ -41,6 +41,7 @@ import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.message.MessageHtml;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -226,6 +227,11 @@ public class RoleJspBean extends AdminFeaturesPageJspBean
         role.setRoleDescription( strPageRoleDescription );
         role.setWorkgroup( strPageWorkgroup );
         RoleHome.create( role );
+        if ( !RoleHome.isDefaultRole( strPageRole ) )
+        {
+            // the default role is never written
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createRole", Map.of( "role", strPageRole ) );
+        }
 
         return getHomeUrl( request );
     }
@@ -294,6 +300,11 @@ public class RoleJspBean extends AdminFeaturesPageJspBean
         role.setRoleDescription( strPageRoleDescription );
         role.setWorkgroup( strPageWorkgroup );
         RoleHome.update( role );
+        if ( !RoleHome.isDefaultRole( strPageRole ) )
+        {
+            // the default role is never written
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyRole", Map.of( "role", strPageRole ) );
+        }
 
         return getHomeUrl( request );
     }
@@ -361,6 +372,7 @@ public class RoleJspBean extends AdminFeaturesPageJspBean
         }
         checkRoleAuthorized( strPageRole );
         RoleHome.remove( strPageRole );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeRole", Map.of( "role", strPageRole ) );
 
         return getHomeUrl( request );
     }

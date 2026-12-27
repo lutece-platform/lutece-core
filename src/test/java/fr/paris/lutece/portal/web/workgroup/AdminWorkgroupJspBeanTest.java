@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.portal.web.workgroup;
 
+import java.util.List;
+import org.apache.logging.log4j.Level;
+import fr.paris.lutece.portal.service.init.LogCapture;
 import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -569,5 +572,46 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
         AdminMessage message = AdminMessageService.getMessage( request );
         assertNotNull( message );
         assertTrue( message.getBackUrl( ).endsWith( "jsp/admin/workgroup/CreateWorkgroup.jsp" ), message.getBackUrl( ) );
+    }
+
+    /**
+     * The user added then withdrawn is written once each in the access log, nothing when the action is refused or changes nothing
+     */
+    @Test
+    public void testAssignmentsAreWrittenInTheAccessLog( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        loginAdmin( request );
+        String strIdUser = Integer.toString( _administrator.getUserId( ) );
+        request.setParameter( "workgroup_key", adminWorkgroup.getKey( ) );
+        request.setParameter( "list_users", strIdUser );
+        request.setParameter( "id_user", strIdUser );
+
+        try ( LogCapture capture = new LogCapture( "lutece.accessLogger.BO" ) )
+        {
+            assertThrows( AccessDeniedException.class, ( ) -> bean.doAssignUsers( request ) );
+            assertThrows( AccessDeniedException.class, ( ) -> bean.doUnAssignUser( request ) );
+            assertEquals( List.of( ), capture.messages( Level.INFO ) );
+
+            for ( int i = 0; i < 4; i++ )
+            {
+                request.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/workgroup/assign_users_workgroup.html" ) );
+
+                if ( i < 2 )
+                {
+                    bean.doAssignUsers( request );
+                }
+                else
+                {
+                    bean.doUnAssignUser( request );
+                }
+            }
+
+            String strData = "{\"id_user\":" + strIdUser + ",\"workgroup\":\"" + adminWorkgroup.getKey( ) + "\"}";
+            List<String> listMessages = capture.messages( Level.INFO );
+            assertEquals( 2, listMessages.size( ) );
+            assertTrue( listMessages.get( 0 ).contains( "|RIGHTS|lutece.admin.assignWorkgroup|" ) && listMessages.get( 0 ).contains( strData ), listMessages.get( 0 ) );
+            assertTrue( listMessages.get( 1 ).contains( "|RIGHTS|lutece.admin.unassignWorkgroup|" ) && listMessages.get( 1 ).contains( strData ), listMessages.get( 1 ) );
+        }
     }
 }

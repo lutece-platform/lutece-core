@@ -33,6 +33,11 @@
  */
 package fr.paris.lutece.portal.web.system;
 
+import fr.paris.lutece.portal.business.securityheader.SecurityHeaderHome;
+import fr.paris.lutece.portal.business.securityheader.SecurityHeader;
+import java.util.List;
+import org.apache.logging.log4j.Level;
+import fr.paris.lutece.portal.service.init.LogCapture;
 import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
@@ -97,5 +102,47 @@ public class SecurityHeaderJspBeanTest extends LuteceTestCase
         // No module declares sources in the tests: the empty state, no table
         assertTrue( strSection.contains( "No module declares" ) || strSection.contains( "Aucun module ne d\u00e9clare" ), strSection );
         assertFalse( strSection.contains( "csp-module-sources-table" ), strSection );
+    }
+
+    /**
+     * A header enabled, disabled and removed is written in the access log with its id and its name, never its value; nothing when it is already enabled
+     */
+    @Test
+    public void testActionsAreWrittenInTheAccessLog( ) throws Exception
+    {
+        SecurityHeader securityHeader = new SecurityHeader( );
+        securityHeader.setName( "X-Junit" );
+        securityHeader.setValue( "junit-value" );
+        securityHeader.setDescription( "junit" );
+        securityHeader.setType( "page" );
+        securityHeader.setPageCategory( "all" );
+        SecurityHeaderHome.create( securityHeader );
+        int nId = securityHeader.getId( );
+        SecurityHeaderHome.updateIsActive( nId, false );
+
+        try ( LogCapture capture = new LogCapture( "lutece.accessLogger.BO" ) )
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            AdminUserUtils.registerAdminUserWithRight( request, new AdminUser( ), "CORE_SECURITY_HEADER_MANAGEMENT" );
+            _bean.processController( request, new MockHttpServletResponse( ) );
+            request.setParameter( "id_securityheader", Integer.toString( nId ) );
+            _bean.doEnableSecurityHeaderAction( request );
+            _bean.doEnableSecurityHeaderAction( request );
+            _bean.doDisableSecurityHeaderAction( request );
+            _bean.doRemoveSecurityHeader( request );
+            _bean.doRefuseContentSecurityPolicySources( request );
+
+            List<String> listMessages = capture.messages( Level.INFO );
+            assertEquals( 3, listMessages.size( ), listMessages.toString( ) );
+            assertTrue( listMessages.get( 0 ).contains( "|MODIFY|lutece.admin.enableSecurityHeader|" ) );
+            assertTrue( listMessages.get( 1 ).contains( "|MODIFY|lutece.admin.disableSecurityHeader|" ) );
+            assertTrue( listMessages.get( 2 ).contains( "|DELETE|lutece.admin.removeSecurityHeader|" ) );
+            String strData = "{\"id_security_header\":" + nId + ",\"name\":\"X-Junit\"}";
+            assertTrue( listMessages.stream( ).allMatch( s -> s.contains( strData ) && !s.contains( "junit-value" ) ) );
+        }
+        finally
+        {
+            SecurityHeaderHome.remove( nId );
+        }
     }
 }

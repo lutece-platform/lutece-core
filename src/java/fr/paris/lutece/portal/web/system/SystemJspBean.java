@@ -34,6 +34,7 @@
 package fr.paris.lutece.portal.web.system;
 
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +52,7 @@ import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.datastore.LocalizedData;
 import fr.paris.lutece.portal.service.datastore.LocalizedDataGroup;
 import fr.paris.lutece.portal.service.portal.ThemesService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.site.properties.SitePropertiesService;
@@ -134,6 +136,8 @@ public class SystemJspBean extends AdminFeaturesPageJspBean
         }
         List<LocalizedDataGroup> groups = SitePropertiesService.getGroups( AdminUserService.getAdminUser( request ).getLocale( ) );
 
+        List<String> listModifiedKeys = new ArrayList<>( );
+
         for ( LocalizedDataGroup group : groups )
         {
             List<LocalizedData> datas = group.getLocalizedDataList( );
@@ -145,8 +149,16 @@ public class SystemJspBean extends AdminFeaturesPageJspBean
                 if ( ( strValue != null ) && !data.getValue( ).equals( strValue ) )
                 {
                     DatastoreService.setDataValue( data.getKey( ), strValue );
+                    listModifiedKeys.add( data.getKey( ) );
                 }
             }
+        }
+
+        if ( !listModifiedKeys.isEmpty( ) )
+        {
+            // the names of the properties, never their values
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifySiteProperties", AdminUserService.getAdminUser( request ),
+                    Map.of( "keys", listModifiedKeys ) );
         }
 
         // if the operation occurred well, redirects towards the view of the Properties

@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.template;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
+import java.util.Map;
 import fr.paris.lutece.portal.service.template.CommonsService;
 import fr.paris.lutece.portal.util.mvc.admin.MVCAdminJspBean;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
@@ -77,7 +79,16 @@ public class AutoIncludeJspBean extends MVCAdminJspBean
     public String doActivateCommonsInclude( HttpServletRequest request )
     {
         String strCommonsIncludeKey = request.getParameter( PARAMETER_COMMONS_KEY );
+        String strPreviousKey = CommonsService.getCurrentCommonsKey( );
         CommonsService.activateCommons( strCommonsIncludeKey );
+        String strCurrentKey = CommonsService.getCurrentCommonsKey( );
+
+        // an unknown key changes nothing
+        if ( ( strCurrentKey != null ) && !strCurrentKey.equals( strPreviousKey ) )
+        {
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.activateCommonsInclude", Map.of( "commons", strCurrentKey ) );
+        }
+
         AdminMenuJspBean.resetAdminStylesheets( );
         addInfo( INFO_COMMONS_ACTIVATE, getLocale( ) );
 

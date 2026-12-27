@@ -41,6 +41,8 @@ import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.admin.PasswordResetException;
 import fr.paris.lutece.portal.service.i18n.I18nService;
+import fr.paris.lutece.portal.service.security.AccessLogService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -58,6 +60,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
@@ -70,6 +73,7 @@ import jakarta.validation.ConstraintViolation;
  */
 public abstract class AdminFeaturesPageJspBean implements Serializable
 {
+    private static final String ACCESS_LOG_ORIGIN = "BO";
     protected static final String JSP_TECHNICAL_ADMINISTRATION = "jsp/admin/AdminTechnicalMenu.jsp";
     protected static final String ERROR_INVALID_TOKEN = "Invalid security token";
 
@@ -268,6 +272,39 @@ public abstract class AdminFeaturesPageJspBean implements Serializable
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_MAIN, getLocale( ), rootModel );
 
         return template.getHtml( );
+    }
+
+    /**
+     * Writes an action of the administrator in the access log, once it is done. Only identifiers and names of settings are given, never a
+     * value, a title nor the data of a person.
+     *
+     * @param strEventType
+     *            the type of the event, see {@link AccessLoggerConstants}
+     * @param strEventCode
+     *            the code of the event
+     * @param mapData
+     *            the identifiers of what the action changed
+     */
+    protected void logAdminAction( String strEventType, String strEventCode, Map<String, ?> mapData )
+    {
+        logAdminAction( strEventType, strEventCode, getUser( ), mapData );
+    }
+
+    /**
+     * Writes an action of an administrator in the access log, see {@link #logAdminAction(String, String, Map)}
+     *
+     * @param strEventType
+     *            the type of the event
+     * @param strEventCode
+     *            the code of the event
+     * @param user
+     *            the administrator
+     * @param mapData
+     *            the identifiers of what the action changed
+     */
+    protected static void logAdminAction( String strEventType, String strEventCode, AdminUser user, Map<String, ?> mapData )
+    {
+        CDI.current( ).select( AccessLogService.class ).get( ).info( strEventType, strEventCode, user, new TreeMap<>( mapData ), ACCESS_LOG_ORIGIN );
     }
 
     /**

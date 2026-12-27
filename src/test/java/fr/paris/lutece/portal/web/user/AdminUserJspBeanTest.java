@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.user;
 
+import org.apache.logging.log4j.Level;
+import fr.paris.lutece.portal.service.init.LogCapture;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.Charset;
@@ -2055,9 +2057,12 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         request.setParameter( "email_body", "junit" );
         request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, "jsp/admin/user/ModifyAccountLifeTimeEmails.jsp" ) );
-        try
+        try ( LogCapture capture = new LogCapture( "lutece.accessLogger.BO" ) )
         {
             bean.doModifyAccountLifeTimeEmails( request );
+            assertEquals( 1, capture.messages( Level.INFO ).size( ) );
+            assertTrue( capture.messages( Level.INFO ).get( 0 ).contains( "lutece.admin.modifyAccountLifeTimeEmail" )
+                    && capture.messages( Level.INFO ).get( 0 ).contains( "{\"template\":\"core_first_alert_mail\"}" ), capture.messages( Level.INFO ).get( 0 ) );
             assertEquals( "junit", AdminUserService.getSecurityParameter( "core.advanced_parameters.first_alert_mail_sender" ) );
             assertEquals( "junit", AdminUserService.getSecurityParameter( "core.advanced_parameters.first_alert_mail_subject" ) );
             assertEquals( "junit", DatabaseTemplateService.getTemplateFromKey( "core_first_alert_mail" ) );
@@ -3342,9 +3347,21 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             bean.init( request, RIGHT_CORE_USERS_MANAGEMENT );
             fr.paris.lutece.test.mocks.MockHttpServletResponse response = new fr.paris.lutece.test.mocks.MockHttpServletResponse( );
 
-            bean.doExportUsers( request, response );
+            request.setParameter( "export_roles", "true" );
+            String strLine;
+
+            try ( LogCapture capture = new LogCapture( "lutece.accessLogger.BO" ) )
+            {
+                bean.doExportUsers( request, response );
+                assertEquals( 1, capture.messages( Level.INFO ).size( ) );
+                strLine = capture.messages( Level.INFO ).get( 0 );
+            }
 
             String strCsv = response.getContentAsString( );
+            assertTrue( strLine.contains( "|READ|lutece.admin.exportAdminUsers|" ), strLine );
+            assertTrue( strLine.contains( "\"with_attributes\":false,\"with_rights\":false,\"with_roles\":true,\"with_workgroups\":false" ), strLine );
+            assertTrue( strLine.matches( "(?s).*\"users\":[1-9]\\d*,.*" ), strLine );
+            assertFalse( strLine.contains( visible.getAccessCode( ) ), "no login of the exported accounts" );
             assertTrue( strCsv.contains( visible.getAccessCode( ) ), "user of the list exported" );
             assertFalse( strCsv.contains( hidden.getAccessCode( ) ), "user hidden by its workgroup not exported" );
             assertFalse( strCsv.contains( higher.getAccessCode( ) ), "user of a higher level not exported" );

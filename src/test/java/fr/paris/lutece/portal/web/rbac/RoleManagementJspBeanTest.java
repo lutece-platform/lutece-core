@@ -36,9 +36,11 @@ package fr.paris.lutece.portal.web.rbac;
 import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.util.Collection;
+import java.util.List;
 import java.util.Random;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.business.page.Page;
@@ -49,6 +51,7 @@ import fr.paris.lutece.portal.business.rbac.RBACRoleHome;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
+import fr.paris.lutece.portal.service.init.LogCapture;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.ISecurityTokenService;
@@ -830,6 +833,53 @@ public class RoleManagementJspBeanTest extends LuteceTestCase
         finally
         {
             AdminUserHome.removeRoleForUser( userId, role.getKey( ) );
+            RBACRoleHome.remove( role.getKey( ) );
+        }
+    }
+
+    /**
+     * The role given to a user and withdrawn from the user are written in the access log, once each; nothing is written when the action is refused
+     * or changes nothing
+     */
+    @Test
+    public void testAssignmentsAreWrittenInTheAccessLog( ) throws AccessDeniedException
+    {
+        RBACRole role = new RBACRole( );
+        role.setKey( getRandomName( ) );
+        role.setDescription( role.getKey( ) );
+        RBACRoleHome.create( role );
+        int nIdUser = _administrator.getUserId( );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUserUtils.registerAdminUser( request, _administrator );
+        bean.init( request, RoleManagementJspBean.RIGHT_MANAGE_ROLES );
+        request.setParameter( "role_key", role.getKey( ) );
+        request.setParameter( "available_users_list", Integer.toString( nIdUser ) );
+        request.setParameter( "id_user", Integer.toString( nIdUser ) );
+        try ( LogCapture capture = new LogCapture( "lutece.accessLogger.BO" ) )
+        {
+            assertThrows( AccessDeniedException.class, ( ) -> bean.doAssignUsers( request ) );
+            assertEquals( List.of( ), capture.messages( Level.INFO ) );
+
+            for ( int i = 0; i < 2; i++ )
+            {
+                request.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "AssignUsersRole.jsp" ) );
+                bean.doAssignUsers( request );
+            }
+            for ( int i = 0; i < 2; i++ )
+            {
+                request.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "AssignUsersRole.jsp" ) );
+                bean.doUnAssignUser( request );
+            }
+
+            String strData = "{\"id_user\":" + nIdUser + ",\"role\":\"" + role.getKey( ) + "\"}";
+            List<String> listMessages = capture.messages( Level.INFO );
+            assertEquals( 2, listMessages.size( ) );
+            assertTrue( listMessages.get( 0 ).contains( "|RIGHTS|lutece.admin.assignAdminRole|" ) && listMessages.get( 0 ).contains( strData ) );
+            assertTrue( listMessages.get( 1 ).contains( "|RIGHTS|lutece.admin.unassignAdminRole|" ) && listMessages.get( 1 ).contains( strData ) );
+        }
+        finally
+        {
+            AdminUserHome.removeRoleForUser( nIdUser, role.getKey( ) );
             RBACRoleHome.remove( role.getKey( ) );
         }
     }

@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.style;
 
+import org.apache.commons.io.FilenameUtils;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.business.portlet.PortletTemplate;
 import fr.paris.lutece.portal.business.portlet.PortletTemplateHome;
 import fr.paris.lutece.portal.business.portlet.PortletTypeHome;
@@ -277,6 +279,7 @@ public class PortletTemplateJspBean extends MVCAdminJspBean
         }
 
         PortletTemplateHome.create( template );
+        logPortletTemplateAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "createPortletTemplate", template );
         addInfo( INFO_TEMPLATE_CREATED, getLocale( ) );
 
         return redirectView( request, VIEW_MANAGE_TEMPLATES );
@@ -362,6 +365,7 @@ public class PortletTemplateJspBean extends MVCAdminJspBean
         }
 
         PortletTemplateHome.update( template );
+        logPortletTemplateAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "modifyPortletTemplate", template );
         addInfo( INFO_TEMPLATE_UPDATED, getLocale( ) );
 
         return redirectView( request, VIEW_MANAGE_TEMPLATES );
@@ -412,6 +416,7 @@ public class PortletTemplateJspBean extends MVCAdminJspBean
         }
 
         PortletTemplateHome.remove( template.getId( ) );
+        logPortletTemplateAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "removePortletTemplate", template );
         addInfo( INFO_TEMPLATE_REMOVED, getLocale( ) );
 
         return redirectView( request, VIEW_MANAGE_TEMPLATES );
@@ -594,5 +599,21 @@ public class PortletTemplateJspBean extends MVCAdminJspBean
     private String getManageTemplatesUrl( HttpServletRequest request )
     {
         return AppPathService.getBaseUrl( request ) + getViewFullUrl( VIEW_MANAGE_TEMPLATES );
+    }
+
+    /**
+     * Writes an action on a portlet template in the access log: its id, its type of portlet and the name of its file, never its title
+     *
+     * @param strType
+     *            the type of the event
+     * @param strAction
+     *            the action
+     * @param template
+     *            the portlet template
+     */
+    private void logPortletTemplateAction( String strType, String strAction, PortletTemplate template )
+    {
+        logAdminAction( strType, "lutece.admin." + strAction, Map.of( "id_portlet_template", template.getId( ), "portlet_type", template.getPortletTypeId( ),
+                "file", FilenameUtils.getName( String.valueOf( template.getTemplatePath( ) ) ) ) );
     }
 }

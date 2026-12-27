@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.features;
 
+import org.apache.logging.log4j.Level;
+import fr.paris.lutece.portal.service.init.LogCapture;
 import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -439,5 +441,46 @@ public class RightJspBeanTest extends LuteceTestCase
         Random rand = new SecureRandom( );
         BigInteger bigInt = new BigInteger( 128, rand );
         return "junit" + bigInt.toString( 36 );
+    }
+
+    /**
+     * The user added then withdrawn is written once each in the access log, nothing when the action is refused or changes nothing
+     */
+    @Test
+    public void testAssignmentsAreWrittenInTheAccessLog( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        login( request );
+        String strIdUser = Integer.toString( _administrator.getUserId( ) );
+        request.setParameter( "id_right", right.getId( ) );
+        request.setParameter( "available_users_list", strIdUser );
+        request.setParameter( "id_user", strIdUser );
+
+        try ( LogCapture capture = new LogCapture( "lutece.accessLogger.BO" ) )
+        {
+            assertThrows( AccessDeniedException.class, ( ) -> bean.doAssignUsers( request ) );
+            assertThrows( AccessDeniedException.class, ( ) -> bean.doUnAssignUser( request ) );
+            assertEquals( List.of( ), capture.messages( Level.INFO ) );
+
+            for ( int i = 0; i < 4; i++ )
+            {
+                request.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/features/assign_users_right.html" ) );
+
+                if ( i < 2 )
+                {
+                    bean.doAssignUsers( request );
+                }
+                else
+                {
+                    bean.doUnAssignUser( request );
+                }
+            }
+
+            String strData = "{\"id_user\":" + strIdUser + ",\"right\":\"" + right.getId( ) + "\"}";
+            List<String> listMessages = capture.messages( Level.INFO );
+            assertEquals( 2, listMessages.size( ) );
+            assertTrue( listMessages.get( 0 ).contains( "|RIGHTS|lutece.admin.assignRight|" ) && listMessages.get( 0 ).contains( strData ), listMessages.get( 0 ) );
+            assertTrue( listMessages.get( 1 ).contains( "|RIGHTS|lutece.admin.unassignRight|" ) && listMessages.get( 1 ).contains( strData ), listMessages.get( 1 ) );
+        }
     }
 }

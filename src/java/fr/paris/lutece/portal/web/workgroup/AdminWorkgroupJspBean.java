@@ -62,6 +62,7 @@ import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.message.MessageHtml;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -311,6 +312,7 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
         adminWorkgroup.setDescription( strDescription );
         AdminWorkgroupHome.create( adminWorkgroup );
         AdminWorkgroupHome.addUserForWorkgroup( getUser( ), strKey );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createWorkgroup", Map.of( "workgroup", adminWorkgroup.getKey( ) ) );
 
         if( !getUser().getUserWorkgroups().contains( strKey ) )
         {
@@ -387,6 +389,7 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
         }
 
         AdminWorkgroupHome.remove( strWorkgroupKey );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeWorkgroup", Map.of( "workgroup", strWorkgroupKey ) );
 
         return JSP_MANAGE_WORKGROUPS;
     }
@@ -449,6 +452,7 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
         adminWorkgroup.setKey( strWorgroupKey );
         adminWorkgroup.setDescription( strDescription );
         AdminWorkgroupHome.update( adminWorkgroup );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyWorkgroup", Map.of( "workgroup", strWorgroupKey ) );
 
         return JSP_MANAGE_WORKGROUPS;
     }
@@ -602,6 +606,8 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
                 if ( !AdminWorkgroupHome.isUserInWorkgroup( user, strWorkgroupKey ) )
                 {
                     AdminWorkgroupHome.addUserForWorkgroup( user, strWorkgroupKey );
+                    // one line per user, once added: a refused user stops the loop
+                    logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.assignWorkgroup", Map.of( "workgroup", strWorkgroupKey, "id_user", nUserId ) );
                 }
             }
         }
@@ -634,7 +640,13 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
 
         if ( ( adminUser != null ) && isUserHigherThanConnectedUser( adminUser ) )
         {
+            boolean bWasMember = AdminWorkgroupHome.isUserInWorkgroup( adminUser, strWorkgroupKey );
             AdminWorkgroupHome.removeUserFromWorkgroup( adminUser, strWorkgroupKey );
+
+            if ( bWasMember )
+            {
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.unassignWorkgroup", Map.of( "workgroup", strWorkgroupKey, "id_user", nIdUser ) );
+            }
         }
 
         return JSP_ASSIGN_USERS_TO_WORKGROUPS + "?" + PARAMETER_WORKGROUP_KEY + "=" + strWorkgroupKey + "#" + strAnchor;

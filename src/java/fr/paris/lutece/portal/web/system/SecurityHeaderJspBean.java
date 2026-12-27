@@ -54,6 +54,7 @@ import fr.paris.lutece.portal.business.securityheader.SecurityHeaderType;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.plugin.PluginService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.securityheader.ContentSecurityPolicySource;
 import fr.paris.lutece.portal.service.securityheader.ContentSecurityPolicySourceService;
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderConfigService;
@@ -295,6 +296,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
         }
         
         _securityHeaderService.create( securityHeader );
+        logSecurityHeaderAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "createSecurityHeader", securityHeader );
 
         return redirectView( request, VIEW_MANAGE_SECURITYHEADERS );
     }
@@ -589,7 +591,8 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
 	        return redirect( request, strMessageUrl );
 	    }
 
-	    _securityHeaderService.update( securityHeader );		
+	    _securityHeaderService.update( securityHeader );
+	    logSecurityHeaderAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "modifySecurityHeader", securityHeader );
 
         return redirect( request, VIEW_MODIFY_SECURITYHEADER_CONFIG, PARAMETER_SECURITY_HEADER_ID, securityHeader.getId( ) );
     }
@@ -698,7 +701,14 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     @Action( ACTION_REMOVE_SECURITYHEADER )
     public String doRemoveSecurityHeader( HttpServletRequest request )
     {
-    	_securityHeaderService.remove( Integer.parseInt( request.getParameter( PARAMETER_SECURITY_HEADER_ID ) ) );
+        int nId = Integer.parseInt( request.getParameter( PARAMETER_SECURITY_HEADER_ID ) );
+        SecurityHeader securityHeader = SecurityHeaderHome.findByPrimaryKey( nId );
+        _securityHeaderService.remove( nId );
+
+        if ( securityHeader != null )
+        {
+            logSecurityHeaderAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "removeSecurityHeader", securityHeader );
+        }
     	
     	return redirectView( request, VIEW_MANAGE_SECURITYHEADERS );
     }
@@ -713,7 +723,14 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     @Action( value = ACTION_ENABLE_SECURITYHEADER, securityTokenAction = TOKEN_ACTIVATION )
     public String doEnableSecurityHeaderAction( HttpServletRequest request )
     {
-        _securityHeaderService.enable( Integer.parseInt( request.getParameter( PARAMETER_SECURITY_HEADER_ID ) ) );
+        int nId = Integer.parseInt( request.getParameter( PARAMETER_SECURITY_HEADER_ID ) );
+        SecurityHeader securityHeader = SecurityHeaderHome.findByPrimaryKey( nId );
+        _securityHeaderService.enable( nId );
+
+        if ( ( securityHeader != null ) && !securityHeader.isActive( ) )
+        {
+            logSecurityHeaderAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "enableSecurityHeader", securityHeader );
+        }
 
         return redirectView( request, VIEW_MANAGE_SECURITYHEADERS );
     }
@@ -728,7 +745,14 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     @Action( value = ACTION_DISABLE_SECURITYHEADER, securityTokenAction = TOKEN_ACTIVATION )
     public String doDisableSecurityHeaderAction( HttpServletRequest request )
     {
-        _securityHeaderService.disable( Integer.parseInt( request.getParameter( PARAMETER_SECURITY_HEADER_ID ) ) );
+        int nId = Integer.parseInt( request.getParameter( PARAMETER_SECURITY_HEADER_ID ) );
+        SecurityHeader securityHeader = SecurityHeaderHome.findByPrimaryKey( nId );
+        _securityHeaderService.disable( nId );
+
+        if ( ( securityHeader != null ) && securityHeader.isActive( ) )
+        {
+            logSecurityHeaderAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "disableSecurityHeader", securityHeader );
+        }
 
         return redirectView( request, VIEW_MANAGE_SECURITYHEADERS );
     }
@@ -743,7 +767,12 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     @Action( value = ACTION_REFUSE_CSP_SOURCES, securityTokenAction = TOKEN_ACTIVATION )
     public String doRefuseContentSecurityPolicySources( HttpServletRequest request )
     {
-        _securityHeaderService.setContentSecurityPolicySourcesRefused( request.getParameter( PARAMETER_PLUGIN_NAME ), true );
+        String strPluginName = request.getParameter( PARAMETER_PLUGIN_NAME );
+
+        if ( _securityHeaderService.setContentSecurityPolicySourcesRefused( strPluginName, true ) )
+        {
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.refuseContentSecurityPolicySources", Map.of( "plugin", strPluginName ) );
+        }
 
         return redirectView( request, VIEW_MANAGE_SECURITYHEADERS );
     }
@@ -758,7 +787,12 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
     @Action( value = ACTION_ALLOW_CSP_SOURCES, securityTokenAction = TOKEN_ACTIVATION )
     public String doAllowContentSecurityPolicySources( HttpServletRequest request )
     {
-        _securityHeaderService.setContentSecurityPolicySourcesRefused( request.getParameter( PARAMETER_PLUGIN_NAME ), false );
+        String strPluginName = request.getParameter( PARAMETER_PLUGIN_NAME );
+
+        if ( _securityHeaderService.setContentSecurityPolicySourcesRefused( strPluginName, false ) )
+        {
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.allowContentSecurityPolicySources", Map.of( "plugin", strPluginName ) );
+        }
 
         return redirectView( request, VIEW_MANAGE_SECURITYHEADERS );
     }
@@ -778,5 +812,21 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
         url.addParameter( PARAMETER_SECURITY_HEADER_ID, nId );
 
         return url.getUrl( );
+    }
+
+    /**
+     * Writes an action on a security header in the access log: its id and its name, never its value
+     *
+     * @param strType
+     *            the type of the event
+     * @param strAction
+     *            the action
+     * @param securityHeader
+     *            the security header
+     */
+    private void logSecurityHeaderAction( String strType, String strAction, SecurityHeader securityHeader )
+    {
+        logAdminAction( strType, "lutece.admin." + strAction,
+                Map.of( "id_security_header", securityHeader.getId( ), "name", String.valueOf( securityHeader.getName( ) ) ) );
     }
 }

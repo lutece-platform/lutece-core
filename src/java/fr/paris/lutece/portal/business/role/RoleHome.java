@@ -75,7 +75,7 @@ public final class RoleHome
      */
     public static Role create( Role role )
     {
-        if ( !role.getRole( ).equals( getDefaultRole( ).getRole( ) ) )
+        if ( !isDefaultRole( role.getRole( ) ) )
         {
             _dao.insert( role );
             LOGGER.debug( "New role created : {}", ( ) -> role.getRole() );
@@ -93,10 +93,10 @@ public final class RoleHome
      */
     public static Role update( Role role )
     {
-        if ( !role.getRole( ).equals( getDefaultRole( ).getRole( ) ) )
+        if ( !isDefaultRole( role.getRole( ) ) )
         {
             _dao.store( role );
-            LOGGER.info( "Role {} updated", ( ) -> role.getRole() );
+            LOGGER.debug( "Role {} updated", ( ) -> role.getRole() );
         }
 
         return role;
@@ -111,7 +111,7 @@ public final class RoleHome
     public static void remove( String strRole )
     {
         _dao.delete( strRole );
-        LOGGER.info( "Role {} removed", strRole );
+        LOGGER.debug( "Role {} removed", strRole );
     }
 
     // /////////////////////////////////////////////////////////////////////////
@@ -197,6 +197,18 @@ public final class RoleHome
         role.setRoleDescription( AppPropertiesService.getProperty( PROPERTY_DEFAULT_ROLE_DESCRIPTION ) );
 
         return role;
+    }
+
+    /**
+     * Tells whether a role is the default one, which is never created nor modified in the database
+     *
+     * @param strRole
+     *            the key of the role
+     * @return true if the role is the default one
+     */
+    public static boolean isDefaultRole( String strRole )
+    {
+        return getDefaultRole( ).getRole( ).equals( strRole );
     }
 
     /**

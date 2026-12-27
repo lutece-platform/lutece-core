@@ -44,6 +44,7 @@ import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import org.apache.logging.log4j.LogManager;
@@ -162,6 +163,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         try
         {
             plugin.install( );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.installPlugin", Map.of( "plugin", plugin.getName( ) ) );
         }
         catch( Exception e )
         {
@@ -195,6 +197,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
             String strPluginName = request.getParameter( PARAM_PLUGIN_NAME );
             Plugin plugin = PluginService.getPlugin( strPluginName );
             plugin.uninstall( );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.uninstallPlugin", Map.of( "plugin", plugin.getName( ) ) );
         }
         catch( Exception e )
         {
@@ -265,6 +268,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         {
             Plugin plugin = PluginService.getPlugin( strPluginName );
             plugin.updatePoolName( strDbPoolName );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyPluginPool", Map.of( "plugin", plugin.getName( ) ) );
         }
         catch( Exception e )
         {

@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.portal.web.style;
 
+import java.util.List;
+import org.apache.logging.log4j.Level;
+import fr.paris.lutece.portal.service.init.LogCapture;
 import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
@@ -255,9 +258,14 @@ public class PageTemplatesJspBeanTest extends LuteceTestCase
         request.addParameter( Parameters.PAGE_TEMPLATE_ID, Integer.toString( pageTemplate.getId( ) ) );
         request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
                 _securityTokenService.getToken( request, "jsp/admin/style/DoRemovePageTemplate.jsp" ) );
-        try
+        try ( LogCapture capture = new LogCapture( "lutece.accessLogger.BO" ) )
         {
             instance.doRemovePageTemplate( request );
+            List<String> listMessages = capture.messages( Level.INFO );
+            assertEquals( 1, listMessages.size( ) );
+            assertTrue( listMessages.get( 0 ).contains( "|DELETE|lutece.admin.removePageTemplate|" )
+                    && listMessages.get( 0 ).contains( "{\"file\":\"junit\",\"id_page_template\":" + pageTemplate.getId( ) + "}" ) && !listMessages.get( 0 ).contains( desc ),
+                    listMessages.get( 0 ) );
             assertNull( PageTemplateHome.findByPrimaryKey( pageTemplate.getId( ) ) );
         }
         finally

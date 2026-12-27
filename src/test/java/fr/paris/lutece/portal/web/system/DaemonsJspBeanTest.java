@@ -35,10 +35,12 @@ package fr.paris.lutece.portal.web.system;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +52,7 @@ import fr.paris.lutece.portal.service.daemon.AppDaemonService;
 import fr.paris.lutece.portal.service.daemon.DaemonEntry;
 import fr.paris.lutece.portal.service.daemon.TestDaemon;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
+import fr.paris.lutece.portal.service.init.LogCapture;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.ISecurityTokenService;
@@ -522,5 +525,31 @@ public class DaemonsJspBeanTest extends LuteceTestCase
         assertNotNull( message );
         assertEquals( bean.getHomeUrl( request ), message.getBackUrl( ) );
         assertTrue( message.getBackUrl( ).endsWith( "jsp/admin/system/ManageDaemons.jsp" ), message.getBackUrl( ) );
+    }
+
+    /**
+     * An action on a daemon is written in the access log once it is done, without the value; an unknown daemon is not written
+     */
+    @Test
+    public void testActionsAreWrittenInTheAccessLog( ) throws AccessDeniedException
+    {
+        try ( LogCapture capture = new LogCapture( "lutece.accessLogger.BO" ) )
+        {
+            for ( String strDaemon : new String [ ] { JUNIT_DAEMON, "unknownDaemon" } )
+            {
+                MockHttpServletRequest request = new MockHttpServletRequest( );
+                request.setParameter( "action", "UPDATE_INTERVAL" );
+                request.setParameter( "interval", "98765" );
+                request.setParameter( "daemon", strDaemon );
+                request.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, TEMPLATE_MANAGE_DAEMONS ) );
+                bean.doDaemonAction( request );
+            }
+
+            List<String> listMessages = capture.messages( Level.INFO );
+            assertEquals( 1, listMessages.size( ) );
+            assertTrue( listMessages.get( 0 ).contains( "|MODIFY|lutece.admin.modifyDaemonInterval|" ) );
+            assertTrue( listMessages.get( 0 ).contains( "{\"daemon\":\"" + JUNIT_DAEMON + "\"}" ) );
+            assertFalse( listMessages.get( 0 ).contains( "98765" ) );
+        }
     }
 }

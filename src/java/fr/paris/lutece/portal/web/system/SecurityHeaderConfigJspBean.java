@@ -34,6 +34,7 @@
 package fr.paris.lutece.portal.web.system;
 
 import java.util.Collection;
+import java.util.Map;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -47,6 +48,7 @@ import fr.paris.lutece.portal.business.securityheader.SecurityHeaderConfigHome;
 import fr.paris.lutece.portal.business.securityheader.SecurityHeaderConfigItem;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderConfigService;
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
@@ -161,6 +163,8 @@ public class SecurityHeaderConfigJspBean extends MVCAdminJspBean
         }
         
         _securityHeaderConfigService.create( securityHeaderConfigItem );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createSecurityHeaderConfigItem",
+                Map.of( "id_config_item", securityHeaderConfigItem.getIdConfigItem( ), "id_security_header", securityHeaderConfigItem.getIdSecurityHeader( ) ) );
         
         return redirect( request, getModifySecurityHeaderConfigUrl( request ) );
     }
@@ -380,6 +384,8 @@ public class SecurityHeaderConfigJspBean extends MVCAdminJspBean
         }
 
         _securityHeaderConfigService.update( securityHeaderConfigItem );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifySecurityHeaderConfigItem",
+                Map.of( "id_config_item", securityHeaderConfigItem.getIdConfigItem( ), "id_security_header", securityHeaderConfigItem.getIdSecurityHeader( ) ) );
         
         return redirect( request, getModifySecurityHeaderConfigUrl( request ) );
     }
@@ -428,7 +434,15 @@ public class SecurityHeaderConfigJspBean extends MVCAdminJspBean
 	@Action( ACTION_REMOVE_SECURITYHEADER_CONFIG_ITEM )
 	public String doRemoveSecurityHeaderConfigItem( HttpServletRequest request )
     {
-    	_securityHeaderConfigService.remove( Integer.parseInt( request.getParameter( PARAMETER_SECURITY_HEADER_CONFIG_ITEM_ID ) ) );
+        int nId = Integer.parseInt( request.getParameter( PARAMETER_SECURITY_HEADER_CONFIG_ITEM_ID ) );
+        SecurityHeaderConfigItem securityHeaderConfigItem = SecurityHeaderConfigHome.findByPrimaryKey( nId );
+        _securityHeaderConfigService.remove( nId );
+
+        if ( securityHeaderConfigItem != null )
+        {
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "lutece.admin.removeSecurityHeaderConfigItem",
+                    Map.of( "id_config_item", securityHeaderConfigItem.getIdConfigItem( ), "id_security_header", securityHeaderConfigItem.getIdSecurityHeader( ) ) );
+        }
         
         return redirect( request, getModifySecurityHeaderConfigUrl( request ) );
     }

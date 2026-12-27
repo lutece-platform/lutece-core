@@ -1502,6 +1502,9 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
 
         HtmlTemplate template = AppTemplateService.getTemplate(TEMPLATE_EXPORT_USERS ,getLocale(), model);
         String strExportedUsers = template.getHtml();
+        // written before the file is sent: the data may leave even if the connection breaks
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_READ, "lutece.admin.exportAdminUsers", Map.of( "users", listUserWrapper.size( ), "with_roles",
+                bExportRoles, "with_rights", bExportRights, "with_workgroups", bExportWorkgroups, "with_attributes", bExportAttributes ) );
         response.setContentType( CONSTANT_MIME_TYPE_CSV );
 
         String strFileName = CONSTANT_EXPORT_USERS_FILE_NAME + CONSTANT_EXTENSION_CSV_FILE;
@@ -2908,6 +2911,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         AdminUserService.updateSecurityParameter( strSenderKey, request.getParameter( MARK_EMAIL_SENDER ) );
         AdminUserService.updateSecurityParameter( strSubjectKey, request.getParameter( MARK_EMAIL_SUBJECT ) );
         DatabaseTemplateService.updateTemplate( strBodyKey, request.getParameter( MARK_EMAIL_BODY ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyAccountLifeTimeEmail", Map.of( "template", strBodyKey ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_LIFE_TIME_EMAILS );
     }

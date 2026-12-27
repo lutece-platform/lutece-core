@@ -67,6 +67,7 @@ import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.message.MessageHtml;
 import fr.paris.lutece.portal.service.rbac.ResourceType;
 import fr.paris.lutece.portal.service.rbac.ResourceTypeManager;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -318,6 +319,7 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
         role.setKey( strRoleKey.trim( ) );
         role.setDescription( strRoleDescription );
         RBACRoleHome.create( role );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createAdminRole", Map.of( "role", role.getKey( ) ) );
 
         if ( getUser( ) != null && getUser( ).checkRight( RoleJspBean.RIGHT_ROLES_MANAGEMENT ) && strCanBeAssignedToUserFront != null
                 && !RoleHome.findExistRole( role.getKey( ) ) )
@@ -328,6 +330,7 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
             roleFront.setWorkgroup( AdminWorkgroupService.ALL_GROUPS );
 
             RoleHome.create( roleFront );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createRole", Map.of( "role", roleFront.getRole( ) ) );
         }
 
         return JSP_URL_ROLE_DESCRIPTION + "?" + PARAMETER_ROLE_KEY + "=" + strRoleKey;
@@ -376,9 +379,11 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
                 roleFront.setWorkgroup( AdminWorkgroupService.ALL_GROUPS );
 
                 RoleHome.create( roleFront );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createRole", Map.of( "role", roleFront.getRole( ) ) );
             }
 
             RBACRoleHome.update( strOldRoleKey, role );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyAdminRole", Map.of( "role", strNewRoleKey ) );
         }
         else
         // if the key changes, first check that the new key doesn't exist
@@ -402,6 +407,7 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
 
             // update the role key in the role-resource associations
             RBACHome.updateRoleKey( strOldRoleKey, strNewRoleKey );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyAdminRole", Map.of( "role", strNewRoleKey, "role_previous", strOldRoleKey ) );
 
             if ( getUser( ).checkRight( RoleJspBean.RIGHT_ROLES_MANAGEMENT ) && strCanBeAssignedToUserFront != null
                     && !RoleHome.findExistRole( strNewRoleKey ) )
@@ -411,6 +417,7 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
                 roleFront.setRoleDescription( strRoleDescription );
                 roleFront.setWorkgroup( AdminWorkgroupService.ALL_GROUPS );
                 RoleHome.create( roleFront );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createRole", Map.of( "role", roleFront.getRole( ) ) );
             }
 
         }
@@ -477,6 +484,7 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
 
             // remove resources entries for that role
             RBACHome.removeForRoleKey( strRoleKey );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeAdminRole", Map.of( "role", String.valueOf( strRoleKey ) ) );
 
             return JSP_URL_ROLES_MANAGEMENT;
         }
@@ -567,6 +575,8 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
 
         // remove control
         RBACHome.remove( nId );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeAdminRolePermission", Map.of( "role", rbac.getRoleKey( ), "resource_type", rbac.getResourceTypeKey( ),
+                "resource", rbac.getResourceId( ), "permission", rbac.getPermissionKey( ) ) );
 
         return JSP_URL_ROLE_DESCRIPTION + "?" + PARAMETER_ROLE_KEY + "=" + rbac.getRoleKey( );
     }
@@ -927,6 +937,8 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
                 RBACHome.create( rbac );
             }
         }
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.addAdminRolePermissions", Map.of( "role", String.valueOf( strRoleKey ), "resource_type",
+                String.valueOf( strResourceType ), "resources", List.of( strArrayResourceIds ), "permissions", List.of( strArrayPermissionKeys ) ) );
 
         return JSP_URL_ROLE_DESCRIPTION + "?" + PARAMETER_ROLE_KEY + "=" + strRoleKey;
     }
@@ -1074,6 +1086,8 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
                 if ( !AdminUserHome.hasRole( user, strRoleKey ) )
                 {
                     AdminUserHome.createRoleForUser( user.getUserId( ), strRoleKey );
+                    // one line per user, once the role is given: a refused user stops the loop
+                    logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.assignAdminRole", Map.of( "role", String.valueOf( strRoleKey ), "id_user", nUserId ) );
                 }
             }
         }
@@ -1105,7 +1119,12 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
         // Only the users the screen lists: a lower level than the current user
         if ( ( adminUser != null ) && isUserHigherThanConnectedUser( adminUser ) )
         {
+            boolean bHadRole = AdminUserHome.hasRole( adminUser, strRoleKey );
             AdminUserHome.removeRoleForUser( nIdUser, strRoleKey );
+            if ( bHadRole )
+            {
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.unassignAdminRole", Map.of( "role", strRoleKey, "id_user", nIdUser ) );
+            }
         }
 
         return JSP_ASSIGN_USERS_TO_ROLE + "?" + PARAMETER_ROLE_KEY + "=" + strRoleKey + "#" + strAnchor;

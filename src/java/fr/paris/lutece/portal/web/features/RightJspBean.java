@@ -59,6 +59,7 @@ import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -498,6 +499,8 @@ public class RightJspBean extends AdminFeaturesPageJspBean
                 if ( !AdminUserHome.hasRight( user, strIdRight ) )
                 {
                     AdminUserHome.createRightForUser( nUserId, strIdRight );
+                    // one line per user, once the right is given: a refused user stops the loop
+                    logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.assignRight", Map.of( "right", strIdRight, "id_user", nUserId ) );
                 }
             }
         }
@@ -528,7 +531,13 @@ public class RightJspBean extends AdminFeaturesPageJspBean
 
         if ( ( adminUser != null ) && isUserHigherThanConnectedUser( adminUser ) )
         {
+            boolean bHadRight = AdminUserHome.hasRight( adminUser, strIdRight );
             AdminUserHome.removeRightForUser( nIdUser, strIdRight );
+
+            if ( bHadRight )
+            {
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.unassignRight", Map.of( "right", strIdRight, "id_user", nIdUser ) );
+            }
         }
 
         return JSP_ASSIGN_USERS_TO_RIGHT + "?" + PARAMETER_ID_RIGHT + "=" + strIdRight + "#" + strAnchor;

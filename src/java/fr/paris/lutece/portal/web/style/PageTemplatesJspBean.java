@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.style;
 
+import org.apache.commons.io.FilenameUtils;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -46,6 +47,7 @@ import fr.paris.lutece.portal.business.style.PageTemplateHome;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.web.admin.AdminFeaturesPageJspBean;
@@ -155,6 +157,7 @@ public class PageTemplatesJspBean extends AdminFeaturesPageJspBean
         PageTemplate pageTemplate = PageTemplateHome.findByPrimaryKey( Integer.parseInt( strId ) );
         pageTemplate.setDescription( strDescription );
         PageTemplateHome.update( pageTemplate );
+        logPageTemplateAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "modifyPageTemplate", pageTemplate );
 
         // If the process is successful, redirects towards the page template management
         // page
@@ -217,8 +220,30 @@ public class PageTemplatesJspBean extends AdminFeaturesPageJspBean
             return AdminMessageService.getMessageUrl( request, MESSAGE_PAGE_TEMPLATE_IS_USED, AdminMessage.TYPE_STOP );
         }
 
+        PageTemplate pageTemplate = PageTemplateHome.findByPrimaryKey( nId );
         PageTemplateHome.remove( nId );
 
+        if ( pageTemplate != null )
+        {
+            logPageTemplateAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "removePageTemplate", pageTemplate );
+        }
+
         return getHomeUrl( request );
+    }
+
+    /**
+     * Writes an action on a page template in the access log: its id and the name of its file, never its title
+     *
+     * @param strType
+     *            the type of the event
+     * @param strAction
+     *            the action
+     * @param pageTemplate
+     *            the page template
+     */
+    private void logPageTemplateAction( String strType, String strAction, PageTemplate pageTemplate )
+    {
+        logAdminAction( strType, "lutece.admin." + strAction,
+                Map.of( "id_page_template", pageTemplate.getId( ), "file", FilenameUtils.getName( String.valueOf( pageTemplate.getFile( ) ) ) ) );
     }
 }

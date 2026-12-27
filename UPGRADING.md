@@ -104,6 +104,22 @@ the number of mails, a refused mail keeps its error).
 
 A new error, `A collection cannot be converted to a list with the methods ...`, tells why `ReferenceList.convert` returns `null`.
 
+### Actions of the administrators in the access log
+These actions are now written in the access log (`lutece.accessLogger.BO`), once they are done, with the access code of the administrator and the
+identifiers only, never a value: plugin installed or uninstalled and pool changed (`lutece.admin.installPlugin`, `uninstallPlugin`, `modifyPluginPool`),
+site properties (`modifySiteProperties`, the names of the keys), daemon started, stopped, run or rescheduled (`startDaemon`, `stopDaemon`, `runDaemon`,
+`modifyDaemonInterval`), role created, modified or removed (`createRole`, `modifyRole`, `removeRole`),
+administration role created, modified or removed, its permissions, and the users it is given to or withdrawn from (`createAdminRole`, `modifyAdminRole`,
+`removeAdminRole`, `addAdminRolePermissions`, `removeAdminRolePermission`, `assignAdminRole`, `unassignAdminRole`), right given to or
+withdrawn from a user (`assignRight`, `unassignRight`), workgroup and its users (`createWorkgroup`, `modifyWorkgroup`, `removeWorkgroup`,
+`assignWorkgroup`, `unassignWorkgroup`), security header, its configuration and the sources declared by the plugins (`createSecurityHeader`,
+`modifySecurityHeader`, `removeSecurityHeader`, `enableSecurityHeader`, `disableSecurityHeader`, `createSecurityHeaderConfigItem`,
+`modifySecurityHeaderConfigItem`, `removeSecurityHeaderConfigItem`, `refuseContentSecurityPolicySources`, `allowContentSecurityPolicySources`), page
+template (`modifyPageTemplate`, `removePageTemplate`), portlet template (`createPortletTemplate`, `modifyPortletTemplate`, `removePortletTemplate`),
+commons of the templates (`activateCommonsInclude`), e-mail of the life of the accounts (`modifyAccountLifeTimeEmail`, the key of its template) and export
+of the administrators (`exportAdminUsers`, type `READ`: the number of accounts and what was asked for). A back office screen writes its own actions with
+`logAdminAction( ... )` of `AdminFeaturesPageJspBean`.
+
 ### Mails in the logs and in the daemons screen
 The lines of `lutece.mail`, the errors of the mail daemon and the text of its last run no longer hold the addresses nor the
 subject of the mails: `Mail 123 - 2 recipient(s) - Status [ OK ]`. The number is the id of the mail in the queue. The reason given
