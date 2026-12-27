@@ -67,7 +67,7 @@ import fr.paris.lutece.portal.service.security.SecurityTokenHandler;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.util.mvc.binding.ParamError;
 import fr.paris.lutece.portal.util.mvc.binding.ServletParameterBinder;
@@ -100,6 +100,7 @@ import fr.paris.lutece.util.xml.XmlUtil;
  */
 public abstract class MVCApplication implements XPageApplication
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 6093635383465830355L;
 
     // constants
@@ -418,7 +419,7 @@ public abstract class MVCApplication implements XPageApplication
             out.print(strBody);
 
         } catch (IOException e) {
-            AppLogService.error("Error writing @ResponseBody content to response", e);
+            LOGGER.error("Error writing @ResponseBody content to response", e);
             throw new AppException( "Error writing @ResponseBody content to response", e );
         }
     }
@@ -1066,7 +1067,7 @@ public abstract class MVCApplication implements XPageApplication
         }
         catch( IOException e )
         {
-            AppLogService.error( "An error occured while writing the downloaded data", e );
+            LOGGER.error( "An error occured while writing the downloaded data", e );
             throw new AppException( "An error occured while writing the downloaded data", e );
         }
 
@@ -1094,7 +1095,7 @@ public abstract class MVCApplication implements XPageApplication
         }
         catch( IOException e )
         {
-            AppLogService.error( "An error occured while writing the JSON response", e );
+            LOGGER.error( "An error occured while writing the JSON response", e );
             throw new AppException( "An error occured while writing the JSON response", e );
         }
 
@@ -1122,7 +1123,7 @@ public abstract class MVCApplication implements XPageApplication
         }
         catch( IOException e )
         {
-            AppLogService.error( "An error occured while writing the XML response", e );
+            LOGGER.error( "An error occured while writing the XML response", e );
             throw new AppException( "An error occured while writing the XML response", e );
         }
 

@@ -209,8 +209,10 @@
         <!-- one logger per daemon : lutece.daemon.<id of the daemon> -->
         <Logger name="lutece.daemon" level="info">
         </Logger>
-        <!-- one logger per plugin : lutece.plugins.<name of the plugin> -->
-        <Logger name="lutece.plugins" level="warn">
+        <!-- one logger per class : the name of a package sets the level of all its classes, fr.paris.lutece.plugins.<plugin> for a plugin and its modules -->
+        <Logger name="fr.paris.lutece" level="warn">
+            <AppenderRef ref="Application"/>
+            <AppenderRef ref="Error"/>
         </Logger>
         <Logger name="lutece.mvc" level="error">
         </Logger>        

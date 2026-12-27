@@ -39,7 +39,8 @@ import fr.paris.lutece.portal.business.dashboard.DashboardHome;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.sort.AttributeComparator;
@@ -66,6 +67,7 @@ import org.apache.commons.collections.CollectionUtils;
 @ApplicationScoped
 public class DashboardService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Properties
     private static final String PROPERTY_COLUMN_COUNT = "dashboard.columnCount";
     private static final String PROPERTY_ZONE_COUNT = "lutece.dashboard.zones.count";
@@ -194,12 +196,12 @@ public class DashboardService
             }
             else
             {
-                AppLogService.error( " Dashboard Component not registered : {} : {}", entry.getName( ), entry.getComponentClass( ) );
+                LOGGER.error( " Dashboard Component not registered : {} : {}", entry.getName( ), entry.getComponentClass( ) );
             }
         }
         catch( ClassNotFoundException | IllegalAccessException | InstantiationException | InvocationTargetException | NoSuchMethodException e  )
         {
-            AppLogService.error( "Error registering a DashboardComponent : {}", e.getMessage( ), e );
+            LOGGER.error( "Error registering a DashboardComponent : {}", e.getMessage( ), e );
         }
     }
 
@@ -228,7 +230,7 @@ public class DashboardService
 
         if ( CollectionUtils.isNotEmpty( listColumnDashboards ) )
         {
-            AppLogService.debug( "Reordering  dashboard column {}", dashboard.getZone( ) );
+            LOGGER.debug( "Reordering  dashboard column {}", dashboard.getZone( ) );
 
             // sort by order
             Collections.sort( listColumnDashboards );
@@ -289,7 +291,7 @@ public class DashboardService
             {
                 if ( DashboardFactory.getDashboardComponent( strName ) == null || !setPlaced.add( strName ) )
                 {
-                    AppLogService.debug( "Dashboard layout : unknown or repeated dashboard {} ignored", strName );
+                    LOGGER.debug( "Dashboard layout : unknown or repeated dashboard {} ignored", strName );
                     continue;
                 }
 

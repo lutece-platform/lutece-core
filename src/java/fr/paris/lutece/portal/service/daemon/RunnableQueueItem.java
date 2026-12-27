@@ -34,13 +34,15 @@
 package fr.paris.lutece.portal.service.daemon;
 
 import fr.paris.lutece.portal.service.plugin.Plugin;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Represents a runnable waiting to be launched by the {@link ThreadLauncherDaemon}
  */
 public class RunnableQueueItem implements Runnable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private Runnable _runnable;
     private String _strKey;
     private Plugin _plugin;
@@ -75,7 +77,7 @@ public class RunnableQueueItem implements Runnable
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
     }
 

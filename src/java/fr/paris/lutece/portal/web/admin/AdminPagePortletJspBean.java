@@ -61,7 +61,8 @@ import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.web.portlet.PortletJspBean;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.BeanUtils;
 import fr.paris.lutece.portal.service.util.RemovalListenerService;
@@ -76,6 +77,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Named
 public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = -7578155683931873195L;
     // Right
     public static final String RIGHT_MANAGE_ADMIN_SITE = "CORE_ADMIN_SITE";
@@ -203,7 +205,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            AppLogService.error( MSG_ERROR_PORTLET, nPortletId, e );
+            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {
@@ -273,7 +275,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            AppLogService.error( MSG_ERROR_PORTLET, nPortletId, e );
+            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {
@@ -329,7 +331,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            AppLogService.error( MSG_ERROR_PORTLET, nPortletId, e );
+            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {
@@ -391,7 +393,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            AppLogService.error( MSG_ERROR_PORTLET, nPortletId, e );
+            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {
@@ -462,7 +464,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            AppLogService.error( MSG_ERROR_PORTLET, nPortletId, e );
+            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {

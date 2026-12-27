@@ -86,7 +86,7 @@ public class MailSenderDaemonSendTest extends LuteceTestCase
         queue( "one@example.org", false );
         _nAccepted = 0;
 
-        try ( LogCapture log = new LogCapture( "lutece.application" ); LogCapture logDaemon = new LogCapture( "lutece.daemon.mailSender" ) )
+        try ( LogCapture log = new LogCapture( MailSenderDaemon.class.getName( ) ); LogCapture logDaemon = new LogCapture( "lutece.daemon.mailSender" ) )
         {
             for ( int i = 0; i < 10; i++ )
             {

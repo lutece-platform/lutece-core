@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Logs an error that comes back as long as its cause lasts (a server that cannot be reached, a daemon that fails at each run) without filling the logs: it is
@@ -56,24 +56,31 @@ public final class RepeatedErrorLog
     private static final long REMINDER_NANOS = Duration.ofMinutes( 15 ).toNanos( );
     private final Map<String, Condition> _mapConditions = new ConcurrentHashMap<>( );
     private final AtomicBoolean _bSaturated = new AtomicBoolean( );
+    private final Logger _logger;
     private final LongSupplier _clock;
 
     /**
      * Constructor
+     *
+     * @param logger
+     *            the logger of the class that meets the errors
      */
-    public RepeatedErrorLog( )
+    public RepeatedErrorLog( Logger logger )
     {
-        this( System::nanoTime );
+        this( logger, System::nanoTime );
     }
 
     /**
      * Constructor for the tests
      *
+     * @param logger
+     *            the logger
      * @param clock
      *            the clock, in nanoseconds
      */
-    RepeatedErrorLog( LongSupplier clock )
+    RepeatedErrorLog( Logger logger, LongSupplier clock )
     {
+        _logger = logger;
         _clock = clock;
     }
 
@@ -125,13 +132,13 @@ public final class RepeatedErrorLog
 
         if ( condition == null && _bSaturated.compareAndSet( false, true ) )
         {
-            LogManager.getLogger( "lutece.application" ).warn( "More than {} repeated errors are followed at the same time : the next ones are written each time",
+            _logger.warn( "More than {} repeated errors are followed at the same time : the next ones are written each time",
                     MAX_KEYS );
         }
 
         if ( condition == null || condition._nCount == 1 )
         {
-            AppLogService.error( (Object) strMessage, logged );
+            _logger.error( strMessage, logged );
         }
         else
         {
@@ -139,11 +146,11 @@ public final class RepeatedErrorLog
 
             if ( condition._bWritten )
             {
-                AppLogService.error( message, logged );
+                _logger.error( message, logged );
             }
             else
             {
-                AppLogService.debug( message );
+                _logger.debug( message );
             }
         }
     }

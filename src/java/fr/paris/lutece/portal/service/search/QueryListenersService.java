@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.service.search;
 
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.CDI;
 
@@ -51,6 +52,7 @@ import java.util.List;
 @ApplicationScoped
 public class QueryListenersService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static List<QueryEventListener> _listListeners = new ArrayList<>( );
 
     QueryListenersService( )
@@ -111,7 +113,7 @@ public class QueryListenersService
             catch( Exception e )
             {
                 // Catch any exception in order to stay in the loop to notify all listeners
-                AppLogService.error( "Error while processing query event : {}", e.getMessage( ), e );
+                LOGGER.error( "Error while processing query event : {}", e.getMessage( ), e );
             }
         }
     }

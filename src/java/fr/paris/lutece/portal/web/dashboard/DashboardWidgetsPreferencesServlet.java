@@ -42,7 +42,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
 import fr.paris.lutece.portal.service.prefs.AdminUserPreferencesService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -60,6 +61,7 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public class DashboardWidgetsPreferencesServlet extends HttpServlet
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
 
     /** Preference key under which the layout JSON is stored, per admin user. */
@@ -197,7 +199,7 @@ public class DashboardWidgetsPreferencesServlet extends HttpServlet
         }
         catch( IOException e )
         {
-            AppLogService.debug( "DashboardWidgetsPreferencesServlet : rejected malformed layout payload : {}", e.getMessage( ) );
+            LOGGER.debug( "DashboardWidgetsPreferencesServlet : rejected malformed layout payload : {}", e.getMessage( ) );
             return false;
         }
     }

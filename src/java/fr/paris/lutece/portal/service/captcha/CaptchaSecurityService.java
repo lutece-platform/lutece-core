@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.service.captcha;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.BeanUtils;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.literal.NamedLiteral;
@@ -64,6 +65,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @Deprecated(since = "8.0", forRemoval = true)
 public class CaptchaSecurityService implements ICaptchaSecurityService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private boolean _bActive = true;
     private boolean _bAvailable;
     private ICaptchaService _captchaService;
@@ -87,7 +89,7 @@ public class CaptchaSecurityService implements ICaptchaSecurityService
         }
         catch( IllegalArgumentException | IllegalStateException e )
         {	
-        	AppLogService.debug("ICaptchaService Provider not found", e);
+        	LOGGER.debug("ICaptchaService Provider not found", e);
         	_bAvailable = false;
         }
     }

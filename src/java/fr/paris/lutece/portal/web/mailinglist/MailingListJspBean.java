@@ -60,7 +60,8 @@ import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.message.MessageHtml;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.BeanUtils;
@@ -85,6 +86,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Named
 public class MailingListJspBean extends AdminFeaturesPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = -1589153949244582338L;
 
     // Rights
@@ -281,7 +283,7 @@ public class MailingListJspBean extends AdminFeaturesPageJspBean
 
         if ( !StringUtils.isNumeric( strMailingListId ) )
         {
-            AppLogService.error( " {} is not a valid mailing list id.", ( ) -> SecurityUtil.logForgingProtect( strMailingListId ) );
+            LOGGER.error( " {} is not a valid mailing list id.", ( ) -> SecurityUtil.logForgingProtect( strMailingListId ) );
 
             return getManageMailinglists( request );
         }
@@ -291,7 +293,7 @@ public class MailingListJspBean extends AdminFeaturesPageJspBean
 
         if ( ( mailinglist == null ) || !isMailingListAuthorized( mailinglist ) )
         {
-            AppLogService.error( "{} is not a valid mailing list id.", ( ) -> SecurityUtil.logForgingProtect( strMailingListId ) );
+            LOGGER.error( "{} is not a valid mailing list id.", ( ) -> SecurityUtil.logForgingProtect( strMailingListId ) );
 
             return getManageMailinglists( request );
         }

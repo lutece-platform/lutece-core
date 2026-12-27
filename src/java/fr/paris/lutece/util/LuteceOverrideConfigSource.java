@@ -3,7 +3,8 @@ import java.util.Set;
 
 import org.eclipse.microprofile.config.spi.ConfigSource;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * MicroProfile {@code ConfigSource} exposing the Lutece override configuration, that is the
@@ -15,6 +16,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
  * </p>
  */
 public class LuteceOverrideConfigSource implements ConfigSource{
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     private static final String PATH_CONF = "WEB-INF/conf/";
 
@@ -49,7 +51,7 @@ public class LuteceOverrideConfigSource implements ConfigSource{
         catch( Exception e )
         {
             // This shouldn't happen. It happens only if Config API impl is calling getPropertyNames before CDI AppInitExtension (WildFly)
-            AppLogService.error(
+            LOGGER.error(
                     "LuteceOverrideConfigSource initialization error, due to Config API calling getPropertyNames and so getValue before CDI AppInitExtension", e );
         }
         return strValue;

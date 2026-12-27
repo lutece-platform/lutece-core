@@ -44,7 +44,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.paris.lutece.portal.service.upload.MultipartAsyncUploadHandler;
 import fr.paris.lutece.portal.service.upload.MultipartHandler;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
@@ -56,6 +57,7 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public class UploadServlet extends AbstractSiteMultipartServlet
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
     private static final String JSON_FILE_SIZE = "fileSize";
     private static final String JSON_FILE_NAME = "fileName";
@@ -108,7 +110,7 @@ public class UploadServlet extends AbstractSiteMultipartServlet
         }
         else
         {
-            AppLogService.error( "No handler found, removing temporary files" );
+            LOGGER.error( "No handler found, removing temporary files" );
 
             for ( var fileItem : listFileItems )
             {
@@ -117,7 +119,7 @@ public class UploadServlet extends AbstractSiteMultipartServlet
         }
 
         String strResultJson = objectMapper.writeValueAsString( mapJson );
-        AppLogService.debug( "Aysnchronous upload : {}", strResultJson );
+        LOGGER.debug( "Aysnchronous upload : {}", strResultJson );
 
         response.setContentType( JSON_UTF8_CONTENT_TYPE );
         response.getWriter( ).print( strResultJson );

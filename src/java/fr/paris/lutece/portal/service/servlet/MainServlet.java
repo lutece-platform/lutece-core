@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.service.servlet;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 
@@ -51,6 +52,7 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public class MainServlet implements Servlet
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private ServletConfig _config;
 
     /**
@@ -68,7 +70,7 @@ public class MainServlet implements Servlet
     @Override
     public void service( ServletRequest requestServlet, ServletResponse responseServlet ) throws ServletException, IOException
     {
-        AppLogService.debug( "MainServlet : service()" );
+        LOGGER.debug( "MainServlet : service()" );
 
         HttpServletRequest request = (HttpServletRequest) requestServlet;
         HttpServletResponse response = (HttpServletResponse) responseServlet;
@@ -76,7 +78,7 @@ public class MainServlet implements Servlet
         ServletService servletService = CDI.current( ).select( ServletService.class ).get( );
         for ( LuteceServlet servlet : servletService.getServlets( ) )
         {
-            AppLogService.debug( "PluginServlet : {} - url pattern : {}", servlet.getName( ), servlet.getMappingUrlPattern( ) );
+            LOGGER.debug( "PluginServlet : {} - url pattern : {}", servlet.getName( ), servlet.getMappingUrlPattern( ) );
 
             try
             {
@@ -88,7 +90,7 @@ public class MainServlet implements Servlet
             }
             catch( Exception e )
             {
-                AppLogService.error( "Error execution 'service' method - Servlet {}", servlet.getName( ), e );
+                LOGGER.error( "Error execution 'service' method - Servlet {}", servlet.getName( ), e );
             }
         }
     }
@@ -113,7 +115,7 @@ public class MainServlet implements Servlet
             }
             catch( Exception e )
             {
-                AppLogService.error( "Error execution destroy() method - Servlet {}", servlet.getName( ), e );
+                LOGGER.error( "Error execution destroy() method - Servlet {}", servlet.getName( ), e );
             }
         }
     }

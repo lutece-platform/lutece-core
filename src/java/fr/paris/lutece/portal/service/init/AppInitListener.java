@@ -45,7 +45,7 @@ import fr.paris.lutece.portal.service.cache.CacheService;
 import fr.paris.lutece.portal.service.daemon.AppDaemonService;
 import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.mail.MailService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import jakarta.annotation.Priority;
@@ -75,6 +75,7 @@ import jakarta.servlet.ServletContext;
 @ApplicationScoped
 public class AppInitListener
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // ////////////////////////////////////////////////////////////////////////////////
     // Constants
     private static final String PATH_CONF = "/WEB-INF/conf/";
@@ -173,7 +174,7 @@ public class AppInitListener
         }
         catch( NamingException | RuntimeException | NoClassDefFoundError e )
         {
-            AppLogService.debug( "No default managed executor ({})", JNDI_DEFAULT_MANAGED_EXECUTOR, e );
+            LOGGER.debug( "No default managed executor ({})", JNDI_DEFAULT_MANAGED_EXECUTOR, e );
             return null;
         }
     }

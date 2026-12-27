@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.util.xml;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 import java.io.StringReader;
@@ -64,6 +65,7 @@ import javax.xml.transform.stream.StreamSource;
  */
 public final class XmlTransformer
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String ERROR_MESSAGE_XLST = "Error transforming document XSLT : ";
     public static final String PROPERTY_TRANSFORMER_POOL_SIZE = "service.xmlTransformer.transformerPoolSize";
     public static final int TRANSFORMER_POOL_SIZE = AppPropertiesService.getPropertyInt( PROPERTY_TRANSFORMER_POOL_SIZE, 2 );
@@ -128,7 +130,7 @@ public final class XmlTransformer
         }
         catch( TransformerConfigurationException e )
         {
-            AppLogService.debug( "Oracle enableExtensionFunctions not supported, trying Saxon property" );
+            LOGGER.debug( "Oracle enableExtensionFunctions not supported, trying Saxon property" );
         }
 
         if ( !bDisabled )
@@ -140,7 +142,7 @@ public final class XmlTransformer
             }
             catch( TransformerConfigurationException e )
             {
-                AppLogService.debug( "Saxon allow-external-functions not supported either" );
+                LOGGER.debug( "Saxon allow-external-functions not supported either" );
             }
         }
 
@@ -166,7 +168,7 @@ public final class XmlTransformer
         }
         catch( IllegalArgumentException e )
         {
-            AppLogService.debug( "ACCESS_EXTERNAL_DTD not supported by {}", tf.getClass( ).getName( ) );
+            LOGGER.debug( "ACCESS_EXTERNAL_DTD not supported by {}", tf.getClass( ).getName( ) );
         }
 
         try
@@ -175,7 +177,7 @@ public final class XmlTransformer
         }
         catch( IllegalArgumentException e )
         {
-            AppLogService.debug( "ACCESS_EXTERNAL_STYLESHEET not supported by {}", tf.getClass( ).getName( ) );
+            LOGGER.debug( "ACCESS_EXTERNAL_STYLESHEET not supported by {}", tf.getClass( ).getName( ) );
         }
     }
 
@@ -213,7 +215,7 @@ public final class XmlTransformer
             try
             {
                 result = createSecureTransformerFactory( ).newTemplates( stylesheet );
-                AppLogService.debug( " --  XML Templates instantiation : strStyleSheetId= {}", strStyleSheetId );
+                LOGGER.debug( " --  XML Templates instantiation : strStyleSheetId= {}", strStyleSheetId );
             }
             catch( TransformerConfigurationException e )
             {
@@ -294,7 +296,7 @@ public final class XmlTransformer
                     // Aggressive release ( speed up GC )
                     transformerList.clear( );
 
-                    AppLogService.info( "XmlTransformer : cache is full, you may need to increase cache size." );
+                    LOGGER.info( "XmlTransformer : cache is full, you may need to increase cache size." );
                 }
             }
             while ( ( result != null ) && ( nTransformerListIndex < TRANSFORMER_POOL_SIZE ) );
@@ -326,7 +328,7 @@ public final class XmlTransformer
         // SECURITY: must return a non-null Source, not throw. XSLTC's LoadDocument silently catches
         // TransformerException and falls back to direct URL loading when source is null.
         transformer.setURIResolver( ( href, base ) -> {
-            AppLogService.error( "XSLT security: blocked document() call to external URI: {}", href );
+            LOGGER.error( "XSLT security: blocked document() call to external URI: {}", href );
             return new StreamSource( new StringReader( "<blocked/>" ) );
         } );
 

@@ -45,7 +45,8 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.security.SecurityTokenHandler;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.plugins.resource.loader.ResourceNotFoundException;
@@ -63,6 +64,7 @@ import org.apache.commons.lang3.StringUtils;
  */
 public final class AppTemplateService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Variables
     private static String _strTemplateDefaultPath;
     private static final String SHARED_VARIABLE_RICH_TEXT_EDITOR_BO = "richTextEditorBackOffice";
@@ -125,7 +127,7 @@ public final class AppTemplateService
         }
         catch( ResourceNotFoundException e )
         {
-            AppLogService.debug( "Template not found : {}", strPath, e );
+            LOGGER.debug( "Template not found : {}", strPath, e );
 
             return false;
         }
@@ -194,7 +196,7 @@ public final class AppTemplateService
     public static void resetCache( )
     {
         getFreeMarkerTemplateService( ).resetCache( );
-        AppLogService.debug( "Freemarker Template service cache has been reset" );
+        LOGGER.debug( "Freemarker Template service cache has been reset" );
     }
 
     /**
@@ -203,7 +205,7 @@ public final class AppTemplateService
     public static void resetConfiguration( )
     {
         getFreeMarkerTemplateService( ).resetConfiguration( );
-        AppLogService.debug( "Freemarker Template service _mapConfigurations has been reset" );
+        LOGGER.debug( "Freemarker Template service _mapConfigurations has been reset" );
     }
 
     /**

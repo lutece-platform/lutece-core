@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.service.xsl;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
@@ -55,6 +56,7 @@ import org.xml.sax.helpers.DefaultHandler;
  */
 public final class XslSecurityService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String XSL_NAMESPACE = "http://www.w3.org/1999/XSL/Transform";
 
     private static final List<String> BLACKLISTED_NAMESPACE_PREFIXES = List.of(
@@ -126,12 +128,12 @@ public final class XslSecurityService
             {
                 listViolations.add( "XML parsing error: " + e.getClass( ).getSimpleName( ) );
             }
-            AppLogService.error( "XSL security validation error: {}", e.getMessage( ), e );
+            LOGGER.error( "XSL security validation error: {}", e.getMessage( ), e );
         }
         catch( Exception e )
         {
             listViolations.add( "XML parsing error: " + e.getClass( ).getSimpleName( ) );
-            AppLogService.error( "XSL security validation error: {}", e.getMessage( ), e );
+            LOGGER.error( "XSL security validation error: {}", e.getMessage( ), e );
         }
 
         return listViolations;
@@ -164,7 +166,7 @@ public final class XslSecurityService
             if ( isBlacklistedNamespace( uri ) )
             {
                 _listViolations.add( "Forbidden extension namespace: " + uri + " (prefix: " + prefix + ")" );
-                AppLogService.error( "XSL security: blocked extension namespace {} (prefix: {})", uri, prefix );
+                LOGGER.error( "XSL security: blocked extension namespace {} (prefix: {})", uri, prefix );
             }
         }
 
@@ -191,13 +193,13 @@ public final class XslSecurityService
             if ( "script".equals( localName ) && isBlacklistedNamespace( uri ) )
             {
                 _listViolations.add( "Forbidden script element: {" + uri + "}" + localName );
-                AppLogService.error( "XSL security: blocked script element {{}}{}", uri, localName );
+                LOGGER.error( "XSL security: blocked script element {{}}{}", uri, localName );
             }
 
             if ( XSL_NAMESPACE.equals( uri ) && "result-document".equals( localName ) )
             {
                 _listViolations.add( "Forbidden xsl:result-document element" );
-                AppLogService.error( "XSL security: blocked xsl:result-document element" );
+                LOGGER.error( "XSL security: blocked xsl:result-document element" );
             }
         }
 
@@ -216,7 +218,7 @@ public final class XslSecurityService
                 if ( strValue != null && strValue.contains( DOCUMENT_FUNCTION_PATTERN ) )
                 {
                     _listViolations.add( "Forbidden document() function call in attribute " + attributes.getQName( i ) );
-                    AppLogService.error( "XSL security: blocked document() call in attribute {}", attributes.getQName( i ) );
+                    LOGGER.error( "XSL security: blocked document() call in attribute {}", attributes.getQName( i ) );
                 }
             }
         }

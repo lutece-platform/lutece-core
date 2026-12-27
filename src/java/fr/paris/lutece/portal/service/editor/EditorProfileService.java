@@ -41,7 +41,8 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -61,6 +62,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 @ApplicationScoped
 public class EditorProfileService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** The name standing for the templates of the core */
     public static final String PLUGIN_CORE = "core";
 
@@ -264,7 +266,7 @@ public class EditorProfileService
         }
         catch( JsonProcessingException e )
         {
-            AppLogService.error( "Editor profile configuration not valid, written as {}: {}", EditorProfile.EMPTY_CONFIG, e.getOriginalMessage( ) );
+            LOGGER.error( "Editor profile configuration not valid, written as {}: {}", EditorProfile.EMPTY_CONFIG, e.getOriginalMessage( ) );
 
             return EditorProfile.EMPTY_CONFIG;
         }

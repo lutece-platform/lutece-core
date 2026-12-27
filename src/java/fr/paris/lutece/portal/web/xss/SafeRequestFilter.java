@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.web.xss;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.http.SecurityUtil;
 
 import java.io.IOException;
@@ -54,6 +55,7 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public abstract class SafeRequestFilter implements Filter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_TITLE_REQUEST_PARAMETERS_CONTAINS_XSS_CHARACTERS = "portal.util.message.titleDefault";
     private static final String PROPERTY_REQUEST_PARAMETERS_CONTAINS_XSS_CHARACTERS = "portal.util.message.requestParametersContainsXssCharacters";
     private static final String PARAM_FILTER_XSS_CHARATERS = "xssCharacters";
@@ -90,7 +92,7 @@ public abstract class SafeRequestFilter implements Filter
         {
             _bActivateXssFilter = Boolean.valueOf( strParamActivate );
         }
-        AppLogService.debug( "XSS filter activation parameter value : {} ", _bActivateXssFilter );
+        LOGGER.debug( "XSS filter activation parameter value : {} ", _bActivateXssFilter );
     }
 
     /**

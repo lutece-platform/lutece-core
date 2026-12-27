@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.web.resource;
 
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.web.admin.AdminFeaturesPageJspBean;
 import fr.paris.lutece.portal.web.pluginaction.DefaultPluginActionResult;
@@ -55,6 +56,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @Named
 public class ExtendableResourceJspBean extends AdminFeaturesPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Serial version UID
      */
@@ -77,7 +79,7 @@ public class ExtendableResourceJspBean extends AdminFeaturesPageJspBean
 
         if ( action != null )
         {
-            AppLogService.debug( "Processing resource action {}", action.getName( ) );
+            LOGGER.debug( "Processing resource action {}", action.getName( ) );
 
             // the JSP does not call init: the user is read from the session, so that the action of the plugin gets the real user for its
             // own permission checks

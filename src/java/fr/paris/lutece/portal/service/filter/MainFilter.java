@@ -45,7 +45,8 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.sql.TransactionManager;
 
 /**
@@ -53,6 +54,7 @@ import fr.paris.lutece.util.sql.TransactionManager;
  */
 public class MainFilter implements Filter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * {@inheritDoc}
      */
@@ -72,12 +74,12 @@ public class MainFilter implements Filter
                 : new RedirectResponseWrapper( (HttpServletResponse) responseServlet );
         LuteceFilterChain chainPluginsFilters = new LuteceFilterChain( ); 
 
-        AppLogService.debug("MainFilter : doFilter() - requested URI =  {}", ( ) -> ( ( HttpServletRequest ) requestServlet ).getRequestURI( ) );
+        LOGGER.debug("MainFilter : doFilter() - requested URI =  {}", ( ) -> ( ( HttpServletRequest ) requestServlet ).getRequestURI( ) );
         try { 
         FilterService filterService = CDI.current( ).select( FilterService.class ).get( );
         for ( LuteceFilter filter : filterService.getFilters( ) )
         {
-            AppLogService.debug( "PluginFilter : {} - url pattern : {}", filter.getName( ), filter.getMappingUrlPattern( ) );
+            LOGGER.debug( "PluginFilter : {} - url pattern : {}", filter.getName( ), filter.getMappingUrlPattern( ) );
 
             // A filter that fails stops the request (error 500, as the container would do): a protection (authentication, signature, token)
             // must never be skipped because it failed
@@ -103,7 +105,7 @@ public class MainFilter implements Filter
             }
             catch( IOException | ServletException | RuntimeException e )
             {
-                AppLogService.error( "Error execution doFilter method - Filter {}: the request is stopped", filter.getName( ), e );
+                LOGGER.error( "Error execution doFilter method - Filter {}: the request is stopped", filter.getName( ), e );
                 throw e;
             }
         }       
@@ -135,7 +137,7 @@ public class MainFilter implements Filter
             }
             catch( Exception e )
             {
-                AppLogService.error( "Error execution destroy() method - Filter {} ", filter.getName( ), e );
+                LOGGER.error( "Error execution destroy() method - Filter {} ", filter.getName( ), e );
             }
         }
     }

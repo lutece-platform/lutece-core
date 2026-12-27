@@ -47,7 +47,8 @@ import fr.paris.lutece.portal.business.physicalfile.PhysicalFileHome;
 import fr.paris.lutece.portal.service.file.IFileStoreService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
 
@@ -60,6 +61,7 @@ import jakarta.inject.Named;
 @Named( "localDatabaseFileService" )
 public class LocalDatabaseFileService implements IFileStoreService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
 
     /**
@@ -97,7 +99,7 @@ public class LocalDatabaseFileService implements IFileStoreService
 
         if ( ( file.getOrigin( ) == null ) ? ( strProviderName != null ) : !file.getOrigin( ).equals( strProviderName ) )
         {
-            AppLogService.error( "The file {} is not deleted: its origin is {}, not the provider {} that asks for its deletion", strKey,
+            LOGGER.error( "The file {} is not deleted: its origin is {}, not the provider {} that asks for its deletion", strKey,
                     file.getOrigin( ), strProviderName );
 
             return;
@@ -150,7 +152,7 @@ public class LocalDatabaseFileService implements IFileStoreService
 
             if ( file.getPhysicalFile( ) == null )
             {
-                AppLogService.error( "Physical file is null for file ID: {}, but is expected to exist. File might be corrupted or deleted.",
+                LOGGER.error( "Physical file is null for file ID: {}, but is expected to exist. File might be corrupted or deleted.",
                         file.getFileKey( ) );
             }
             else
@@ -163,7 +165,7 @@ public class LocalDatabaseFileService implements IFileStoreService
 
                     if ( file.getPhysicalFile( ) == null )
                     {
-                        AppLogService.error( "File ID: {} references the physical file {} which does not exist. File content is definitively lost.",
+                        LOGGER.error( "File ID: {} references the physical file {} which does not exist. File content is definitively lost.",
                                 file.getFileKey( ), nIdPhysicalFile );
                     }
                 }

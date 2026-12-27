@@ -83,7 +83,8 @@ import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.DatabaseTemplateService;
 import fr.paris.lutece.portal.service.user.AdminUserResourceIdService;
 import fr.paris.lutece.portal.service.user.attribute.AttributeService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 import fr.paris.lutece.util.ReferenceList;
@@ -99,6 +100,7 @@ import fr.paris.lutece.util.url.UrlItem;
  */
 public final class AdminUserService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // DataStore keys
     public static final String DSKEY_ACCOUNT_REACTIVATED_MAIL_SENDER = "core.advanced_parameters.account_reactivated_mail_sender";
     public static final String DSKEY_ACCOUNT_REACTIVATED_MAIL_SUBJECT = "core.advanced_parameters.account_reactivated_mail_subject";
@@ -795,7 +797,7 @@ public final class AdminUserService
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "The regular expression {} of the e-mail pattern can not be read", nRegularExpressionId, e );
+            LOGGER.error( "The regular expression {} of the e-mail pattern can not be read", nRegularExpressionId, e );
 
             return null;
         }
@@ -928,7 +930,7 @@ public final class AdminUserService
     public static void updateLargeSecurityParameter( String strParameterKey, String strValue )
     {
         DatastoreService.setDataValue( PluginService.getCore( ).getName( ) + CONSTANT_UNDERSCORE + strParameterKey, strValue );
-        AppLogService.debug( "Large security parameter {} set to {}", strParameterKey, strValue );
+        LOGGER.debug( "Large security parameter {} set to {}", strParameterKey, strValue );
     }
 
     /**
@@ -1366,7 +1368,7 @@ public final class AdminUserService
                 }
                 catch( RuntimeException e )
                 {
-                    AppLogService.error( "Unable to send the account reactivated mail to the user {}", user.getUserId( ), e );
+                    LOGGER.error( "Unable to send the account reactivated mail to the user {}", user.getUserId( ), e );
                 }
             }
         }

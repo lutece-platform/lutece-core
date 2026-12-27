@@ -35,7 +35,8 @@ package fr.paris.lutece.portal.business.portlet;
 
 import fr.paris.lutece.portal.service.portlet.PortletEvent;
 import fr.paris.lutece.portal.service.portlet.PortletEventListener;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.ReferenceList;
 import jakarta.enterprise.inject.spi.CDI;
@@ -49,6 +50,7 @@ import java.util.List;
  */
 public abstract class PortletHome implements PortletHomeInterface
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_PORTLET_CREATION_STATUS = "lutece.portlet.creation.status";
     private static final int CONSTANT_DEFAULT_STATUS = Portlet.STATUS_PUBLISHED;
 
@@ -87,7 +89,7 @@ public abstract class PortletHome implements PortletHomeInterface
         }
         catch( IllegalAccessException | InstantiationException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         return p;

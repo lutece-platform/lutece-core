@@ -50,7 +50,8 @@ import java.util.concurrent.TimeUnit;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.ConfigValueUtil;
 import jakarta.annotation.PostConstruct;
@@ -72,6 +73,7 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 class DaemonScheduler implements Runnable, IDaemonScheduler
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_MAX_AWAIT_TERMINATION_DELAY = "daemon.maxAwaitTerminationDelay";
 
     private BlockingQueue<DaemonEntry> _queue;
@@ -145,7 +147,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
             boolean queued = _queue.offer( entry );
             if ( !queued )
             {
-                AppLogService.error( "Failed to enqueue a run of daemon {}", entry.getId( ) );
+                LOGGER.error( "Failed to enqueue a run of daemon {}", entry.getId( ) );
             }
             return queued;
         }
@@ -187,7 +189,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
         {
             if ( _scheduledDaemons.containsKey( entry.getId( ) ) )
             {
-                AppLogService.error( "Daemon {} already scheduled, not scheduling again", ( ) -> entry.getId( ) );
+                LOGGER.error( "Daemon {} already scheduled, not scheduling again", ( ) -> entry.getId( ) );
             }
             else
             {
@@ -198,16 +200,16 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
                     ZoneId zoneId = ConfigValueUtil.getValue( _zoneId ).map( ZoneId::of ).orElseGet( ZoneId::systemDefault );
                     CronTrigger trigger = new CronTrigger( entry.getCron( ), zoneId );
                     sf = _managedScheduledExecutorService.schedule( daemonManagedTask ,  trigger );
-                    AppLogService.debug( "Preparing daemon {} for cron scheduling", ( ) -> entry.getId( ) );
+                    LOGGER.debug( "Preparing daemon {} for cron scheduling", ( ) -> entry.getId( ) );
                 } else {
                     sf = _managedScheduledExecutorService.scheduleAtFixedRate( daemonManagedTask ,  nInitialDelay , unit.convert(entry.getInterval( ), TimeUnit.SECONDS) , unit );
-                    AppLogService.debug( "Preparing daemon {} for interval scheduling", ( ) -> entry.getId( ) );
+                    LOGGER.debug( "Preparing daemon {} for interval scheduling", ( ) -> entry.getId( ) );
                 }
                 if ( null != sf )
                 {
                     _scheduledFutures.put( entry.getId( ), sf );
                     _scheduledDaemons.put( entry.getId( ), daemonManagedTask );
-                    AppLogService.debug( "Daemon {} scheduled", ( ) -> entry.getId( ) );
+                    LOGGER.debug( "Daemon {} scheduled", ( ) -> entry.getId( ) );
                 }
             }
         }
@@ -223,7 +225,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
             if ( daemonTimerTask == null )
             {
                 // Already unscheduled (e.g. stopped while one of its runs was planned): nothing to do
-                AppLogService.debug( "Could not unschedule daemon {} which was not scheduled", ( ) -> entry.getId( ) );
+                LOGGER.debug( "Could not unschedule daemon {} which was not scheduled", ( ) -> entry.getId( ) );
             }
             else
             {
@@ -250,7 +252,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
             }
             catch( Throwable t )
             {
-                AppLogService.error( "Failed to stop daemon {}", entry.getId( ), t );
+                LOGGER.error( "Failed to stop daemon {}", entry.getId( ), t );
             }
         }
     }
@@ -268,7 +270,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
             }
             catch( Exception e )
             {
-                AppLogService.debug( "Invalid cron expression '{}'", strDaemonCron, e );
+                LOGGER.debug( "Invalid cron expression '{}'", strDaemonCron, e );
             }
         }
         return valid;
@@ -376,7 +378,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
                     _executingDaemons.remove( entry.getId( ), runnable );
                 }
             }
-            AppLogService.error( "The run of the daemon " + entry.getId( ) + " could not be started", e );
+            LOGGER.error( "The run of the daemon " + entry.getId( ) + " could not be started", e );
         }
     }
 
@@ -411,13 +413,13 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
                 }
                 else
                 {
-                    AppLogService.error( "Interrupt failed; daemons still running." );
+                    LOGGER.error( "Interrupt failed; daemons still running." );
                 }
             }
         }
         catch( InterruptedException e )
         {
-            AppLogService.error( "Interruped while waiting for daemons termination", e );
+            LOGGER.error( "Interruped while waiting for daemons termination", e );
         }
     }
 
@@ -510,11 +512,11 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
             {
                 if ( _bShuttingDown )
                 {
-                    AppLogService.debug( "The scheduled run of the daemon {} is not enqueued: the scheduler is shutting down", _entry.getId( ) );
+                    LOGGER.debug( "The scheduled run of the daemon {} is not enqueued: the scheduler is shutting down", _entry.getId( ) );
                 }
                 else
                 {
-                    AppLogService.error( "The scheduled run of the daemon " + _entry.getId( ) + " could not be enqueued", e );
+                    LOGGER.error( "The scheduled run of the daemon " + _entry.getId( ) + " could not be enqueued", e );
                 }
             }
         }

@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.util;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
 /**
@@ -41,6 +43,7 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
  */
 public class AppException extends RuntimeException
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Generated serialVersionUID
      */
@@ -134,7 +137,7 @@ public class AppException extends RuntimeException
     private void writeToLogs( )
     {
 
-        AppLogService.error( "{}", ( ) -> buildLogs( ), ( ) -> this );
+        LOGGER.error( "{}", ( ) -> buildLogs( ), ( ) -> this );
     }
 
     private String buildLogs( )

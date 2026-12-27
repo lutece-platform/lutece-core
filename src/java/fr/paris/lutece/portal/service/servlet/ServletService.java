@@ -36,7 +36,8 @@ package fr.paris.lutece.portal.service.servlet;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -53,6 +54,7 @@ import jakarta.servlet.http.HttpServlet;
 @ApplicationScoped
 public class ServletService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static ServletContext _context;
     private List<LuteceServlet> _listServlets = new ArrayList<>( );
 
@@ -104,7 +106,7 @@ public class ServletService
         }
         catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            AppLogService.error( "Error registering a servlet : {}", e.getMessage( ), e );
+            LOGGER.error( "Error registering a servlet : {}", e.getMessage( ), e );
         }
     }
 
@@ -147,7 +149,7 @@ public class ServletService
             }
             catch( Exception e )
             {
-                AppLogService.error( "Error execution init() method - Servlet {}", servlet.getName( ), e );
+                LOGGER.error( "Error execution init() method - Servlet {}", servlet.getName( ), e );
                 throw new LuteceInitException( "Error execution init() method - Servlet " + servlet.getName( ), e );
             }
         }

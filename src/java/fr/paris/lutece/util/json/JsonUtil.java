@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.util.json;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -45,6 +46,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  */
 public class JsonUtil
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String CONTENT_TYPE_JSON = "application/json";
 
     // ObjectMapper
@@ -72,7 +74,7 @@ public class JsonUtil
         }
         catch( JsonProcessingException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         return strJsonResponse;

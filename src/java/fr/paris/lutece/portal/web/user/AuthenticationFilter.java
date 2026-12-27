@@ -64,7 +64,6 @@ import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Messages;
@@ -79,6 +78,7 @@ import org.apache.logging.log4j.Logger;
  */
 public class AuthenticationFilter implements Filter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_URL_PREFIX = "path.jsp.admin.public.";
     private static final String PROPERTY_URL_SUFFIX_LIST = "list";
     private static final String CONSTANT_LIST_SEPARATOR = ",";
@@ -116,7 +116,7 @@ public class AuthenticationFilter implements Filter
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse resp = (HttpServletResponse) response;
 
-        AppLogService.debug( "Accessing url : {}", ( ) -> getResquestedUrl( req ) );
+        LOGGER.debug( "Accessing url : {}", ( ) -> getResquestedUrl( req ) );
 
         if ( isPrivateUrl( req ) )
         {
@@ -138,14 +138,14 @@ public class AuthenticationFilter implements Filter
 
                 if ( AdminAuthenticationService.getInstance( ).isExternalAuthentication( ) )
                 {
-                    AppLogService.debug( "New session behind external authentication : {}", ( ) -> getResquestedUrl( req ) );
+                    LOGGER.debug( "New session behind external authentication : {}", ( ) -> getResquestedUrl( req ) );
 
                     strRedirectUrl = AdminMessageService.getMessageUrl( req, Messages.MESSAGE_USER_NEW_SESSION, getRedirectUrlExternalAuthentication( req ),
                             AdminMessage.TYPE_INFO );
                 }
                 else
                 {
-                    AppLogService.debug( "Access NOT granted to url : {}", ( ) -> getResquestedUrl( req ) );
+                    LOGGER.debug( "Access NOT granted to url : {}", ( ) -> getResquestedUrl( req ) );
 
                     String strMessage = bSessionExpired ? Messages.MESSAGE_USER_SESSION_EXPIRED : Messages.MESSAGE_USER_NOT_AUTHENTICATED;
 
@@ -159,7 +159,7 @@ public class AuthenticationFilter implements Filter
             }
             catch( AccessDeniedException e )
             {
-                AppLogService.debug( "Access NOT granted to url : {}", getResquestedUrl( req ) );
+                LOGGER.debug( "Access NOT granted to url : {}", getResquestedUrl( req ) );
 
                 String strRedirectUrl = AdminMessageService.getMessageUrl( req, Messages.MESSAGE_AUTH_FAILURE, getRedirectUrl( req ), AdminMessage.TYPE_ERROR );
                 resp.sendRedirect( getAbsoluteUrl( req, strRedirectUrl ) );

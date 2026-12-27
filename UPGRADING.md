@@ -37,13 +37,37 @@ What to do: in the back office, **System > Security headers**, open the `Content
 that does not use the translation menu (site property `menu.translate.langs` empty or holding the default language only)
 can ignore the warning.
 
-### Loggers of the daemons and of the plugins
+### Loggers of the classes and of the daemons
 Two loggers are added to the `log4j2.xml` of the core. A site that has its own `log4j2.xml` should declare them too:
 
 | Logger | Level | Content |
 |--------|-------|---------|
 | `lutece.daemon.<daemon id>` | `info` on `lutece.daemon` | one line per run that handled something: counts, errors, duration. A run with nothing to do is written at `debug` |
-| `lutece.plugins.<plugin name>` | `warn` on `lutece.plugins` | reserved for the messages of one plugin |
+| the full name of the class | `warn` on `fr.paris.lutece` | the messages of the core and of the plugins, which were written on `lutece.application` |
+
+**This declaration is required in a site that has its own `log4j2.xml`**: without it, the warnings are lost and the errors are no longer in
+`application.log` nor in `error.log`, because the default level is `error` on the console only:
+
+```xml
+<Logger name="fr.paris.lutece" level="warn">
+    <AppenderRef ref="Application"/>
+    <AppenderRef ref="Error"/>
+</Logger>
+```
+
+With the logging of Open Liberty, write `fr.paris.lutece.*=warning` in the `traceSpecification`, the form documented by Open
+Liberty for a package. Without this setting, the `info` messages of all the classes are written.
+
+Keep `lutece.application`: `AppLogService` still writes on it, for the plugins that use it. The loggers of one subject do not change: `lutece.init`,
+`lutece.daemon`, `lutece.mail`, `lutece.security`, `lutece.securityHeader`, `lutece.accessLogger`, `lutece.adminaccess`, `lutece.cache`, `lutece.mvc`,
+`lutece.debug.sql`, `lutece.pool`, `liquibase`. A filter or an alert on `lutece.application` must be completed with `fr.paris.lutece`.
+
+To get the `debug` messages of one plugin with its modules, set the level of its package, `fr.paris.lutece.plugins.<plugin>`; of one class, its full name.
+In a new class, following the recommendation of Log4j:
+
+```java
+private static final Logger LOGGER = LogManager.getLogger( );
+```
 
 Messages that move: the messages `AccountLifeTimeDaemon - ...` and `AnonymizationService - ...` were written at `info` on
 `lutece.application`; they are written at `debug` on `lutece.daemon.accountLifeTimeDaemon` and

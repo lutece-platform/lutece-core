@@ -42,7 +42,8 @@ import org.apache.commons.lang3.StringUtils;
 import fr.paris.lutece.portal.business.editor.EditorProfile;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import freemarker.core.Environment;
 import freemarker.template.TemplateModelException;
 import freemarker.template.TemplateMethodModelEx;
@@ -58,6 +59,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class RichTextEditorProfileMethod implements TemplateMethodModelEx
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String KEY_NAME = "name";
     private static final String KEY_EDITOR = "editor";
     private static final String KEY_CONFIG = "config";
@@ -129,7 +131,7 @@ public class RichTextEditorProfileMethod implements TemplateMethodModelEx
         }
         catch( ContextNotActiveException | IllegalStateException e )
         {
-            AppLogService.debug( "No request to choose the editor profile", e );
+            LOGGER.debug( "No request to choose the editor profile", e );
 
             return null;
         }

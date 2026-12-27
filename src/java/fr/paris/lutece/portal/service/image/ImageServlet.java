@@ -44,7 +44,8 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.PathNotFoundException;
@@ -57,6 +58,7 @@ import org.apache.commons.lang3.math.NumberUtils;
  */
 public class ImageServlet extends HttpServlet
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = -5713203328367191908L;
     private static final String ERROR_MSG = "ImageServlet error : {}";
     public static final String PARAMETER_RESOURCE_TYPE = "resource_type";
@@ -110,7 +112,7 @@ public class ImageServlet extends HttpServlet
                     }
                     catch( IOException ex )
                     {
-                        AppLogService.error( ERROR_MSG, ex.getMessage( ), ex );
+                        LOGGER.error( ERROR_MSG, ex.getMessage( ), ex );
                         throw new AppException( ERROR_MSG, ex );
                     }
                 }
@@ -122,7 +124,7 @@ public class ImageServlet extends HttpServlet
 					try {
 						strImageUrl = AppPathService.getAbsolutePathFromRelativePath( relativePath);
 					} catch (PathNotFoundException e) {
-						AppLogService.error("Image not found in path: {}.", relativePath, e);
+						LOGGER.error("Image not found in path: {}.", relativePath, e);
 						throw new AppException("Image not found at path: " + relativePath, e);
 					} 
                     response.setContentType( sc.getMimeType( strImageUrl ) );
@@ -144,7 +146,7 @@ public class ImageServlet extends HttpServlet
                     }
                     catch( IOException ex )
                     {
-                        AppLogService.error( ERROR_MSG, ex.getMessage( ), ex );
+                        LOGGER.error( ERROR_MSG, ex.getMessage( ), ex );
                         throw new AppException( ERROR_MSG, ex );
                     }
                 }

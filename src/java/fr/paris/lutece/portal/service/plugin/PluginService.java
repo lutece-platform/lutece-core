@@ -56,7 +56,6 @@ import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import jakarta.enterprise.inject.spi.CDI;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -67,6 +66,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
  */
 public final class PluginService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constantes
     private static final String PATH_CONF = "path.conf";
     private static final String DEFAULT_PATH_CONF = "/WEB-INF/conf/";
@@ -178,8 +178,8 @@ public final class PluginService
 		try {
 			listFile = AppPathService.getResourcesPathsFromRelativePath(AppPropertiesService.getProperty( PATH_PLUGIN, DEFAULT_PLUGINS_PATH_CONF ));
 		} catch (ResourceNotFoundException e) {
-			AppLogService.getLogger().warn("No XML plugins file found for installation in the directory defined by {} properties: {}", PATH_PLUGIN, e.getMessage( ));
-			AppLogService.getLogger().debug("No XML plugins file found for installation in the directory {}", PATH_PLUGIN, e);			
+			LOGGER.warn("No XML plugins file found for installation in the directory defined by {} properties: {}", PATH_PLUGIN, e.getMessage( ));
+			LOGGER.debug("No XML plugins file found for installation in the directory {}", PATH_PLUGIN, e);			
 		}
         for ( String pathFile : listFile )
         {
@@ -209,7 +209,7 @@ public final class PluginService
         Config config = ConfigProvider.getConfig( );
         if ( 1 == config.getOptionalValue( KEY_UNINSTALLED_PLUGIN + pluginFile.getName( ), Integer.class ).orElse( 0 ) )
         {
-            AppLogService.debug("Plugin uninstalled: {} ", pluginFile.getName( ));
+            LOGGER.debug("Plugin uninstalled: {} ", pluginFile.getName( ));
             return;
         }
         
@@ -261,7 +261,7 @@ public final class PluginService
         }
         else
         {
-            AppLogService.error( "No plugin class defined in file : {}", path );
+            LOGGER.error( "No plugin class defined in file : {}", path );
         }
     }
 
@@ -326,7 +326,7 @@ public final class PluginService
                 boolean bInstalled = getPluginStatus( plugin );
                 if ( bInstalled != plugin.isInstalled( ) )
                 {
-                    AppLogService.info( "Plugin {} {} by another instance", strPluginName, bInstalled ? "installed" : "uninstalled" );
+                    LOGGER.info( "Plugin {} {} by another instance", strPluginName, bInstalled ? "installed" : "uninstalled" );
                     plugin.setStatus( bInstalled );
                     fireEvent( plugin, bInstalled ? PluginEvent.PLUGIN_INSTALLED : PluginEvent.PLUGIN_UNINSTALLED );
                 }
@@ -336,7 +336,7 @@ public final class PluginService
                     String strPoolName = DatastoreService.getInstanceDataValue( getPoolNameKey( strPluginName ), null );
                     if ( strPoolName != null && !strPoolName.equals( plugin.getDbPoolName( ) ) )
                     {
-                        AppLogService.info( "Plugin {}: pool {} set by another instance", strPluginName, strPoolName );
+                        LOGGER.info( "Plugin {}: pool {} set by another instance", strPluginName, strPoolName );
                         plugin.setPoolName( strPoolName );
                         PluginService.getPluginData( strPluginName ).getConnectionService( ).setPool( strPoolName );
                         fireEvent( plugin, PluginEvent.PLUGIN_POOL_CHANGED );
@@ -345,7 +345,7 @@ public final class PluginService
             }
             catch( RuntimeException e )
             {
-                AppLogService.error( "The status of the plugin {} could not be refreshed", strPluginName, e );
+                LOGGER.error( "The status of the plugin {} could not be refreshed", strPluginName, e );
             }
         }
     }
@@ -401,7 +401,7 @@ public final class PluginService
         }
         catch( IOException | ResourceNotFoundException e )
         {
-            AppLogService.error( "Error loading plugin defined in file : {} defined in the directory property conf {} ", FILE_PLUGINS_STATUS, PATH_PLUGIN, e );
+            LOGGER.error( "Error loading plugin defined in file : {} defined in the directory property conf {} ", FILE_PLUGINS_STATUS, PATH_PLUGIN, e );
         }
 
         // If the keys aren't found in the datastore then create a key in it

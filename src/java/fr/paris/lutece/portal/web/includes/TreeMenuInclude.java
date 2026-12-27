@@ -41,7 +41,8 @@ import fr.paris.lutece.portal.service.includes.PageInclude;
 import fr.paris.lutece.portal.service.portal.PortalMenuService;
 import fr.paris.lutece.portal.service.portal.PortalService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Markers;
@@ -62,6 +63,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class TreeMenuInclude implements PageInclude
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // ///////////////////////////////////////////////////////////////////////////////////////////
     // Properties
     private static final String PROPERTY_ROOT_TREE = "lutece.root.tree";
@@ -95,7 +97,7 @@ public class TreeMenuInclude implements PageInclude
             }
             catch( NumberFormatException nfe )
             {
-                AppLogService.info( "TreeMenuInclude.fillTemplate() : {}", nfe.getLocalizedMessage( ) );
+                LOGGER.info( "TreeMenuInclude.fillTemplate() : {}", nfe.getLocalizedMessage( ) );
                 nCurrentPageId = 0;
             }
 

@@ -33,13 +33,15 @@
  */
 package fr.paris.lutece.portal.service.init;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Exception during Lutece loading
  */
 public class LuteceInitException extends Exception
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      *
      */
@@ -56,6 +58,6 @@ public class LuteceInitException extends Exception
     public LuteceInitException( String strMessage, Exception e )
     {
         super( strMessage, e );
-        AppLogService.error( strMessage, e );
+        LOGGER.error( strMessage, e );
     }
 }

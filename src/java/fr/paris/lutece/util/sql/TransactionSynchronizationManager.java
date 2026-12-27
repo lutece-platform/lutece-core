@@ -38,7 +38,8 @@ import java.sql.SQLException;
 
 import fr.paris.lutece.portal.service.database.PluginConnectionService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Status;
@@ -48,6 +49,7 @@ import jakarta.transaction.TransactionSynchronizationRegistry;
 @ApplicationScoped
 public class TransactionSynchronizationManager implements ITransactionSynchronizationManager
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     static final String MANAGED_CONNECTION_POOL_PROVIDER = "Managed";
 
@@ -228,7 +230,7 @@ public class TransactionSynchronizationManager implements ITransactionSynchroniz
             }
             catch( RuntimeException e )
             {
-                AppLogService.error( "The connection of the pool {} could not be given back after the transaction", _connectionService.getPoolName( ),
+                LOGGER.error( "The connection of the pool {} could not be given back after the transaction", _connectionService.getPoolName( ),
                         e );
             }
         }

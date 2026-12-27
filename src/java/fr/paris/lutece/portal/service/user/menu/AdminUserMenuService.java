@@ -45,7 +45,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import fr.paris.lutece.portal.business.user.menu.AdminUserMenuItem;
 import fr.paris.lutece.portal.business.user.menu.IAdminUserMenuItemProvider;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Registry of admin user menu item providers
@@ -55,6 +56,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
 @ApplicationScoped
 public class AdminUserMenuService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private final List<IAdminUserMenuItemProvider> _itemProviders = new ArrayList<>( );
 
     /**
@@ -114,7 +116,7 @@ public class AdminUserMenuService
         }
         if ( !bFound )
         {
-            AppLogService.getLogger().warn( "Did not find admin user menu item provider named <{}> when registering <{}>", strRefName, itemProvider.getName( ) );
+            LOGGER.warn( "Did not find admin user menu item provider named <{}> when registering <{}>", strRefName, itemProvider.getName( ) );
             _itemProviders.add( itemProvider );
         }
     }

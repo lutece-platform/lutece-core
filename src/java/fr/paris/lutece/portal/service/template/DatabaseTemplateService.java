@@ -36,13 +36,15 @@ package fr.paris.lutece.portal.service.template;
 import fr.paris.lutece.portal.business.template.DatabaseTemplateHome;
 import fr.paris.lutece.portal.service.editor.RichTextContentService;
 import fr.paris.lutece.portal.service.editor.RichTextParsingException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * This class provides methods to access templates stored in the database.
  */
 public final class DatabaseTemplateService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Instantiates a new database template service.
      */
@@ -83,7 +85,7 @@ public final class DatabaseTemplateService
             }
             catch( RichTextParsingException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
         return strTemplate;

@@ -49,7 +49,8 @@ import org.apache.commons.codec.DecoderException;
 import org.apache.commons.codec.binary.Hex;
 
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.CryptoService;
 import fr.paris.lutece.util.password.IPassword;
@@ -64,6 +65,7 @@ import jakarta.inject.Named;
 @Named (IPasswordFactory.BEAN_NAME)
 class PasswordFactory implements IPasswordFactory
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // storage types
     private static final String ERROR_PASSWORD_STORAGE = "Invalid stored password ";
     private static final String PBKDF2WITHHMACSHA1_STORAGE_TYPE = "PBKDF2";
@@ -138,7 +140,7 @@ class PasswordFactory implements IPasswordFactory
             }
             catch( NoSuchAlgorithmException e )
             {
-                AppLogService.error( "SHA1PRNG is not availabled. Picking the default SecureRandom.", e );
+                LOGGER.error( "SHA1PRNG is not availabled. Picking the default SecureRandom.", e );
                 rand = new SecureRandom( );
             }
             RANDOM = rand;

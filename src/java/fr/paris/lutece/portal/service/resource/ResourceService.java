@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.service.resource;
 
 import fr.paris.lutece.portal.service.cache.AbstractCacheableService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 import java.lang.reflect.InvocationTargetException;
@@ -51,6 +52,7 @@ import java.util.StringTokenizer;
  */
 public abstract class ResourceService extends AbstractCacheableService<String, Resource>
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constants
     private static final String DELIMITER = ",";
     private static final String UNDEFINED_SERVICE_NAME = "Undefined Service Name";
@@ -72,7 +74,7 @@ public abstract class ResourceService extends AbstractCacheableService<String, R
         }
         else
         {
-            AppLogService.error( "Resource service : Loaders property key is missing" );
+            LOGGER.error( "Resource service : Loaders property key is missing" );
         }
     }
 
@@ -165,7 +167,7 @@ public abstract class ResourceService extends AbstractCacheableService<String, R
         }
         catch( IllegalAccessException | InstantiationException | ClassNotFoundException | IllegalArgumentException | InvocationTargetException | NoSuchMethodException | SecurityException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
     }
 

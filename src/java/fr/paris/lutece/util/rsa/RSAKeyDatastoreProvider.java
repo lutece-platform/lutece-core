@@ -44,12 +44,14 @@ import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped
 public class RSAKeyDatastoreProvider implements IRSAKeyProvider 
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
 	private static final String DATASTORE_PUBLIC_KEY = "lutece.rsa.key.public";
     private static final String DATASTORE_PRIVATE_KEY = "lutece.rsa.key.private";
@@ -117,11 +119,11 @@ public class RSAKeyDatastoreProvider implements IRSAKeyProvider
 	        return;
 	    }
 
-	    AppLogService.info( "RSA keys already initialized by another instance, using the stored pair" );
+	    LOGGER.info( "RSA keys already initialized by another instance, using the stored pair" );
 
 	    if ( !waitForPrivateKey( ) )
 	    {
-	        AppLogService.error( "RSA public key stored without private key, a new key pair is stored" );
+	        LOGGER.error( "RSA public key stored without private key, a new key pair is stored" );
 	        DatastoreService.setDataValue( DATASTORE_PUBLIC_KEY, strPublic );
 	        DatastoreService.setDataValue( DATASTORE_PRIVATE_KEY, strPrivate );
 	    }

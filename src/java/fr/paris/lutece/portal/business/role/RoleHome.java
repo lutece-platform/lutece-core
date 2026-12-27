@@ -35,7 +35,8 @@ package fr.paris.lutece.portal.business.role;
 
 import fr.paris.lutece.api.user.User;
 import fr.paris.lutece.portal.business.user.AdminUser;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
 import fr.paris.lutece.util.ReferenceList;
@@ -50,6 +51,7 @@ import java.util.Collection;
 // TODO : change Role management (deletion of role 'none', manage role in mylutece exclusively)
 public final class RoleHome
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Properties
     private static final String PROPERTY_DEFAULT_ROLE_CODE = "defaultRole.code";
     private static final String PROPERTY_DEFAULT_ROLE_DESCRIPTION = "defaultRole.description";
@@ -76,7 +78,7 @@ public final class RoleHome
         if ( !role.getRole( ).equals( getDefaultRole( ).getRole( ) ) )
         {
             _dao.insert( role );
-            AppLogService.debug( "New role created : {}", ( ) -> role.getRole() );
+            LOGGER.debug( "New role created : {}", ( ) -> role.getRole() );
         }
 
         return role;
@@ -94,7 +96,7 @@ public final class RoleHome
         if ( !role.getRole( ).equals( getDefaultRole( ).getRole( ) ) )
         {
             _dao.store( role );
-            AppLogService.info( "Role {} updated", ( ) -> role.getRole() );
+            LOGGER.info( "Role {} updated", ( ) -> role.getRole() );
         }
 
         return role;
@@ -109,7 +111,7 @@ public final class RoleHome
     public static void remove( String strRole )
     {
         _dao.delete( strRole );
-        AppLogService.info( "Role {} removed", strRole );
+        LOGGER.info( "Role {} removed", strRole );
     }
 
     // /////////////////////////////////////////////////////////////////////////

@@ -46,7 +46,8 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.web.admin.AdminFeaturesPageJspBean;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -69,6 +70,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @Named
 public class PluginJspBean extends AdminFeaturesPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // //////////////////////////////////////////////////////////////////////////////
     // Constants
     public static final String RIGHT_MANAGE_PLUGINS = "CORE_PLUGINS_MANAGEMENT";
@@ -163,7 +165,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
 
             return AdminMessageService.getMessageUrl( request, PROPERTY_PLUGIN_INSTALL_ERROR, JSP_PATH+JSP_MANAGE_PLUGINS, AdminMessage.TYPE_STOP );
         }
@@ -196,7 +198,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         return getHomeUrl( request );
@@ -266,7 +268,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         return getHomeUrl( request );
@@ -451,7 +453,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
 
             if ( checkCoreMinCompatibility( minCoreVersion, coreVersion ) )
             {
-                AppLogService.debug( "Min core version ok : {}", plugin.getMinCoreVersion( ) );
+                LOGGER.debug( "Min core version ok : {}", plugin.getMinCoreVersion( ) );
                 bMin = true;
             }
         }
@@ -465,7 +467,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
 
             if ( checkCoreMaxCompatibility( maxCoreVersion, coreVersion ) )
             {
-                AppLogService.debug( "Max core version ok : {}", plugin.getMaxCoreVersion( ) );
+                LOGGER.debug( "Max core version ok : {}", plugin.getMaxCoreVersion( ) );
                 bMax = true;
             }
         }

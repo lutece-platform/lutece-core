@@ -36,7 +36,8 @@ package fr.paris.lutece.portal.service.filter;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -54,6 +55,7 @@ import jakarta.servlet.ServletContext;
 @ApplicationScoped
 public class FilterService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static ServletContext _context;
     private List<LuteceFilter> _listFilters = new ArrayList<>( );
 
@@ -106,7 +108,7 @@ public class FilterService
         }
         catch( ClassNotFoundException | IllegalAccessException | InstantiationException | InvocationTargetException | NoSuchMethodException e )
         {
-            AppLogService.error( "Error registering a filter : {}", e.getMessage( ), e );
+            LOGGER.error( "Error registering a filter : {}", e.getMessage( ), e );
         }
     }
 
@@ -149,20 +151,20 @@ public class FilterService
             }
             catch( Exception e )
             {
-                AppLogService.error( "Error execution init() method - Filter {}", filter.getName( ), e );
+                LOGGER.error( "Error execution init() method - Filter {}", filter.getName( ), e );
                 throw new LuteceInitException( "Error execution init() method - Filter " + filter.getName( ), e );
             }
         }
 
         sortFilters( );
 
-        if ( AppLogService.isDebugEnabled( ) )
+        if ( LOGGER.isDebugEnabled( ) )
         {
-            AppLogService.debug( "Displaying filters order" );
+            LOGGER.debug( "Displaying filters order" );
 
             for ( LuteceFilter filter : FilterService.getInstance( ).getFilters( ) )
             {
-                AppLogService.debug( "{} - order = {}", ( ) -> filter.getName( ), ( ) -> filter.getOrder( ) );
+                LOGGER.debug( "{} - order = {}", ( ) -> filter.getName( ), ( ) -> filter.getOrder( ) );
             }
         }
     }

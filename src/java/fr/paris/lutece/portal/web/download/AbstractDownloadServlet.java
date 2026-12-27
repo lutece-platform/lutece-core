@@ -51,12 +51,14 @@ import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.message.SiteMessageService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.web.PortalJspBean;
 
 public abstract class AbstractDownloadServlet extends HttpServlet
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 6622358100579620819L;
     private static final String MESSAGE_UNKNOWN_PROVIDER = "portal.file.download.provider.unknown";
     private static final String MESSAGE_UNKNOWN_FILE = "portal.file.download.file.unknown";
@@ -141,7 +143,7 @@ public abstract class AbstractDownloadServlet extends HttpServlet
 
         if ( provider == null )
         {
-            AppLogService.debug( "No file store service provider named {}", strProviderName );
+            LOGGER.debug( "No file store service provider named {}", strProviderName );
         }
 
         return provider;

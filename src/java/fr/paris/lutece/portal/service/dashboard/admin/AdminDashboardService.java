@@ -53,7 +53,8 @@ import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.dashboard.DashboardComponentEntry;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 /**
@@ -64,6 +65,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 @ApplicationScoped
 public class AdminDashboardService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * admindashboard.columnCount
      */
@@ -155,12 +157,12 @@ public class AdminDashboardService
             }
             else
             {
-                AppLogService.error( " Admin Dashboard Component not registered : {} : {}", entry.getName( ), entry.getComponentClass( ) );
+                LOGGER.error( " Admin Dashboard Component not registered : {} : {}", entry.getName( ), entry.getComponentClass( ) );
             }
         }
         catch( ClassNotFoundException | InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e )
         {
-            AppLogService.error( "Error registering an Admin DashboardComponent : {}", e.getMessage( ), e );
+            LOGGER.error( "Error registering an Admin DashboardComponent : {}", e.getMessage( ), e );
         }
     }
 
@@ -189,7 +191,7 @@ public class AdminDashboardService
 
         if ( CollectionUtils.isNotEmpty( listColumnDashboards ) )
         {
-            AppLogService.debug( "Reordering admin dashboard column {}", ( ) -> dashboard.getZone( ) );
+            LOGGER.debug( "Reordering admin dashboard column {}", ( ) -> dashboard.getZone( ) );
 
             // sort by order
             Collections.sort( listColumnDashboards );
@@ -220,13 +222,13 @@ public class AdminDashboardService
         {
             // create dashboard
             AdminDashboardHome.create( dashboard );
-            AppLogService.debug( "Admin Dashboard {} created : column = {}, order = {}",  ( ) -> dashboard.getName( ),  ( ) -> dashboard.getZone( ),  ( ) -> dashboard.getOrder( ) );
+            LOGGER.debug( "Admin Dashboard {} created : column = {}, order = {}",  ( ) -> dashboard.getName( ),  ( ) -> dashboard.getZone( ),  ( ) -> dashboard.getOrder( ) );
         }
         else
         {
             // update dashboard
             AdminDashboardHome.update( dashboard );
-            AppLogService.debug( "Admin Dashboard {} updated : column = {}, order = {}",  ( ) -> dashboard.getName( ),  ( ) -> dashboard.getZone( ),  ( ) -> dashboard.getOrder( ) );
+            LOGGER.debug( "Admin Dashboard {} updated : column = {}, order = {}",  ( ) -> dashboard.getName( ),  ( ) -> dashboard.getZone( ),  ( ) -> dashboard.getOrder( ) );
         }
     }
 

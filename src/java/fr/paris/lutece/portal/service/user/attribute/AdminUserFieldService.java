@@ -58,7 +58,8 @@ import fr.paris.lutece.portal.business.user.attribute.AdminUserFieldHome;
 import fr.paris.lutece.portal.business.user.attribute.IAttribute;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
 
@@ -69,6 +70,7 @@ import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
  */
 public final class AdminUserFieldService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_IMAGE_MAX_PIXELS = "lutece.admin.user.attribute.image.maxPixels";
     private static final long DEFAULT_IMAGE_MAX_PIXELS = 25_000_000L;
 
@@ -280,7 +282,7 @@ public final class AdminUserFieldService
                 if ( userField != null )
                 {
                     AdminUserFieldHome.create( userField );
-                    AppLogService.debug( "User field created for user with id = {} : id = {} ", ( ) ->  user.getUserId( ), ( ) ->  userField.getIdUserField( ) );
+                    LOGGER.debug( "User field created for user with id = {} : id = {} ", ( ) ->  user.getUserId( ), ( ) ->  userField.getIdUserField( ) );
                 }
             }
         }

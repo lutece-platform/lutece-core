@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.web.l10n;
 
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.http.SessionAttributeCache;
 import java.util.ArrayList;
@@ -51,6 +52,7 @@ import jakarta.servlet.http.HttpSession;
  */
 public final class LocaleService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String ATTRIBUTE_SELECTED_LOCALE = "LUTECE_ATTRIBUTE_USER_SELECTED_LOCALE";
     private static final String DSKEY_LANGUAGE_DEFAULT = "portal.site.site_property.locale.default";
     private static final String PROPERTY_LANG_LIST = "lutece.i18n.availableLocales";
@@ -130,7 +132,7 @@ public final class LocaleService
                     if ( strISOLang.equals( dsLang ) )
                     {
                         _locale = new Locale( dsLang );
-                        AppLogService.info( "LocaleService : default locale set to : {}", dsLang );
+                        LOGGER.info( "LocaleService : default locale set to : {}", dsLang );
 
                         return _locale;
                     }
@@ -139,7 +141,7 @@ public final class LocaleService
 
             // otherwise, get the default locale from properties
             _locale = new Locale( AppPropertiesService.getProperty( PROPERTY_LANG_DEFAULT ) );
-            AppLogService.error( "LocaleService : invalid defined locale {} - default set to {}", dsLang, _locale.getLanguage( ) );
+            LOGGER.error( "LocaleService : invalid defined locale {} - default set to {}", dsLang, _locale.getLanguage( ) );
 
             return _locale;
         }

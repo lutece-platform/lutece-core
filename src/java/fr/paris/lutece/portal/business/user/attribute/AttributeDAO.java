@@ -35,7 +35,8 @@ package fr.paris.lutece.portal.business.user.attribute;
 
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -53,6 +54,7 @@ import java.util.Locale;
 @ApplicationScoped
 public class AttributeDAO implements IAttributeDAO
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // NEW POSITION
     private static final String SQL_QUERY_NEW_POSITION = "SELECT MAX(attribute_position)" + " FROM core_attribute ";
 
@@ -129,7 +131,7 @@ public class AttributeDAO implements IAttributeDAO
                 }
                 catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    AppLogService.error( e.getMessage( ), e );
+                    LOGGER.error( e.getMessage( ), e );
                 }
 
                 if ( attribute != null )
@@ -251,7 +253,7 @@ public class AttributeDAO implements IAttributeDAO
                 }
                 catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    AppLogService.error( e.getMessage( ), e );
+                    LOGGER.error( e.getMessage( ), e );
                 }
 
                 if ( attribute != null )
@@ -309,7 +311,7 @@ public class AttributeDAO implements IAttributeDAO
                 }
                 catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    AppLogService.error( e.getMessage( ), e );
+                    LOGGER.error( e.getMessage( ), e );
                 }
 
                 if ( attribute != null )
@@ -361,7 +363,7 @@ public class AttributeDAO implements IAttributeDAO
                 }
                 catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    AppLogService.error( e.getMessage( ), e );
+                    LOGGER.error( e.getMessage( ), e );
                 }
 
                 if ( attribute != null )

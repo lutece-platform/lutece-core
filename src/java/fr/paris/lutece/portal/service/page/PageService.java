@@ -81,7 +81,6 @@ import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.RemovalListenerService;
@@ -99,6 +98,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Named("pageService")
 public class PageService implements IPageService, ImageResourceProvider
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // //////////////////////////////////////////////////////////////////////////
     // Variables
 
@@ -234,7 +234,7 @@ public class PageService implements IPageService, ImageResourceProvider
         }
         catch( NumberFormatException nfe )
         {
-            AppLogService.error( "PageService.getPage() : {}", nfe.getLocalizedMessage( ), nfe );
+            LOGGER.error( "PageService.getPage() : {}", nfe.getLocalizedMessage( ), nfe );
 
             throw new PageNotFoundException( );
         }
@@ -252,7 +252,7 @@ public class PageService implements IPageService, ImageResourceProvider
             }
             catch( IOException e )
             {
-                AppLogService.error( "Error on sendRedirect for {}", strPage );
+                LOGGER.error( "Error on sendRedirect for {}", strPage );
             }
         }
 
@@ -390,7 +390,7 @@ public class PageService implements IPageService, ImageResourceProvider
         }
         catch( NumberFormatException nfc )
         {
-            AppLogService.info( "Invalid page_id parameter: {}", ( ) -> SecurityUtil.logForgingProtect( String.valueOf( strIdPage ) ) );
+            LOGGER.info( "Invalid page_id parameter: {}", ( ) -> SecurityUtil.logForgingProtect( String.valueOf( strIdPage ) ) );
             throw new PageNotFoundException( );
         }
 

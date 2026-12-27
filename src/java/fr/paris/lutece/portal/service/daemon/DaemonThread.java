@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.service.daemon;
 
 import fr.paris.lutece.portal.service.plugin.PluginService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.Dependent;
 
 import java.util.Date;
@@ -45,6 +46,7 @@ import java.util.Date;
 @Dependent
 public class DaemonThread implements Runnable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     private DaemonEntry _entry;
     private String _strDaemonName;
@@ -124,7 +126,7 @@ public class DaemonThread implements Runnable
                 // a failure of the daemon itself is already logged by DaemonRunner
                 if ( !bRunning )
                 {
-                    AppLogService.error( "Could not process Daemon: {}", _entry.getId( ), t );
+                    LOGGER.error( "Could not process Daemon: {}", _entry.getId( ), t );
                 }
             }
 
@@ -133,7 +135,7 @@ public class DaemonThread implements Runnable
         else
         {
             // A run already planned when the daemon was stopped: a normal race, not an error
-            AppLogService.info( "Daemon's {} run not processed because it has been stopped. Will unschedule.", _entry.getId( ) );
+            LOGGER.info( "Daemon's {} run not processed because it has been stopped. Will unschedule.", _entry.getId( ) );
             AppDaemonService.cancelScheduledThread( _entry.getId( ) );
         }
     }

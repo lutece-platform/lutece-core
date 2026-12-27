@@ -162,7 +162,7 @@ public class DaemonThreadTest extends LuteceTestCase
         DaemonEntry entry = countingEntry( "junitFailingDaemon" );
         CountingDaemon daemon = (CountingDaemon) entry.getDaemon( );
 
-        try ( LogCapture log = new LogCapture( "lutece.daemon.junitFailingDaemon" ); LogCapture logErrors = new LogCapture( "lutece.application" ) )
+        try ( LogCapture log = new LogCapture( "lutece.daemon.junitFailingDaemon" ); LogCapture logErrors = new LogCapture( DaemonRunner.class.getName( ) ) )
         {
             daemon._bThrow = true;
             entry.getDaemonThread( ).run( );

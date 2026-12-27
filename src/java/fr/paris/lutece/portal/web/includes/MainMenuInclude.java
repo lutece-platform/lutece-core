@@ -37,7 +37,8 @@ import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import fr.paris.lutece.portal.service.content.PageData;
 import fr.paris.lutece.portal.service.includes.PageInclude;
 import fr.paris.lutece.portal.service.portal.PortalMenuService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.web.constants.Markers;
 import fr.paris.lutece.portal.web.constants.Parameters;
 
@@ -51,6 +52,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class MainMenuInclude implements PageInclude
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Substitue specific Freemarker markers in the page template.
      * 
@@ -75,7 +77,7 @@ public class MainMenuInclude implements PageInclude
             }
             catch( NumberFormatException nfe )
             {
-                AppLogService.info( "MainMenuInclude.fillTemplate() : {}", nfe.getLocalizedMessage( ) );
+                LOGGER.info( "MainMenuInclude.fillTemplate() : {}", nfe.getLocalizedMessage( ) );
                 nCurrentPageId = 0;
             }
             

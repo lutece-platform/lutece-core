@@ -56,7 +56,8 @@ import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFileHome;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.stream.StreamUtil;
 
@@ -66,6 +67,7 @@ import fr.paris.lutece.util.stream.StreamUtil;
  */
 public abstract class CSVReaderService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String MESSAGE_NO_FILE_FOUND = "portal.util.message.noFileFound";
     private static final String MESSAGE_ERROR_READING_FILE = "portal.util.message.errorReadingFile";
     private static final String MESSAGE_ERROR_NUMBER_COLUMNS = "portal.xsl.message.errorNumberColumns";
@@ -175,7 +177,7 @@ public abstract class CSVReaderService
             }
             catch( IOException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
 
             if ( inputStreamReader != null )
@@ -232,7 +234,7 @@ public abstract class CSVReaderService
         }
         catch( IOException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         List<CSVMessageDescriptor> listErrors = new ArrayList<>( );
@@ -358,7 +360,7 @@ public abstract class CSVReaderService
             }
             catch( IOException | CsvValidationException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
 
                 CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, 1,
                         I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
@@ -391,7 +393,7 @@ public abstract class CSVReaderService
                 }
                 catch( IOException | CsvValidationException e )
                 {
-                    AppLogService.error( e.getMessage( ), e );
+                    LOGGER.error( e.getMessage( ), e );
 
                     CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
                             I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
@@ -467,7 +469,7 @@ public abstract class CSVReaderService
                 {
                     strLine = null;
                     // the file comes from the user, who gets a message for this line
-                    AppLogService.info( "CSV import, line {} cannot be read: {}", nLineNumber, e.getClass( ).getSimpleName( ) );
+                    LOGGER.info( "CSV import, line {} cannot be read: {}", nLineNumber, e.getClass( ).getSimpleName( ) );
 
                     CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
                             I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
@@ -538,7 +540,7 @@ public abstract class CSVReaderService
                 }
                 catch( Exception e )
                 {
-                    AppLogService.error( e.getMessage( ), e );
+                    LOGGER.error( e.getMessage( ), e );
 
                     CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
                             I18nService.getLocalizedString( MESSAGE_UNKOWN_ERROR, locale ) );

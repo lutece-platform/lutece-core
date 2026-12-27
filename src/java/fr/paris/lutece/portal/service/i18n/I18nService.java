@@ -35,7 +35,6 @@ package fr.paris.lutece.portal.service.i18n;
 
 import fr.paris.lutece.portal.service.cache.CacheConfigUtil;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.PathNotFoundException;
@@ -76,6 +75,7 @@ import org.apache.logging.log4j.Logger;
  */
 public final class I18nService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String FORMAT_PACKAGE_PORTAL_RESOURCES_LOCATION = "fr.paris.lutece.portal.resources.{0}_messages";
     private static final String FORMAT_PACKAGE_PLUGIN_RESOURCES_LOCATION = "fr.paris.lutece.plugins.{0}.resources.{0}_messages";
     private static final String FORMAT_PACKAGE_MODULE_RESOURCES_LOCATION = "fr.paris.lutece.plugins.{0}.modules.{1}.resources.{1}_messages";
@@ -104,11 +104,11 @@ public final class I18nService
         catch( AppException e )
         {
             // the key is unknown. Message override will be deactivated
-            AppLogService.getLogger( ).warn( "property {} is undefined. Message overriding will be disabled.", PROPERTY_PATH_OVERRIDE);
+            LOGGER.warn( "property {} is undefined. Message overriding will be disabled.", PROPERTY_PATH_OVERRIDE);
 
         }catch( PathNotFoundException e ){
-            AppLogService.getLogger( ).warn( "Absolute Path not found with the relative path : {}", AppPropertiesService.getProperty(PROPERTY_PATH_OVERRIDE));
-            AppLogService.debug( "Debug details for the undefined property issue.", e);
+            LOGGER.warn( "Absolute Path not found with the relative path : {}", AppPropertiesService.getProperty(PROPERTY_PATH_OVERRIDE));
+            LOGGER.debug( "Debug details for the undefined property issue.", e);
         }
 
         URL [ ] overrideURL = null;
@@ -123,7 +123,7 @@ public final class I18nService
             }
             catch( MalformedURLException e )
             {
-                AppLogService.error( "Error initializing message overriding: {}", e.getMessage( ), e );
+                LOGGER.error( "Error initializing message overriding: {}", e.getMessage( ), e );
             }
         }
 
@@ -259,8 +259,8 @@ public final class I18nService
         }
         catch( Exception e )
         {
-            AppLogService.getLogger().warn( "Error localizing key : {} ", strKey );
-            AppLogService.getLogger().debug( "Error localizing key : {} ", strKey, e );
+            LOGGER.warn( "Error localizing key : {} ", strKey );
+            LOGGER.debug( "Error localizing key : {} ", strKey, e );
 
         }
 
@@ -582,7 +582,7 @@ public final class I18nService
             catch( IOException | RuntimeException e )
             {
                 String strSuffix = "java.properties".equals( strFormat ) ? "properties" : "class";
-                AppLogService.error( "The messages file {} could not be loaded and is ignored: {}",
+                LOGGER.error( "The messages file {} could not be loaded and is ignored: {}",
                         toResourceName( toBundleName( strBaseName, locale ), strSuffix ), e.getMessage( ) );
                 throw e;
             }

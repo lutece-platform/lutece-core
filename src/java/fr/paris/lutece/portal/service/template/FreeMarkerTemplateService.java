@@ -37,7 +37,8 @@ import fr.paris.lutece.portal.business.template.AutoImport;
 import fr.paris.lutece.portal.business.template.AutoInclude;
 import fr.paris.lutece.portal.business.template.CommonsImport;
 import fr.paris.lutece.portal.business.template.CommonsInclude;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.date.DateUtil;
@@ -52,6 +53,7 @@ import java.util.Map;
  */
 public class FreeMarkerTemplateService extends AbstractFreeMarkerTemplateService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_TEMPLATE_UPDATE_DELAY = "service.freemarker.templateUpdateDelay";
     private static final String PROPERTY_TEMPLATE_AUTO_ESCAPE = "service.freemarker.templateAutoEscape";
     private static final int TEMPLATE_UPDATE_DELAY = AppPropertiesService.getPropertyInt( PROPERTY_TEMPLATE_UPDATE_DELAY, 5 );
@@ -85,7 +87,7 @@ public class FreeMarkerTemplateService extends AbstractFreeMarkerTemplateService
     {
         if ( !AppPropertiesService.getPropertyBoolean( PROPERTY_TEMPLATE_AUTO_ESCAPE, true ) )
         {
-            AppLogService.error( "{}=false is no longer supported and is ignored: FreeMarker HTML auto-escaping is always on", PROPERTY_TEMPLATE_AUTO_ESCAPE );
+            LOGGER.error( "{}=false is no longer supported and is ignored: FreeMarker HTML auto-escaping is always on", PROPERTY_TEMPLATE_AUTO_ESCAPE );
         }
 
         return true;

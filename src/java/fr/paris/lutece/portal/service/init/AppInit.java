@@ -76,7 +76,6 @@ import fr.paris.lutece.portal.service.search.IndexationService;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.servlet.ServletService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.bean.BeanUtil;
@@ -88,6 +87,7 @@ import fr.paris.lutece.util.bean.BeanUtil;
  */
 public final class AppInit
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String FILE_PROPERTIES_DATABASE = "db.properties";
     private static final String PATH_TEMPLATES = "/WEB-INF/templates/";
     static final String LOGGER_LUTECE_INIT = "lutece.init";
@@ -665,7 +665,7 @@ public final class AppInit
 			sbBaseUrl.append(InetAddress.getLocalHost().getCanonicalHostName( ))
 					.append(":").append(AppPropertiesService.getProperty("http.port","port"));
 		} catch (UnknownHostException e) {
-			AppLogService.error(e.getMessage(),e);
+			LOGGER.error(e.getMessage(),e);
 		}
         if ( context != null )
         {

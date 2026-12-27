@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.service.init.LogCapture;
@@ -58,9 +59,9 @@ public class RepeatedErrorLogTest extends LuteceTestCase
     @Test
     public void testFirstTenthHundredth( )
     {
-        RepeatedErrorLog errors = new RepeatedErrorLog( _clock::get );
+        RepeatedErrorLog errors = new RepeatedErrorLog( LogManager.getLogger( ), _clock::get );
 
-        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        try ( LogCapture log = new LogCapture( RepeatedErrorLogTest.class.getName( ) ) )
         {
             for ( int i = 0; i < 100; i++ )
             {
@@ -77,9 +78,9 @@ public class RepeatedErrorLogTest extends LuteceTestCase
     @Test
     public void testWrittenAgainAfterFifteenMinutes( )
     {
-        RepeatedErrorLog errors = new RepeatedErrorLog( _clock::get );
+        RepeatedErrorLog errors = new RepeatedErrorLog( LogManager.getLogger( ), _clock::get );
 
-        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        try ( LogCapture log = new LogCapture( RepeatedErrorLogTest.class.getName( ) ) )
         {
             errors.error( KEY, MESSAGE, new IllegalStateException( ) );
             _clock.addAndGet( Duration.ofMinutes( 14 ).toNanos( ) );
@@ -94,9 +95,9 @@ public class RepeatedErrorLogTest extends LuteceTestCase
     @Test
     public void testNewConditionIsWrittenAtOnce( )
     {
-        RepeatedErrorLog errors = new RepeatedErrorLog( _clock::get );
+        RepeatedErrorLog errors = new RepeatedErrorLog( LogManager.getLogger( ), _clock::get );
 
-        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        try ( LogCapture log = new LogCapture( RepeatedErrorLogTest.class.getName( ) ) )
         {
             errors.error( KEY, MESSAGE, new IllegalStateException( ) );
             errors.error( KEY, MESSAGE, new IllegalStateException( new IllegalArgumentException( ) ) );
@@ -110,9 +111,9 @@ public class RepeatedErrorLogTest extends LuteceTestCase
     @Test
     public void testNumberOfKeysIsBoundedAndNothingIsLost( )
     {
-        RepeatedErrorLog errors = new RepeatedErrorLog( _clock::get );
+        RepeatedErrorLog errors = new RepeatedErrorLog( LogManager.getLogger( ), _clock::get );
 
-        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        try ( LogCapture log = new LogCapture( RepeatedErrorLogTest.class.getName( ) ) )
         {
             for ( int i = 0; i < 100; i++ )
             {

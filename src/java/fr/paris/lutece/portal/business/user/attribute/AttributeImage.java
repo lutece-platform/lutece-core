@@ -44,7 +44,8 @@ import fr.paris.lutece.portal.service.fileupload.FileUploadService;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
 import fr.paris.lutece.util.filesystem.FileSystemUtil;
@@ -73,6 +74,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @ApplicationScoped
 public class AttributeImage extends AbstractAttribute
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constants
     private static final String EMPTY_STRING = "";
     private static final String CONSTANT_UNDERSCORE = "_";
@@ -354,7 +356,7 @@ public class AttributeImage extends AbstractAttribute
     	}
     	catch( FileServiceException e )
     	{
-    		AppLogService.error( "Unable to get file for user field with id="+userField.getIdUserField( ) );
+    		LOGGER.error( "Unable to get file for user field with id="+userField.getIdUserField( ) );
     		throw new AppException( e.getMessage( ), e );
     	}
     }

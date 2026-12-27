@@ -65,7 +65,8 @@ import fr.paris.lutece.portal.business.indexeraction.IndexerActionHome;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
@@ -74,6 +75,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
  */
 public final class IndexationService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constants corresponding to the variables defined in the lutece.properties file
     public static final String PATH_INDEX = "search.lucene.indexPath";
     public static final String PATH_INDEX_IN_WEBAPP = "search.lucene.indexInWebapp";
@@ -169,7 +171,7 @@ public final class IndexationService
             }
             else
             {
-                AppLogService.error( "Search indexer {} could not be be unregistered", ( ) -> indexer.getName( ) );
+                LOGGER.error( "Search indexer {} could not be be unregistered", ( ) -> indexer.getName( ) );
             }
         }
     }
@@ -243,7 +245,7 @@ public final class IndexationService
             }
             catch( IOException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
 
             try
@@ -255,7 +257,7 @@ public final class IndexationService
             }
             catch( IOException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
 
@@ -522,7 +524,7 @@ public final class IndexationService
 
         _sbLogs.append( "\r\n" );
 
-        AppLogService.error( "Indexing error : {}", e.getMessage( ), e );
+        LOGGER.error( "Indexing error : {}", e.getMessage( ), e );
     }
 
     /**

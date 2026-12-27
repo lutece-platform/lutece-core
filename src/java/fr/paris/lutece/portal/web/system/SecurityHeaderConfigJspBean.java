@@ -50,7 +50,8 @@ import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderConfigService;
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.util.mvc.admin.MVCAdminJspBean;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
@@ -67,6 +68,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Controller( controllerJsp = "ModifySecurityHeaderConfig.jsp", controllerPath = "jsp/admin/system/", right = "CORE_SECURITY_HEADER_MANAGEMENT", securityTokenEnabled = true )
 public class SecurityHeaderConfigJspBean extends MVCAdminJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	// Rights
     public static final String RIGHT_SECURITY_HEADER_MANAGEMENT = "CORE_SECURITY_HEADER_MANAGEMENT";
 	
@@ -335,7 +337,7 @@ public class SecurityHeaderConfigJspBean extends MVCAdminJspBean
 		
 		if ( !StringUtils.isNumeric( securityHeaderConfigItemId ) )
         {
-            AppLogService.error( " {} is not a valid security header config item id.", ( ) -> SecurityUtil.logForgingProtect( securityHeaderConfigItemId ) );
+            LOGGER.error( " {} is not a valid security header config item id.", ( ) -> SecurityUtil.logForgingProtect( securityHeaderConfigItemId ) );
 
             return getManageSecurityHeaders( request );
         }		
@@ -344,7 +346,7 @@ public class SecurityHeaderConfigJspBean extends MVCAdminJspBean
 		
 		if ( securityHeaderConfigItem == null )
         {
-            AppLogService.error( " {} is not a valid security header config item id.", ( ) -> SecurityUtil.logForgingProtect( securityHeaderConfigItemId ) );
+            LOGGER.error( " {} is not a valid security header config item id.", ( ) -> SecurityUtil.logForgingProtect( securityHeaderConfigItemId ) );
         
             return getManageSecurityHeaders( request );
         }

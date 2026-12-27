@@ -40,7 +40,8 @@ import fr.paris.lutece.portal.service.file.FileServiceException;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.util.AppException;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.literal.NamedLiteral;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Named;
@@ -54,6 +55,7 @@ import java.util.List;
  */
 public final class AdminUserFieldHome
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static IAdminUserFieldDAO _dao = CDI.current().select( IAdminUserFieldDAO.class ).get( );
     private static IFileStoreServiceProvider _fileStoreService = CDI.current().select( IFileStoreServiceProvider.class, NamedLiteral.of( "defaultDatabaseFileStoreProvider" ) ).get( );
 
@@ -92,13 +94,13 @@ public final class AdminUserFieldHome
         	}
         	catch( FileServiceException e )
         	{
-        		AppLogService.error( "Unable to create a file for user field with id="+userField.getIdUserField( ) );
+        		LOGGER.error( "Unable to create a file for user field with id="+userField.getIdUserField( ) );
         		throw new AppException( e.getMessage( ), e );
         	}
         }
 
         _dao.insert( userField );
-        AppLogService.getLogger( ).debug( "Field created for user with user id = {} : field id = {}", ( ) -> userField.getUser( ).getUserId( ), ( ) -> userField.getIdUserField( ) );
+        LOGGER.debug( "Field created for user with user id = {} : field id = {}", ( ) -> userField.getUser( ).getUserId( ), ( ) -> userField.getIdUserField( ) );
     }
 
     /**
@@ -135,13 +137,13 @@ public final class AdminUserFieldHome
             	}
             	catch( FileServiceException e )
             	{
-            		AppLogService.error( "Unable to delete a file for user field with id="+userField.getIdUserField( ) );
+            		LOGGER.error( "Unable to delete a file for user field with id="+userField.getIdUserField( ) );
             		throw new AppException( e.getMessage( ), e );
             	}
             }
             
             _dao.delete( userField.getIdUserField( ) );
-            AppLogService.debug(  "User field removed for user with user id = {} : field id = {}", ( ) -> userField.getUser( ).getUserId( ), ( ) -> userField.getIdUserField( ) );
+            LOGGER.debug(  "User field removed for user with user id = {} : field id = {}", ( ) -> userField.getUser( ).getUserId( ), ( ) -> userField.getIdUserField( ) );
         }
     }
 
@@ -154,7 +156,7 @@ public final class AdminUserFieldHome
     public static void removeUserFieldsFromIdField( int nIdField )
     {
         _dao.deleteUserFieldsFromIdField( nIdField );
-        AppLogService.info( "User field with field id = {} removed", nIdField);
+        LOGGER.info( "User field with field id = {} removed", nIdField);
     }
 
     /**

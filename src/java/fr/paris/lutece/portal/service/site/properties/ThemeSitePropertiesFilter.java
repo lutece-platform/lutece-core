@@ -44,7 +44,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.paris.lutece.portal.business.style.Theme;
 import fr.paris.lutece.portal.service.datastore.LocalizedData;
 import fr.paris.lutece.portal.service.datastore.LocalizedDataGroup;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.PathNotFoundException;
 
@@ -68,6 +69,7 @@ import fr.paris.lutece.portal.service.util.PathNotFoundException;
  */
 public final class ThemeSitePropertiesFilter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** The name of the theme configuration file, in the theme skin directory */
     public static final String THEME_CONFIG_FILE = "theme.json";
 
@@ -170,7 +172,7 @@ public final class ThemeSitePropertiesFilter
         }
         catch( IOException e )
         {
-            AppLogService.error( "Unable to read the theme configuration file {} : {}", file.getPath( ), e.getMessage( ), e );
+            LOGGER.error( "Unable to read the theme configuration file {} : {}", file.getPath( ), e.getMessage( ), e );
 
             return null;
         }

@@ -46,7 +46,8 @@ import org.jsoup.safety.Safelist;
 import fr.paris.lutece.portal.service.html.XSSSanitizerException;
 import fr.paris.lutece.portal.service.html.XSSSanitizerService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import freemarker.core.TemplateHTMLOutputModel;
 import jakarta.enterprise.inject.spi.CDI;
 
@@ -57,6 +58,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public class RichTextContentService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** A character no content holds (private use area), marking the line breaks while the tags are removed */
     private static final String LINE_BREAK = "\uE000";
     private static List<IRichTextContentParser> _parsers = CDI.current( ).select( IRichTextContentParser.class ).stream( ).collect( Collectors.toList( ) );
@@ -125,7 +127,7 @@ public class RichTextContentService
         }
         catch( RichTextParsingException | RuntimeException e )
         {
-            AppLogService.error( "Rich text content rendered as text: it could not be converted or sanitized", e );
+            LOGGER.error( "Rich text content rendered as text: it could not be converted or sanitized", e );
             return HtmlMarkup.of( StringEscapeUtils.escapeHtml4( content ) );
         }
     }

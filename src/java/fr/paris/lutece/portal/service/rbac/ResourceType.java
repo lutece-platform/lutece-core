@@ -35,7 +35,8 @@ package fr.paris.lutece.portal.service.rbac;
 
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.i18n.Localizable;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.Collection;
@@ -49,6 +50,7 @@ import java.util.Map;
  */
 public class ResourceType implements Localizable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private String _strResourceTypeKey;
     private String _strResourceTypeLabel;
     private Map<String, Permission> _mapPermissions;
@@ -189,7 +191,7 @@ public class ResourceType implements Localizable
         }
         catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         return null;

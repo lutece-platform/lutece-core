@@ -35,7 +35,8 @@ package fr.paris.lutece.portal.business.dashboard;
 
 import fr.paris.lutece.portal.service.dashboard.IDashboardComponent;
 import fr.paris.lutece.portal.service.dashboard.admin.IAdminDashboardComponent;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -50,6 +51,7 @@ import java.util.List;
 @ApplicationScoped
 public class AdminDashboardDAO implements IAdminDashboardDAO
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String LOG_ERROR_NOT_FOUND = "Admindashboard named {} not found";
     private static final String SQL_QUERY_MAX_ORDER = "SELECT max(dashboard_order) FROM core_admin_dashboard";
     private static final String SQL_QUERY_MAX_ORDER_COLUMN = SQL_QUERY_MAX_ORDER + " WHERE dashboard_column = ? ";
@@ -155,7 +157,7 @@ public class AdminDashboardDAO implements IAdminDashboardDAO
                 }
                 else
                 {
-                    AppLogService.error( LOG_ERROR_NOT_FOUND, strBeanName );
+                    LOGGER.error( LOG_ERROR_NOT_FOUND, strBeanName );
                 }
             }
 
@@ -191,7 +193,7 @@ public class AdminDashboardDAO implements IAdminDashboardDAO
                 }
                 else
                 {
-                    AppLogService.error( LOG_ERROR_NOT_FOUND, strBeanName );
+                    LOGGER.error( LOG_ERROR_NOT_FOUND, strBeanName );
                 }
             }
 
@@ -279,7 +281,7 @@ public class AdminDashboardDAO implements IAdminDashboardDAO
                 }
                 else
                 {
-                    AppLogService.error( LOG_ERROR_NOT_FOUND, strBeanName );
+                    LOGGER.error( LOG_ERROR_NOT_FOUND, strBeanName );
                 }
             }
 

@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.util.sort;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.Serializable;
 
@@ -50,6 +51,7 @@ import org.apache.commons.lang3.StringUtils;
  */
 public class AttributeComparator implements Comparator<Object>, Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 8552197766086300259L;
     private String _strSortedAttribute;
     private boolean _bIsASC;
@@ -110,7 +112,7 @@ public class AttributeComparator implements Comparator<Object>, Serializable
         }
         catch( IllegalArgumentException | IllegalAccessException | InvocationTargetException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         if ( !_bIsASC )
@@ -201,7 +203,7 @@ public class AttributeComparator implements Comparator<Object>, Serializable
             if ( !_bUnknownAttributeLogged )
             {
                 _bUnknownAttributeLogged = true;
-                AppLogService.info( "Sort on an unknown attribute: {}", ( ) -> fr.paris.lutece.util.http.SecurityUtil
+                LOGGER.info( "Sort on an unknown attribute: {}", ( ) -> fr.paris.lutece.util.http.SecurityUtil
                         .logForgingProtect( StringUtils.abbreviate( _strSortedAttribute, 100 ) ) );
             }
         }

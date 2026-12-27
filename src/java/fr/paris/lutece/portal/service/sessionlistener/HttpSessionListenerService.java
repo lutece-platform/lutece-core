@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.service.sessionlistener;
 
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ import jakarta.servlet.http.HttpSessionListener;
  */
 public final class HttpSessionListenerService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final List<HttpSessionListener> LIST_LISTENERS = new ArrayList<>( );
 
     /**
@@ -76,7 +78,7 @@ public final class HttpSessionListenerService
         }
         catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            AppLogService.error( "Error registering the listener {} : {}", strListenerClass, e.getMessage( ), e );
+            LOGGER.error( "Error registering the listener {} : {}", strListenerClass, e.getMessage( ), e );
         }
     }
 

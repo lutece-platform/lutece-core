@@ -62,7 +62,8 @@ import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.LocalVariables;
 import fr.paris.lutece.portal.service.security.SecurityTokenHandler;
@@ -88,6 +89,7 @@ import fr.paris.lutece.portal.service.datastore.DatastoreService;
  */
 public abstract class PortletJspBean extends AdminFeaturesPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // //////////////////////////////////////////////////////////////////////////
     // Constants
     public static final String RIGHT_MANAGE_ADMIN_SITE = "CORE_ADMIN_SITE";
@@ -267,7 +269,7 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
             Plugin xmltransformerPlugin = PluginService.getPlugin( PLUGIN_XMLTRANSFORMER ); 
             if (null == xmltransformerPlugin || !xmltransformerPlugin.isInstalled( ))
             {
-                AppLogService.info( "Warning: XSL rendering not available. Please consider installing the XML transformer plugin (xmltransformer)." );
+                LOGGER.info( "Warning: XSL rendering not available. Please consider installing the XML transformer plugin (xmltransformer)." );
             }
             return AdminMessageService.getMessageUrl( request, Messages.MANDATORY_FIELDS, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );
         }
@@ -287,7 +289,7 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NumberFormatException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
 
             return AdminMessageService.getMessageUrl( request, MESSAGE_INVALID_PAGE_ID, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );
         }
@@ -448,7 +450,7 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
 
         if ( !bAllowed )
         {
-            AppLogService.info( "Portlet action refused: user {} may not {} a portlet of type {} on the pages {}", user, strPermission, strPortletTypeId,
+            LOGGER.info( "Portlet action refused: user {} may not {} a portlet of type {} on the pages {}", user, strPermission, strPortletTypeId,
                     java.util.Arrays.toString( pageIds ) );
 
             return AdminMessageService.getMessageUrl( request, Messages.USER_ACCESS_DENIED, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );

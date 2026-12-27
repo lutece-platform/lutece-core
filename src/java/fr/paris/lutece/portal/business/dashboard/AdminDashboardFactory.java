@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.business.dashboard;
 
 import fr.paris.lutece.portal.service.dashboard.admin.IAdminDashboardComponent;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,6 +48,7 @@ import java.util.Map;
  */
 public final class AdminDashboardFactory
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static Map<String, IAdminDashboardComponent> _mapAdminDashboardComponents = new HashMap<>( );
 
     /**
@@ -70,7 +72,7 @@ public final class AdminDashboardFactory
 
         if ( _mapAdminDashboardComponents.containsKey( strName ) )
         {
-            AppLogService.error( "Error while registering admin dashboard for {} class= {}, factory already contains class= {} ", strName,
+            LOGGER.error( "Error while registering admin dashboard for {} class= {}, factory already contains class= {} ", strName,
                     adminDashboardComponent.getClass( ), _mapAdminDashboardComponents.get( strName ) );
 
             return false;

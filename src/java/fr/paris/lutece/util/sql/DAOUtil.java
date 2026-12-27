@@ -67,7 +67,6 @@ import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.database.PluginConnectionService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.NoDatabaseException;
 import jakarta.enterprise.inject.spi.CDI;
 
@@ -78,6 +77,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public class DAOUtil implements AutoCloseable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String MSG_EXCEPTION_SELECT_ERROR = "Error selecting row id : ";
     private static final String DEFAULT_MODULE_NAME = "lutece";
     private static final String LOGGER_DEBUG_SQL = "lutece.debug.sql.";
@@ -686,7 +686,7 @@ public class DAOUtil implements AutoCloseable
         }
         else
         {
-            AppLogService.getLogger( ).warn( "The statement could not be closed - plugin : {} - SQL statement : {}", _strPluginName, _strSQL, e );
+            LOGGER.warn( "The statement could not be closed - plugin : {} - SQL statement : {}", _strPluginName, _strSQL, e );
         }
     }
 
@@ -3474,13 +3474,13 @@ public class DAOUtil implements AutoCloseable
             free( );
             if ( _creationPoint != null )
             {
-                AppLogService.error(
+                LOGGER.error(
                         "A call to DAOUtil.free() seems to be missing or an unexpected exception has occured during the use of a DAOUtil object - plugin : {} - SQL statement : {} - created by {}",
                         _strPluginName, _strSQL, getCaller( _creationPoint ), _creationPoint );
             }
             else
             {
-                AppLogService.error(
+                LOGGER.error(
                         "A call to DAOUtil.free() seems to be missing or an unexpected exception has occured during the use of a DAOUtil object - plugin : {} - SQL statement : {} - enable the logger {}{} to get the caller",
                         _strPluginName, _strSQL, LOGGER_DEBUG_SQL, _strPluginName );
             }

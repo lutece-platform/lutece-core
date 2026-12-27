@@ -71,7 +71,8 @@ import org.apache.lucene.util.BytesRef;
 import fr.paris.lutece.portal.business.page.Page;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.date.DateUtil;
 
@@ -82,6 +83,7 @@ import fr.paris.lutece.util.date.DateUtil;
 @Named( "searchEngine" )
 public class LuceneSearchEngine implements SearchEngine
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final int MAX_RESPONSES = 1000000;
     private static final String PROPERTY_MAX_RESULTS = "lutece.search.maxResults";
     private static final int DEFAULT_MAX_RESULTS = 1000;
@@ -331,7 +333,7 @@ public class LuceneSearchEngine implements SearchEngine
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
         return convertList( listResults );
     }
@@ -363,7 +365,7 @@ public class LuceneSearchEngine implements SearchEngine
         }
         catch( org.apache.lucene.queryparser.classic.ParseException e )
         {
-            AppLogService.debug( "Query not valid in the Lucene syntax, searched as plain words : {}", strQuery );
+            LOGGER.debug( "Query not valid in the Lucene syntax, searched as plain words : {}", strQuery );
 
             return parser.parse( PATTERN_OPERATORS.matcher( QueryParserBase.escape( strQuery ) ).replaceAll( m -> m.group( ).toLowerCase( Locale.ROOT ) ) );
         }
@@ -394,7 +396,7 @@ public class LuceneSearchEngine implements SearchEngine
                 }
                 catch( ParseException e )
                 {
-                    AppLogService.error( "Bad Date Format for indexed item \"{}\" : {}", item.getTitle( ), e.getMessage( ), e );
+                    LOGGER.error( "Bad Date Format for indexed item \"{}\" : {}", item.getTitle( ), e.getMessage( ), e );
                 }
             }
 

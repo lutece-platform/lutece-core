@@ -53,7 +53,8 @@ import fr.paris.lutece.portal.service.dashboard.DashboardService;
 import fr.paris.lutece.portal.service.dashboard.IDashboardComponent;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.web.admin.AdminFeaturesPageJspBean;
 import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.util.string.StringUtil;
@@ -66,6 +67,7 @@ import fr.paris.lutece.util.string.StringUtil;
 @Named
 public class DashboardJspBean extends AdminFeaturesPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Right
     public static final String RIGHT_MANAGE_DASHBOARD = "CORE_DASHBOARD_MANAGEMENT";
 
@@ -115,7 +117,7 @@ public class DashboardJspBean extends AdminFeaturesPageJspBean
         }
         catch( NumberFormatException nfe )
         {
-            AppLogService.error( "DashboardJspBean.doReorderColumn : {}", nfe.getMessage( ), nfe );
+            LOGGER.error( "DashboardJspBean.doReorderColumn : {}", nfe.getMessage( ), nfe );
 
             return AdminMessageService.getMessageUrlReturningTo( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP,
                     getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS ) );
@@ -196,7 +198,7 @@ public class DashboardJspBean extends AdminFeaturesPageJspBean
         {
             bCreate = true;
 
-            AppLogService.debug( "Dashboard {} has no property set. Retrieving from CDI Context", strDashboardName );
+            LOGGER.debug( "Dashboard {} has no property set. Retrieving from CDI Context", strDashboardName );
 
             dashboard = DashboardFactory.getDashboardComponent( strDashboardName );
 

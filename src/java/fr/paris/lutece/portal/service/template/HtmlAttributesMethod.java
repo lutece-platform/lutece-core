@@ -44,7 +44,8 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.text.StringEscapeUtils;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import freemarker.core.Environment;
 import freemarker.core.HTMLOutputFormat;
 import freemarker.core.TemplateMarkupOutputModel;
@@ -78,6 +79,7 @@ import freemarker.template.TemplateScalarModel;
  */
 public class HtmlAttributesMethod implements TemplateMethodModelEx
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String ATTRIBUTE_CLASS = "class";
     private static final Pattern NAME_SYNTAX = Pattern.compile( "[A-Za-z_][-A-Za-z0-9_.]*" );
     private static final Pattern NAME_ARIA = Pattern.compile( "aria-[a-z]+" );
@@ -420,7 +422,7 @@ public class HtmlAttributesMethod implements TemplateMethodModelEx
         {
             throw new TemplateModelException( "htmlAttributes: the attribute '" + strName + "' " + strReason + templateSuffix( ) );
         }
-        AppLogService.getLogger( ).warn( "htmlAttributes: the attribute '{}' {}{}", strName, strReason, templateSuffix( ) );
+        LOGGER.warn( "htmlAttributes: the attribute '{}' {}{}", strName, strReason, templateSuffix( ) );
     }
 
     /**

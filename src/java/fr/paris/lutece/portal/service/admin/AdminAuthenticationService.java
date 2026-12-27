@@ -57,7 +57,8 @@ import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminAut
 import fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome;
 import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.http.SessionAttributeCache;
 import fr.paris.lutece.util.url.UrlItem;
 
@@ -66,6 +67,7 @@ import fr.paris.lutece.util.url.UrlItem;
  */
 public final class AdminAuthenticationService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Session attribute that stores the AdminUser object attached to the session
      */
@@ -96,12 +98,12 @@ public final class AdminAuthenticationService
     public static synchronized void init( )
     {
         _authentication = CDI.current().select(AdminAuthentication.class ).get( );
-        AppLogService.info( "Authentication module loaded : {}", ( ) -> _authentication.getAuthServiceName( ) );
+        LOGGER.info( "Authentication module loaded : {}", ( ) -> _authentication.getAuthServiceName( ) );
 
         if ( LuteceDefaultAdminAuthentication.class.isAssignableFrom( _authentication.getClass( ) ) )
         {
             _bUseDefaultModule = true;
-            AppLogService.debug( "Default module is used for authentication" );
+            LOGGER.debug( "Default module is used for authentication" );
         }
         
     }
@@ -369,7 +371,7 @@ public final class AdminAuthenticationService
 
         if ( ( current == null ) || ( ( strAtLogin != null ) && !strAtLogin.equals( current.account( ) ) ) || !current.covers( user ) )
         {
-            AppLogService.info( "Back office session ended: the account of the user {} was removed, its password, status or level changed, or a right, a role or a workgroup of the session was withdrawn after the login",
+            LOGGER.info( "Back office session ended: the account of the user {} was removed, its password, status or level changed, or a right, a role or a workgroup of the session was withdrawn after the login",
                     user.getUserId( ) );
             unregisterUser( request );
             throw new UserNotSignedException( );

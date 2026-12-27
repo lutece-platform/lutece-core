@@ -39,7 +39,8 @@ import fr.paris.lutece.portal.business.user.log.UserLog;
 import fr.paris.lutece.portal.business.user.log.UserLogHome;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.util.http.SecurityUtil;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
 
@@ -62,6 +63,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @Named ("adminAuthenticationModule")
 public class LuteceDefaultAdminAuthentication implements AdminAuthentication
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // failures of an access code from several addresses reported in the log, as a multiple of the threshold of a pair
     private static final int GLOBAL_WARNING_FACTOR = 10;
     private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom( );
@@ -143,7 +145,7 @@ public class LuteceDefaultAdminAuthentication implements AdminAuthentication
 
         if ( ( nMaxFailed > 0 ) && ( UserLogHome.getLoginErrorsByAccessCode( attempt, nIntervalMinutes ) == ( nMaxFailed * GLOBAL_WARNING_FACTOR ) + 1 ) )
         {
-            AppLogService.error( "Back office login: more than {} failures in {} minutes for the access code {} from several addresses",
+            LOGGER.error( "Back office login: more than {} failures in {} minutes for the access code {} from several addresses",
                     nMaxFailed * GLOBAL_WARNING_FACTOR, nIntervalMinutes, SecurityUtil.logForgingProtect( strAccessCode ) );
         }
 

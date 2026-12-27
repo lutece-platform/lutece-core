@@ -39,7 +39,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -54,6 +55,7 @@ import jakarta.servlet.http.HttpSessionBindingListener;
  */
 public final class SessionTemporaryFiles implements HttpSessionBindingListener, Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
     private static final String ATTRIBUTE_TEMPORARY_FILES = "lutece.upload.sessionTemporaryFiles";
 
@@ -166,7 +168,7 @@ public final class SessionTemporaryFiles implements HttpSessionBindingListener, 
             }
             catch( IOException e )
             {
-                AppLogService.error( "Unable to delete the temporary file of the upload {}", item.getName( ), e );
+                LOGGER.error( "Unable to delete the temporary file of the upload {}", item.getName( ), e );
             }
         }
     }

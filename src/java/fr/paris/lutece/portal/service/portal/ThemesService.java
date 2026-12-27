@@ -39,7 +39,8 @@ import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.ReferenceItem;
 import fr.paris.lutece.util.ReferenceList;
@@ -61,6 +62,7 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public final class ThemesService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String GLOBAL_THEME = "default";
     private static final String BEAN_THEME_SERVICE = "themeService";
     private static final String COOKIE_NAME = "theme";
@@ -272,7 +274,7 @@ public final class ThemesService
         }
         catch( ThemeNotAvailableException e )
         {
-            AppLogService.info( MESSAGE_THEME_NOT_AVAILABLE );
+            LOGGER.info( MESSAGE_THEME_NOT_AVAILABLE );
         }
     }
 
@@ -294,7 +296,7 @@ public final class ThemesService
         }
         catch( ThemeNotAvailableException e )
         {
-            AppLogService.info( MESSAGE_THEME_NOT_AVAILABLE );
+            LOGGER.info( MESSAGE_THEME_NOT_AVAILABLE );
         }
 
         String strGlobalTheme = I18nService.getLocalizedString( PROPERTY_USE_GLOBAL_THEME, locale );
@@ -322,7 +324,7 @@ public final class ThemesService
         }
         catch( IllegalArgumentException | IllegalStateException e )
         {
-        	AppLogService.error("IThemeService Provider not found", e);
+        	LOGGER.error("IThemeService Provider not found", e);
         	throw new ThemeNotAvailableException( );
         }
 

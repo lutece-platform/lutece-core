@@ -40,7 +40,8 @@ import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginEvent;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.util.mvc.xpage.MVCApplication;
 import fr.paris.lutece.portal.util.mvc.xpage.annotations.Controller;
@@ -53,6 +54,7 @@ import jakarta.inject.Named;
 
 @ApplicationScoped
 public  class XPageEventObserver {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	
     private static final String LOG_REGISTERED_XPAGES = "Registered {} XPage applications for plugin: {}";
 
@@ -69,7 +71,7 @@ public  class XPageEventObserver {
 	            Plugin plugin = event.getPlugin();
 	            Set<XPageApplicationEntry> entries = getXPageApplicationEntries( plugin );
 	    		if (entries.isEmpty()) {
-	                AppLogService.debug("No XPage applications found for plugin: {}", plugin.getName());
+	                LOGGER.debug("No XPage applications found for plugin: {}", plugin.getName());
 	                return;
 	            }
 		    	for ( XPageApplicationEntry entry : entries )
@@ -81,7 +83,7 @@ public  class XPageEventObserver {
 				}
 	            StartupLog.COMPONENTS.debug(LOG_REGISTERED_XPAGES, entries.size(), plugin.getName());
     		} catch (Exception e) {
-                AppLogService.error("Failed to process XPage applications for plugin: {}", 
+                LOGGER.error("Failed to process XPage applications for plugin: {}", 
                     event.getPlugin().getName(), e);
                 // Don't propagate exception to avoid breaking plugin installation
             }
@@ -113,7 +115,7 @@ public  class XPageEventObserver {
    	                entry.setPluginName(plugin.getName());
    	                entries.add(entry);
                 }else {
-                    AppLogService.debug("XPage '{}' is already registered, skipping", xpageName);
+                    LOGGER.debug("XPage '{}' is already registered, skipping", xpageName);
                 }
             }
          }

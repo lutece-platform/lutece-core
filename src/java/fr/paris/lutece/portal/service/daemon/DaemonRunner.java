@@ -46,7 +46,7 @@ public final class DaemonRunner
 {
     /** The logger of a daemon is this prefix followed by the id of the daemon */
     public static final String LOGGER_PREFIX = "lutece.daemon.";
-    private static final RepeatedErrorLog FAILURES = new RepeatedErrorLog( );
+    private static final RepeatedErrorLog FAILURES = new RepeatedErrorLog( LogManager.getLogger( ) );
 
     private DaemonRunner( )
     {

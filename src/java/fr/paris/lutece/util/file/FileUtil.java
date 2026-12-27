@@ -43,7 +43,8 @@ import java.util.zip.ZipOutputStream;
 
 import org.apache.commons.lang3.StringUtils;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.string.StringUtil;
 
@@ -52,6 +53,7 @@ import fr.paris.lutece.util.string.StringUtil;
  */
 public final class FileUtil
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String CONSTANT_MIME_TYPE_ZIP = "application/zip";
     public static final String CONSTANT_MIME_TYPE_CSV = "application/csv";
     public static final String EXTENSION_ZIP = ".zip";
@@ -209,7 +211,7 @@ public final class FileUtil
     {
         if ( file == null )
         {
-            AppLogService.error( "Error deleting file, file null" );
+            LOGGER.error( "Error deleting file, file null" );
             return;
         }
         try
@@ -221,7 +223,7 @@ public final class FileUtil
         }
         catch( IOException e )
         {
-            AppLogService.error( "Error deleting file", e );
+            LOGGER.error( "Error deleting file", e );
         }
     }
 

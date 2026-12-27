@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.business.portlet;
 
 import fr.paris.lutece.portal.service.message.SiteMessageException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.xml.XmlUtil;
 import org.apache.commons.lang3.StringUtils;
 
@@ -53,6 +54,7 @@ import fr.paris.lutece.portal.business.page.Page;
  */
 public class AliasPortlet extends Portlet
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // the aliases already logged as showing nothing (one line per alias)
     private static final java.util.Set<Integer> LOGGED_HIDDEN_ALIASES = java.util.concurrent.ConcurrentHashMap.newKeySet( );
 
@@ -109,7 +111,7 @@ public class AliasPortlet extends Portlet
         {
             if ( !setVisited.add( portlet.getId( ) ) )
             {
-                AppLogService.error( "The alias portlet {} is in a loop of aliases", getId( ) );
+                LOGGER.error( "The alias portlet {} is in a loop of aliases", getId( ) );
                 return null;
             }
             portlet = PortletHome.findByPrimaryKey( ( (AliasPortlet) portlet ).getAliasId( ) );
@@ -117,7 +119,7 @@ public class AliasPortlet extends Portlet
 
         if ( ( portlet == null ) || !setVisited.add( portlet.getId( ) ) )
         {
-            AppLogService.error( "The alias portlet {} shows no portlet", getId( ) );
+            LOGGER.error( "The alias portlet {} shows no portlet", getId( ) );
             return null;
         }
 
@@ -160,7 +162,7 @@ public class AliasPortlet extends Portlet
             // logged once per alias, so that an alias no longer shown is visible to the administrators
             if ( LOGGED_HIDDEN_ALIASES.add( getId( ) ) )
             {
-                AppLogService.info( "The alias portlet {} shows nothing: its target {} is unpublished or does not accept aliases", getId( ), portlet.getId( ) );
+                LOGGER.info( "The alias portlet {} shows nothing: its target {} is unpublished or does not accept aliases", getId( ), portlet.getId( ) );
             }
 
             return null;

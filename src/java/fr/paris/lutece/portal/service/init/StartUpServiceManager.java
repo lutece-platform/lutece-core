@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.service.init;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
 
 import java.util.ArrayList;
@@ -46,6 +47,7 @@ import java.util.ServiceLoader;
  */
 public final class StartUpServiceManager
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Private constructor
      */
@@ -83,10 +85,10 @@ public final class StartUpServiceManager
                         // A critical service stops the startup: the failure is logged once, by AppInit
                         if ( service.isCriticalService( ) )
                         {
-                            AppLogService.error( "Critical StartUp service failed: {}", serviceName );
+                            LOGGER.error( "Critical StartUp service failed: {}", serviceName );
                             throw e;
                         }
-                        AppLogService.error("Error while processing StartUp service: {}", serviceName, e);
+                        LOGGER.error("Error while processing StartUp service: {}", serviceName, e);
                     }
                 });
     }
@@ -107,7 +109,7 @@ public final class StartUpServiceManager
             }
             catch( Exception e )
             {
-                AppLogService.error( "Error while processing StartUp service : {}", service.getName( ), e );
+                LOGGER.error( "Error while processing StartUp service : {}", service.getName( ), e );
             }
         }
     }

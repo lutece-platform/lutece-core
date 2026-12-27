@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.business.workgroup;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.url.UrlItem;
 
@@ -48,6 +49,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class AdminWorkgroupFilter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constants
     private static final String CONSTANT_EQUAL = "=";
     private static final String CONSTANT_ESPERLUETTE = "&";
@@ -174,7 +176,7 @@ public class AdminWorkgroupFilter
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
     }
 
@@ -197,7 +199,7 @@ public class AdminWorkgroupFilter
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         return sbUrlAttributes.toString( );

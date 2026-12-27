@@ -36,7 +36,8 @@ package fr.paris.lutece.util.sql;
 import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.database.PluginConnectionService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -48,6 +49,7 @@ import java.util.Map;
  */
 public final class TransactionManager
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String DEFAULT_POOL_NAME = "portal";
     private static ThreadLocal<Map<String, MultiPluginTransaction>> _tlTransactions = new ThreadLocal<>( );
     // Number of begin calls per pool joined to a transaction managed by the container (JTA)
@@ -112,7 +114,7 @@ public final class TransactionManager
             }
             catch( SQLException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
 
             mapTransactions.put( getPluginPool( plugin ), transaction );
@@ -256,7 +258,7 @@ public final class TransactionManager
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "Error running an action after the commit of a transaction", e );
+            LOGGER.error( "Error running an action after the commit of a transaction", e );
         }
     }
 
@@ -352,7 +354,7 @@ public final class TransactionManager
                 String poolName = entry.getKey();
                 MultiPluginTransaction transaction = entry.getValue();
                 int nbOpen = transaction.getNbTransactionsOpened();
-                AppLogService.error(
+                LOGGER.error(
                         "TransactionManager detected uncommitted transactions in the current thread.\n" +
                         "Pool/Plugin: " + poolName + "\n" +
                         "Number of open transactions: " + nbOpen + "\n" +

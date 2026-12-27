@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.util;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -42,6 +44,7 @@ import java.util.Locale;
  */
 public class RemovalListenerService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private List<RemovalListener> _listRegisteredListeners = new ArrayList<>( );
 
     /**
@@ -53,7 +56,7 @@ public class RemovalListenerService
     public void registerListener( RemovalListener listener )
     {
         _listRegisteredListeners.add( listener );
-        AppLogService.debug( "New removal listener registered : {}", ( ) -> listener.toString() );
+        LOGGER.debug( "New removal listener registered : {}", ( ) -> listener.toString() );
     }
 
     /**

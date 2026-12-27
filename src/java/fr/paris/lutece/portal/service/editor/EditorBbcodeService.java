@@ -47,7 +47,8 @@ import org.jsoup.safety.Safelist;
 
 import fr.paris.lutece.portal.business.editor.ParserComplexElement;
 import fr.paris.lutece.portal.business.editor.ParserElement;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.parser.BbcodeUtil;
 import jakarta.annotation.PostConstruct;
@@ -62,6 +63,7 @@ import jakarta.enterprise.inject.spi.CDI;
 @ApplicationScoped
 public class EditorBbcodeService implements IEditorBbcodeService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** Constants **/
     private static final String CONSTANT_EDITOR_BBCODE_ELEMENT_CODE = "code";
     private static final String CONSTANT_EDITOR_BBCODE_ELEMENT_VALUE = "value";
@@ -108,7 +110,7 @@ public class EditorBbcodeService implements IEditorBbcodeService
         }
         catch( Exception e )
         {
-            AppLogService.error( "Error occurred while parsing and cleaning the input string", e );
+            LOGGER.error( "Error occurred while parsing and cleaning the input string", e );
             return "Error occurred during processing. Please try again later.";
         }
     }
@@ -125,7 +127,7 @@ public class EditorBbcodeService implements IEditorBbcodeService
         }
         catch( Exception e )
         {
-            AppLogService.error( "Error occurred while parsing and cleaning the input string", e );
+            LOGGER.error( "Error occurred while parsing and cleaning the input string", e );
             return "Error occurred during processing. Please try again later.";
         }
     }

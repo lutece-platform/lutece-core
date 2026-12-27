@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.business.user;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.url.UrlItem;
 
@@ -51,6 +52,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class AdminUserFilter implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 4791880812924591795L;
 
     // Constants
@@ -290,7 +292,7 @@ public class AdminUserFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
     }
 
@@ -319,7 +321,7 @@ public class AdminUserFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         return sbUrlAttributes.toString( );

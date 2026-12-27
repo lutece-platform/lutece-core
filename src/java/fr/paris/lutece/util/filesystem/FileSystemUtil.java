@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.util.filesystem;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.PathNotFoundException;
 
@@ -55,6 +56,7 @@ import org.apache.commons.lang3.ArrayUtils;
  */
 public final class FileSystemUtil
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String DEFAULT_MIME_TYPE = "application/octet-stream";
     private static final String FILE_SEPARATOR = File.separator;
     private static final String FILE_MIME_TYPE = "WEB-INF" + FILE_SEPARATOR + "conf" + FILE_SEPARATOR + "mime.types";
@@ -175,7 +177,7 @@ public final class FileSystemUtil
         }
         catch( IOException | PathNotFoundException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
             return DEFAULT_MIME_TYPE;
         }
     }

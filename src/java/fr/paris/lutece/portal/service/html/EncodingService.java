@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.service.html;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 import java.io.UnsupportedEncodingException;
@@ -45,6 +46,7 @@ import java.net.URLEncoder;
  */
 public final class EncodingService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * <b>lutece.encoding.url</b>
      */
@@ -109,7 +111,7 @@ public final class EncodingService
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         return strEncoded;

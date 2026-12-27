@@ -40,7 +40,8 @@ import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.admin.AdminFeaturesPageJspBean;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -60,6 +61,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @Named
 public class DaemonsJspBean extends AdminFeaturesPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String RIGHT_DAEMONS_MANAGEMENT = "CORE_DAEMONS_MANAGEMENT";
     private static final long serialVersionUID = 3636973660388119199L;
     private static final String TEMPLATE_MANAGE_DAEMONS = "admin/system/manage_daemons.html";
@@ -196,7 +198,7 @@ public class DaemonsJspBean extends AdminFeaturesPageJspBean
                 AppDaemonService.modifyDaemonCron( strDaemonKey, strDaemonCron );
                 break;
             default:
-                AppLogService.error( "Unknown daemon action : {}", strAction );
+                LOGGER.error( "Unknown daemon action : {}", strAction );
         }
 
         return getHomeUrl( request );

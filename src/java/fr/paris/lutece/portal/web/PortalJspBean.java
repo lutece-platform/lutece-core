@@ -46,7 +46,8 @@ import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Markers;
@@ -79,6 +80,7 @@ import jakarta.servlet.http.HttpSession;
 @Named
 public class PortalJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final int MODE_HTML = 0;
     public static final int MODE_ADMIN = 1;
     private static final String TEMPLATE_PAGE_ERROR404 = "skin/site/page_error404.html";
@@ -429,7 +431,7 @@ public class PortalJspBean
         Object status = request.getAttribute( RequestDispatcher.ERROR_STATUS_CODE );
         if ( status instanceof Integer && (Integer) status < HttpServletResponse.SC_INTERNAL_SERVER_ERROR )
         {
-            AppLogService.info( "Error page : status {} for {}", status,
+            LOGGER.info( "Error page : status {} for {}", status,
                     SecurityUtil.logForgingProtect( String.valueOf( request.getAttribute( RequestDispatcher.ERROR_REQUEST_URI ) ) ) );
             return getError500Page( request, (String) null );
         }
@@ -518,7 +520,7 @@ public class PortalJspBean
             // ( prevents session bloat and 414 URI Too Long when the next url is replayed as a GET redirect ).
             if ( ( strParamValue != null ) && ( strParamValue.length( ) > nParamMaxLength ) )
             {
-                AppLogService.info( "Login next url : parameter '{}' excluded ( value length {} exceeds {} )", strParamName,
+                LOGGER.info( "Login next url : parameter '{}' excluded ( value length {} exceeds {} )", strParamName,
                         strParamValue.length( ), nParamMaxLength );
                 continue;
             }
@@ -529,7 +531,7 @@ public class PortalJspBean
             }
             catch( UnsupportedEncodingException ex )
             {
-                AppLogService.error( "Redirection error while encoding URL : {}", ex.getMessage( ), ex );
+                LOGGER.error( "Redirection error while encoding URL : {}", ex.getMessage( ), ex );
             }
         }
 

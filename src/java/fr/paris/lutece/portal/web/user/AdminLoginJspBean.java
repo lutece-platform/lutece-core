@@ -53,7 +53,8 @@ import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppHTTPSService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Messages;
@@ -100,6 +101,7 @@ import jakarta.servlet.http.HttpSession;
 @Named
 public class AdminLoginJspBean implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     /**
      * Serial version UID
@@ -484,7 +486,7 @@ public class AdminLoginJspBean implements Serializable
         }
         catch( LoginException ex )
         {
-            AppLogService.error( "Error during connection for user access code :{}", SecurityUtil.logForgingProtect( strAccessCode ), ex );
+            LOGGER.error( "Error during connection for user access code :{}", SecurityUtil.logForgingProtect( strAccessCode ), ex );
 
             return AdminMessageService.getMessageUrl( request, Messages.MESSAGE_AUTH_FAILURE, strLoginUrl, AdminMessage.TYPE_STOP );
         }
@@ -758,7 +760,7 @@ public class AdminLoginJspBean implements Serializable
      */
     private static void logUntrustedHost( HttpServletRequest request )
     {
-        AppLogService.error( "Mail not sent: set lutece.base.url, or list the host {} in lutece.security.allowedHosts, to build the links of the mails",
+        LOGGER.error( "Mail not sent: set lutece.base.url, or list the host {} in lutece.security.allowedHosts, to build the links of the mails",
                 SecurityUtil.logForgingProtect( request.getServerName( ) ) );
     }
 

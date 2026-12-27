@@ -47,7 +47,8 @@ import fr.paris.lutece.portal.service.search.SearchEngine;
 import fr.paris.lutece.portal.service.search.SearchResult;
 import fr.paris.lutece.portal.service.search.SearchService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.xpages.XPage;
 import fr.paris.lutece.portal.web.xpages.XPageApplication;
@@ -88,6 +89,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @Named("core.xpage.search")
 public class SearchApp implements XPageApplication
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Serial version UID
      */
@@ -186,7 +188,7 @@ public class SearchApp implements XPageApplication
             }
             catch( UnsupportedEncodingException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
 

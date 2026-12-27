@@ -109,7 +109,7 @@ public class MailSenderDaemonRetryTest extends LuteceTestCase
         queueOneMail( );
         RecordingDaemon daemon = new RecordingDaemon( _queue, new MessagingException( "junit server down" ) );
 
-        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        try ( LogCapture log = new LogCapture( MailSenderDaemon.class.getName( ) ) )
         {
             for ( int i = 0; i < 30; i++ )
             {

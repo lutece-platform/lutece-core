@@ -54,7 +54,6 @@ import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.mail.MailService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.DatabaseTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
@@ -66,6 +65,7 @@ import fr.paris.lutece.util.html.HtmlTemplate;
  */
 public class AccountLifeTimeDaemon extends Daemon
 {
+    private static final Logger CLASS_LOGGER = LogManager.getLogger( );
     private static final Logger LOGGER = LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + "accountLifeTimeDaemon" );
     private static final String MESSAGE_DAEMON_NAME = "AccountLifeTimeDaemon - ";
     private static final String MESSAGE_LOG_DAEMON_NAME = "AccountLifeTimeDaemon - {}";
@@ -391,7 +391,7 @@ public class AccountLifeTimeDaemon extends Daemon
             catch( Exception e )
             {
                 countFailed( );
-                AppLogService.error( "AccountLifeTimeDaemon - Error sending {} alert to admin user {} : {}", type, nIdUser, e.getMessage( ), e );
+                CLASS_LOGGER.error( "AccountLifeTimeDaemon - Error sending {} alert to admin user {} : {}", type, nIdUser, e.getMessage( ), e );
             }
         }
     }

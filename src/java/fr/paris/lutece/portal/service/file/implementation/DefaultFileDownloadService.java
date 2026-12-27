@@ -36,7 +36,8 @@ package fr.paris.lutece.portal.service.file.implementation;
 import fr.paris.lutece.portal.service.file.ExpiredLinkException;
 import fr.paris.lutece.portal.service.file.IFileDownloadUrlService;
 import fr.paris.lutece.portal.service.security.RsaService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.util.url.UrlItem;
 import static fr.paris.lutece.portal.service.file.FileService.PARAMETER_VALIDITY_TIME;
@@ -57,7 +58,6 @@ import fr.paris.lutece.portal.service.file.ExpiredLinkException;
 import fr.paris.lutece.portal.service.file.FileService;
 import fr.paris.lutece.portal.service.file.IFileDownloadUrlService;
 import fr.paris.lutece.portal.service.security.RsaService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.util.url.UrlItem;
 
@@ -70,6 +70,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Named( "defaultFileDownloadService" )
 public class DefaultFileDownloadService implements IFileDownloadUrlService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
 
     // parameters
@@ -205,7 +206,7 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
         }
         catch( GeneralSecurityException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
             return null;
         }
     }
@@ -273,7 +274,7 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
         if ( ( fileData != null ) && Boolean.parseBoolean( fileData.get( PARAMETER_BO ) ) )
         {
             // a link issued for the back office, behind the authentication filter, replayed on the public download
-            AppLogService.info( "File download: a back office link is refused by the front office download" );
+            LOGGER.info( "File download: a back office link is refused by the front office download" );
             return null;
         }
 
@@ -306,7 +307,7 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
         catch( GeneralSecurityException | IllegalArgumentException | IndexOutOfBoundsException e )
         {
             // the data parameter comes from the request: a forged or truncated value is not an application error
-            AppLogService.info( "Invalid file download data : {}", e.getMessage( ) );
+            LOGGER.info( "Invalid file download data : {}", e.getMessage( ) );
             return null;
         }
     }

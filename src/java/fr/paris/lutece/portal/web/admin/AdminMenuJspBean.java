@@ -89,7 +89,6 @@ import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.user.menu.AdminUserMenuService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Markers;
@@ -109,6 +108,7 @@ import fr.paris.lutece.util.password.IPasswordFactory;
 @Named
 public class AdminMenuJspBean implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // ///////////////////////////////////////////////////////////////////////////////
     // Constants
     private static final String ERROR_INVALID_TOKEN = "Invalid security token";
@@ -477,7 +477,7 @@ public class AdminMenuJspBean implements Serializable
         {
             if ( _setRightsWithWrongPluginName.add( right.getId( ) ) )
             {
-                AppLogService.getLogger( ).warn( "Right {} : plugin_name '{}' is not a deployed plugin, declared by '{}'", right.getId( ), strPluginName,
+                LOGGER.warn( "Right {} : plugin_name '{}' is not a deployed plugin, declared by '{}'", right.getId( ), strPluginName,
                         strDeclaringPlugin );
             }
 
@@ -486,7 +486,7 @@ public class AdminMenuJspBean implements Serializable
 
         if ( _setRightsHiddenFromMenu.add( right.getId( ) ) )
         {
-            AppLogService.info( "Feature {} hidden from the menu : plugin {} not deployed", right.getId( ), strPluginName );
+            LOGGER.info( "Feature {} hidden from the menu : plugin {} not deployed", right.getId( ), strPluginName );
         }
 
         return true;

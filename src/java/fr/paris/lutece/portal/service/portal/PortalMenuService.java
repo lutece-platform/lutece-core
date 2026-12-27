@@ -41,7 +41,8 @@ import fr.paris.lutece.portal.service.page.PageEvent;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.menu.MenuItem;
@@ -70,6 +71,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @ApplicationScoped
 public class PortalMenuService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final int MENU_INIT = 0;
     public static final int MENU_MAIN = 1;
     public static final int MODE_NORMAL = 0;
@@ -342,7 +344,7 @@ public class PortalMenuService
     	_cachePortalMenu.resetCache( );
     	if ( event != null && event.getPage( ) != null )
     	{
-    	    AppLogService.debug( "Portal menu cache has been reset because of a type {} page event on page {}", ( ) -> event.getEventType( ), ( ) -> event.getPage( ).getName( ) );
+    	    LOGGER.debug( "Portal menu cache has been reset because of a type {} page event on page {}", ( ) -> event.getEventType( ), ( ) -> event.getPage( ).getName( ) );
     	}
     }
     

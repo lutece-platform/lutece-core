@@ -42,7 +42,6 @@ import fr.paris.lutece.portal.service.init.AppInit;
 import fr.paris.lutece.portal.service.init.StartupState;
 import fr.paris.lutece.portal.service.template.FreeMarkerTemplateService;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.NoDatabaseException;
@@ -67,6 +66,7 @@ import javax.cache.configuration.MutableConfiguration;
 
 public final class DatastoreService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String CACHE_SERVICE_NAME = "Datastore Cache Service";
     public static final String VALUE_TRUE = "true";
     public static final String VALUE_FALSE = "false";
@@ -528,7 +528,7 @@ public final class DatastoreService
 
                         if ( VALUE_MISSING.equals( strValue ) )
                         {
-                            AppLogService.getLogger().warn( "Datastore Key missing : {} - Please fix to avoid performance issues.", strKey );
+                            LOGGER.warn( "Datastore Key missing : {} - Please fix to avoid performance issues.", strKey );
                         }
                     }
                     else
@@ -576,14 +576,14 @@ public final class DatastoreService
             }
             catch( fr.paris.lutece.portal.service.editor.RichTextParsingException | RuntimeException e )
             {
-                AppLogService.error( "Datastore key {} written as text: its value could not be sanitized", strKey, e );
+                LOGGER.error( "Datastore key {} written as text: its value could not be sanitized", strKey, e );
                 return escapeMarkerValue( strValue );
             }
         }
 
         if ( PATTERN_SCRIPT_URL.matcher( strValue ).lookingAt( ) )
         {
-            AppLogService.error( "Datastore key {} not written: its value is a script URL", strKey );
+            LOGGER.error( "Datastore key {} not written: its value is a script URL", strKey );
             return "";
         }
 
@@ -636,7 +636,7 @@ public final class DatastoreService
             strLogged = strLogged.substring( 0, LOGGED_KEY_MAX_LENGTH ) + "...";
         }
 
-        AppLogService.getLogger( ).warn( "Datastore key not readable from a template, left unresolved : {}", strLogged );
+        LOGGER.warn( "Datastore key not readable from a template, left unresolved : {}", strLogged );
     }
 
     /**
@@ -749,11 +749,11 @@ public final class DatastoreService
         {
             // during the startup, the pool may not exist yet: the datastore is never disabled for good before the end of the startup
             logEarlyAccess( );
-            AppLogService.debug( "Datastore read during the startup without database", e );
+            LOGGER.debug( "Datastore read during the startup without database", e );
             return;
         }
         _bDatabase = false;
-        AppLogService.error( "##### CRITICAL ERROR ##### : Datastore has been disabled due to a NoDatabaseException catched", e );
+        LOGGER.error( "##### CRITICAL ERROR ##### : Datastore has been disabled due to a NoDatabaseException catched", e );
     }
 
     /**

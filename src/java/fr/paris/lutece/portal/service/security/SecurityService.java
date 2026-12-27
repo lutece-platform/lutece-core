@@ -48,7 +48,8 @@ import javax.security.auth.login.LoginException;
 import fr.paris.lutece.portal.business.event.LuteceUserEvent;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.CdiHelper;
 import fr.paris.lutece.util.url.UrlItem;
@@ -70,6 +71,7 @@ import jakarta.servlet.http.HttpSession;
  */
 public final class SecurityService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Session attribute that stores the LuteceUser object attached to the session
      */
@@ -352,7 +354,7 @@ public final class SecurityService
                             new ResolutionException( strAuthenticationBeanName ) );
                 }
                 authentication = CdiHelper.getReference( LuteceAuthentication.class, strAuthenticationBeanName );
-                AppLogService.info( "Authentication service loaded : {}", authentication.getAuthServiceName( ) );
+                LOGGER.info( "Authentication service loaded : {}", authentication.getAuthServiceName( ) );
             }
         }
         else if ( ( strAuthenticationClass != null ) && !strAuthenticationClass.equals( "" ) )
@@ -360,7 +362,7 @@ public final class SecurityService
             try
             {
                 authentication = getAuthenticationByClass( Class.forName( strAuthenticationClass ) );
-                AppLogService.info( "Authentication service loaded : {}", authentication.getAuthServiceName( ) );
+                LOGGER.info( "Authentication service loaded : {}", authentication.getAuthServiceName( ) );
             }
             catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
             {
@@ -393,7 +395,7 @@ public final class SecurityService
         {
             if ( hasInjectedMember( clazz ) )
             {
-                AppLogService.getLogger( ).warn( "The authentication class {} is not a CDI bean: its @Inject members stay null", clazz.getName( ) );
+                LOGGER.warn( "The authentication class {} is not a CDI bean: its @Inject members stay null", clazz.getName( ) );
             }
 
             return (LuteceAuthentication) clazz.getDeclaredConstructor( ).newInstance( );

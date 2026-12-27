@@ -39,7 +39,8 @@ import java.text.NumberFormat;
 
 import fr.paris.lutece.portal.service.upload.MultipartHandler;
 import fr.paris.lutece.portal.service.upload.MultipartUploadHandler;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.inject.Inject;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
@@ -49,6 +50,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 public abstract class AbstractMultipartServlet extends HttpServlet
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_TITLE_FILE_SIZE_LIMIT_EXCEEDED = "portal.util.message.titleDefault";
     private static final String PROPERTY_MESSAGE_FILE_SIZE_LIMIT_EXCEEDED = "portal.util.message.fileSizeLimitExceeded";
     private static final int KILO_BYTE = 1024;
@@ -84,7 +86,7 @@ public abstract class AbstractMultipartServlet extends HttpServlet
         }
         catch( IllegalStateException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
 
             Object [ ] args = {
                     getDisplaySize( )

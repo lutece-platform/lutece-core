@@ -45,17 +45,18 @@ import org.apache.logging.log4j.core.config.LoggerConfig;
 import org.apache.logging.log4j.core.config.Property;
 
 /**
- * Test helper: records the ERROR (and more severe) events written to the lutece.application logger while it is open.
+ * Test helper: records the ERROR (and more severe) events of the Lutece classes and of the lutece.application logger while it is open.
  */
 public final class ErrorLogCapture implements AutoCloseable
 {
     private static final String NAME = "errorLogCapture";
+    private static final List<String> LOGGERS = List.of( "fr.paris.lutece", "lutece.application" );
     private final List<String> _listErrors = new CopyOnWriteArrayList<>( );
 
     private final List<Throwable> _listThrown = new CopyOnWriteArrayList<>( );
     private final AbstractAppender _appender;
     private final LoggerContext _context;
-    private final LoggerConfig _loggerConfig;
+    private final List<LoggerConfig> _listLoggerConfigs;
 
     /**
      * Starts the capture
@@ -76,8 +77,8 @@ public final class ErrorLogCapture implements AutoCloseable
         };
         _appender.start( );
         _context = (LoggerContext) LogManager.getContext( false );
-        _loggerConfig = _context.getConfiguration( ).getLoggerConfig( "lutece.application" );
-        _loggerConfig.addAppender( _appender, Level.ALL, null );
+        _listLoggerConfigs = LOGGERS.stream( ).map( _context.getConfiguration( )::getLoggerConfig ).distinct( ).toList( );
+        _listLoggerConfigs.forEach( config -> config.addAppender( _appender, Level.ALL, null ) );
         _context.updateLoggers( );
     }
 
@@ -100,7 +101,7 @@ public final class ErrorLogCapture implements AutoCloseable
     @Override
     public void close( )
     {
-        _loggerConfig.removeAppender( NAME );
+        _listLoggerConfigs.forEach( config -> config.removeAppender( NAME ) );
         _context.updateLoggers( );
         _appender.stop( );
     }

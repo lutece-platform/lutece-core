@@ -36,7 +36,8 @@ package fr.paris.lutece.portal.business.user;
 import fr.paris.lutece.portal.business.rbac.RBACRole;
 import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUser;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.CryptoService;
 import fr.paris.lutece.util.password.IPassword;
 import jakarta.enterprise.inject.spi.CDI;
@@ -54,6 +55,7 @@ import java.util.Map;
  */
 public final class AdminUserHome
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Static variable pointed at the DAO instance
     private static IAdminUserDAO _dao = CDI.current().select( IAdminUserDAO.class ).get( );
 
@@ -129,7 +131,7 @@ public final class AdminUserHome
     public static void create( AdminUser user )
     {
         _dao.insert( user );
-        AppLogService.debug( "User created : User id = {}", ( ) -> user.getUserId( ) );
+        LOGGER.debug( "User created : User id = {}", ( ) -> user.getUserId( ) );
     }
 
     /**
@@ -140,7 +142,7 @@ public final class AdminUserHome
     {
         _dao.store( user );
         fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
-        AppLogService.debug( "User updated : User id = {}", ( ) -> user.getUserId( ) );
+        LOGGER.debug( "User updated : User id = {}", ( ) -> user.getUserId( ) );
     }
 
     /**
@@ -152,7 +154,7 @@ public final class AdminUserHome
         _dao.delete( nUserId );
         // the sessions of the removed account end on their next request
         fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
-        AppLogService.debug( "User removed : User id = {}", nUserId );
+        LOGGER.debug( "User removed : User id = {}", nUserId );
     }
 
     /**
@@ -177,7 +179,7 @@ public final class AdminUserHome
     {
         _dao.insertRightsListForUser( nUserId, strRightId );
         fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
-        AppLogService.debug( "New right created for user {} : {}", nUserId, strRightId );
+        LOGGER.debug( "New right created for user {} : {}", nUserId, strRightId );
     }
 
     /**
@@ -188,7 +190,7 @@ public final class AdminUserHome
     {
         _dao.deleteAllRightsForUser( nUserId );
         fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
-        AppLogService.debug( "All rights removed for user {}", nUserId );
+        LOGGER.debug( "All rights removed for user {}", nUserId );
     }
 
     /**
@@ -209,7 +211,7 @@ public final class AdminUserHome
     {
         _dao.deleteAllOwnRightsForUser( user.getUserId( ), user.getUserLevel( ) );
         fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
-        AppLogService.debug( "Own rights removed for user {}", ( ) -> user.getUserId( ) );
+        LOGGER.debug( "Own rights removed for user {}", ( ) -> user.getUserId( ) );
     }
 
     /**
@@ -234,7 +236,7 @@ public final class AdminUserHome
     {
         _dao.insertRolesListForUser( nUserId, strRoleId );
         fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
-        AppLogService.debug( "New role created for user {} : {}", nUserId, strRoleId );
+        LOGGER.debug( "New role created for user {} : {}", nUserId, strRoleId );
     }
 
     /**
@@ -245,7 +247,7 @@ public final class AdminUserHome
     {
         _dao.deleteAllRolesForUser( nUserId );
         fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( nUserId );
-        AppLogService.debug( "All roles removed for user {}", nUserId );
+        LOGGER.debug( "All roles removed for user {}", nUserId );
     }
 
     /**
@@ -322,7 +324,7 @@ public final class AdminUserHome
     public static void create( LuteceDefaultAdminUser user )
     {
         _dao.insert( user );
-        AppLogService.debug( "Default user created : User id = {}", ( ) -> user.getUserId( ) );
+        LOGGER.debug( "Default user created : User id = {}", ( ) -> user.getUserId( ) );
     }
 
     /**
@@ -345,7 +347,7 @@ public final class AdminUserHome
         _dao.store( user, passwordMode );
         // the sessions opened before a change of the password, the status or the level end on their next request
         fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).invalidate( user.getUserId( ) );
-        AppLogService.debug( "Default user updated : User id = {}, passwordMode = {}", ( ) -> user.getUserId( ), ( ) -> passwordMode.toString( ) );
+        LOGGER.debug( "Default user updated : User id = {}, passwordMode = {}", ( ) -> user.getUserId( ), ( ) -> passwordMode.toString( ) );
     }
 
     /**
@@ -498,7 +500,7 @@ public final class AdminUserHome
     public static void removeAllPasswordHistoryForUser( int nUserId )
     {
         _dao.removeAllPasswordHistoryForUser( nUserId );
-        AppLogService.debug( "All password history removed for user {}", nUserId );
+        LOGGER.debug( "All password history removed for user {}", nUserId );
     }
 
     /**

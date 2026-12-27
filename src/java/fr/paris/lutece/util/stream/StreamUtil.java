@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.util.stream;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.io.Closeable;
 import java.io.IOException;
 
@@ -42,6 +43,7 @@ import java.io.IOException;
  */
 public class StreamUtil
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** Private Constructor */
     private StreamUtil( )
     {
@@ -63,7 +65,7 @@ public class StreamUtil
             }
             catch( IOException ex )
             {
-                AppLogService.error( "Error closing the stream : {}", ex.getMessage( ), ex );
+                LOGGER.error( "Error closing the stream : {}", ex.getMessage( ), ex );
             }
         }
     }

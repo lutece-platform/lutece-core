@@ -43,7 +43,8 @@ import fr.paris.lutece.portal.service.image.ImageResourceManager;
 import fr.paris.lutece.portal.service.image.ImageResourceProvider;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.file.FileUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.Initialized;
@@ -57,6 +58,7 @@ import jakarta.servlet.ServletContext;
 @ApplicationScoped
 public class FileImagePublicService implements ImageResourceProvider 
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	@Inject
 	@LuteceCache(cacheName = IMAGE_RESOURCE_TYPE_ID, keyType = String.class, valueType = ImageResource.class, enable = false)
 	private Lutece107Cache<String, ImageResource> _cacheFileImage;
@@ -149,7 +151,7 @@ public class FileImagePublicService implements ImageResourceProvider
 			}
 	        catch ( FileServiceException e )
 			{
-				AppLogService.error(e);
+				LOGGER.error(e);
 			}
 		}
 
@@ -171,7 +173,7 @@ public class FileImagePublicService implements ImageResourceProvider
 		}
 		catch ( FileServiceException e )
 		{
-			AppLogService.error(e);
+			LOGGER.error(e);
 			return null;
 		}
     }

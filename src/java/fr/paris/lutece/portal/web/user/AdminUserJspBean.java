@@ -94,7 +94,8 @@ import fr.paris.lutece.portal.service.user.AdminUserResourceIdService;
 import fr.paris.lutece.portal.service.user.attribute.AdminUserFieldService;
 import fr.paris.lutece.portal.service.user.attribute.AttributeService;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.BeanUtils;
@@ -126,6 +127,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Named
 public class AdminUserJspBean extends AdminFeaturesPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String RIGHT_USERS_MANAGEMENT = "CORE_USERS_MANAGEMENT";
     private static final String ATTRIBUTE_IMPORT_USERS_LIST_MESSAGES = "importUsersListMessages";
     private static final long serialVersionUID = -6323157489236186522L;
@@ -1930,7 +1932,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             }
             catch( AccessDeniedException | UserNotSignedException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
 

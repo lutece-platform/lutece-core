@@ -63,7 +63,8 @@ import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.constants.Markers;
@@ -77,6 +78,7 @@ import fr.paris.lutece.util.html.HtmlTemplate;
  */
 public final class PortalService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // //////////////////////////////////////////////////////////////////////////
     // Properties
     private static final int NOT_FOUND_ID = -1;
@@ -160,7 +162,7 @@ public final class PortalService
     public static void registerContentService( String strName, ContentService cs )
     {
         _mapContentServicesRegistry.put( strName, cs );
-        AppLogService.debug( "New Content Service registered : {}", strName );
+        LOGGER.debug( "New Content Service registered : {}", strName );
     }
 
     /**

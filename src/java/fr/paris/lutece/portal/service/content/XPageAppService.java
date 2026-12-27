@@ -45,7 +45,8 @@ import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.util.mvc.utils.ReflectionUtils;
 import fr.paris.lutece.portal.util.mvc.xpage.annotations.Controller;
 import fr.paris.lutece.portal.web.xpages.XPage;
@@ -82,6 +83,7 @@ import org.apache.commons.lang3.ObjectUtils;
  */
 public class XPageAppService extends ContentService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String PARAM_XPAGE_APP = "page";
     private static final String ERROR_INSTANTIATION = "Error instantiating XPageApplication : ";
     private static final String CONTENT_SERVICE_NAME = "XPageAppService";
@@ -202,7 +204,7 @@ public class XPageAppService extends ContentService
         // TODO : Handle entry == null
         if ( ( entry == null ) || ( !entry.isEnable( ) ) )
         {
-            AppLogService.info( "The specified Xpage '{}' cannot be retrieved. Check installation of your Xpage application.",
+            LOGGER.info( "The specified Xpage '{}' cannot be retrieved. Check installation of your Xpage application.",
                     ( ) -> SecurityUtil.logForgingProtect( strName ) );
             SiteMessageService.setMessage( request, MESSAGE_ERROR_APP_BODY, SiteMessage.TYPE_ERROR );
 
@@ -298,7 +300,7 @@ public class XPageAppService extends ContentService
         {
             application = getApplicationInstance( entry );
             session.setAttribute( strAttribute, application );
-            AppLogService.debug( "New XPage instance of {} created and attached to session {}", entry.getClassName( ), session );
+            LOGGER.debug( "New XPage instance of {} created and attached to session {}", entry.getClassName( ), session );
         }
 
         return application;

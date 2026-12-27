@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.util;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -73,6 +75,7 @@ import fr.paris.lutece.util.http.SessionAttributeCache;
  */
 public final class AppPathService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String SESSION_BASE_URL = "base_url";
     private static final String MSG_LOG_PROPERTY_NOT_FOUND = "Property {0} not found in the properties file ";
     private static final String MSG_LOG_PROPERTY_EMPTY = "Property {0} is declared with an empty value in the properties file, which the configuration API resolves as undefined. Set a value, or remove the declaration if the setting is optional. ";
@@ -172,7 +175,7 @@ public final class AppPathService
         try {
 			return getRealPath( strDirectory );
 		} catch (ResourceNotFoundException e) {
-			AppLogService.debug("Path not found :{} ",strDirectory, e);
+			LOGGER.debug("Path not found :{} ",strDirectory, e);
 			throw new PathNotFoundException("Path not found: "+strDirectory,e);
 		}
     }
@@ -192,7 +195,7 @@ public final class AppPathService
         try {
 			return getRealPath( strDirectory+ SLASH + strFilename );
 		} catch (ResourceNotFoundException e) {
-			AppLogService.debug("File not found :{}/{}",strDirectory, strFilename, e);
+			LOGGER.debug("File not found :{}/{}",strDirectory, strFilename, e);
 			throw new PathNotFoundException("File not found at path: "+strDirectory, e);
 		}
     }
@@ -210,7 +213,7 @@ public final class AppPathService
         try {
 			return getRealPath( strDirectory );
 		} catch (ResourceNotFoundException e) {
-			AppLogService.debug("Path not found :{}",strDirectory, e);
+			LOGGER.debug("Path not found :{}",strDirectory, e);
 			throw new PathNotFoundException("Absolute Path not found at the relative path: "+strDirectory, e);
 		}
     }
@@ -276,7 +279,7 @@ public final class AppPathService
 					file = new File (_resourceManager.getResource(resourcePath).getURL().getPath());			
 					listFiles.add(file);  
 				} catch (IOException e) {
-					AppLogService.error(e.getMessage(), e);
+					LOGGER.error(e.getMessage(), e);
 					throw new AppException( e.getMessage(), e );
 				}         		         
               }
@@ -545,7 +548,7 @@ public final class AppPathService
         }
         catch( java.net.URISyntaxException e )
         {
-            AppLogService.debug( "Not an url: {}", strUrl, e );
+            LOGGER.debug( "Not an url: {}", strUrl, e );
             return null;
         }
     }
@@ -563,13 +566,13 @@ public final class AppPathService
 
         if ( StringUtils.isBlank( strFront ) && !bAllowedHosts )
         {
-            AppLogService.error( "No trusted url for the links of the e-mails: the mails of lost password, lost login, account creation and unblocking"
+            LOGGER.error( "No trusted url for the links of the e-mails: the mails of lost password, lost login, account creation and unblocking"
                     + " are not sent. Set " + PROPERTY_PROD_BASE_URL + " (and " + PROPERTY_ADMIN_PROD_BASE_URL
                     + " if the back office has its own host) or " + PROPERTY_ALLOWED_HOSTS + "." );
             return;
         }
 
-        AppLogService.info( "Links of the e-mails: {}front office {}, back office {}",
+        LOGGER.info( "Links of the e-mails: {}front office {}, back office {}",
                 bAllowedHosts ? ( "the allowed host of the request (" + PROPERTY_ALLOWED_HOSTS + "), otherwise " ) : StringUtils.EMPTY,
                 StringUtils.defaultIfBlank( strFront, "none" ), StringUtils.defaultIfBlank( strAdmin, "none" ) );
     }
@@ -1062,7 +1065,7 @@ public final class AppPathService
     	try {
 			return _resourceManager.getResource(relativePath).getURL().getPath();
 		} catch (IOException e) {			
-			AppLogService.error(e.getMessage(), e);
+			LOGGER.error(e.getMessage(), e);
 			throw new PathNotFoundException("Get url exception form relativePath: "+relativePath,e);
 		}
     }

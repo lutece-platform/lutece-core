@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.util.mail;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import org.jsoup.Jsoup;
 import org.jsoup.helper.W3CDom;
@@ -57,6 +58,7 @@ import jakarta.activation.DataHandler;
  * an HTML page.
  */
 public class HtmlDocument {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	// Definition of some basic html elements
 	/**
 	 * To define a CSS, html element must have:
@@ -159,7 +161,7 @@ public class HtmlDocument {
 					mapUrl.put(getUrlName(url), url);
 				} catch (MalformedURLException e) {
 					// ignored document
-					AppLogService.info(" {} not found, location ignored.", strSrc);
+					LOGGER.info(" {} not found, location ignored.", strSrc);
 				}
 			}
 		}
@@ -214,7 +216,7 @@ public class HtmlDocument {
 					listUrlAttachement.add(urlAttachement);
 				} catch (MalformedURLException e) {
 					// ignored document
-					AppLogService.info(" {} not found, location ignored.", strSrc);
+					LOGGER.info(" {} not found, location ignored.", strSrc);
 				}
 			}
 		}

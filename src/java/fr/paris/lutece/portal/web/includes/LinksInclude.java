@@ -58,7 +58,8 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.portal.PortalService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.CryptoService;
 import fr.paris.lutece.portal.web.xpages.XPageApplicationEntry;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -68,6 +69,7 @@ import fr.paris.lutece.util.html.HtmlTemplate;
  */
 public class LinksInclude implements PageInclude
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String ALGORITHM = "SHA-256";
 
     // Parameters
@@ -287,7 +289,7 @@ public class LinksInclude implements PageInclude
         }
         catch( URISyntaxException e )
         {
-            AppLogService.error( "Invalid cssStyleSheetURI : {}", strResourceURI, e );
+            LOGGER.error( "Invalid cssStyleSheetURI : {}", strResourceURI, e );
             return null;
         }
     }
@@ -312,7 +314,7 @@ public class LinksInclude implements PageInclude
         }
         catch( IOException e )
         {
-            AppLogService.error( "Error while closing stream for {}", strResourceURI, e );
+            LOGGER.error( "Error while closing stream for {}", strResourceURI, e );
         }
         return resourceURI;
     }

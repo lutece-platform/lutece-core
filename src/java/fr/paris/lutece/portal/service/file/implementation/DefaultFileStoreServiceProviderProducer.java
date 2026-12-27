@@ -42,7 +42,8 @@ import fr.paris.lutece.portal.service.file.IFileRBACService;
 import fr.paris.lutece.portal.service.file.IFileStoreService;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.CdiHelper;
 import fr.paris.lutece.portal.service.util.ConfigValueUtil;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -60,6 +61,7 @@ import jakarta.annotation.PreDestroy;
  */
 @ApplicationScoped
 public class DefaultFileStoreServiceProviderProducer {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** Name of the provider of the public images, also the origin of their files */
     public static final String PUBLIC_IMAGE_PROVIDER_NAME = "publicImageFileStoreProvider";
 
@@ -121,7 +123,7 @@ public class DefaultFileStoreServiceProviderProducer {
     @Named("defaultDatabaseFileStoreProvider")
     public IFileStoreServiceProvider createFileStoreServiceProvider() {
         
-        AppLogService.debug("Creating FileStoreServiceProvider with services: {}, {}, {}", 
+        LOGGER.debug("Creating FileStoreServiceProvider with services: {}, {}, {}", 
             fileStoreImplName, downloadImplName, rbacImplName);
         
         // Resolve services using CDI Instance<T> with proper error handling
@@ -146,7 +148,7 @@ public class DefaultFileStoreServiceProviderProducer {
             true
         );
         
-        AppLogService.debug("FileStoreServiceProvider '{}' created successfully", 
+        LOGGER.debug("FileStoreServiceProvider '{}' created successfully", 
             provider.getName());
         
         return provider;
@@ -189,6 +191,6 @@ public class DefaultFileStoreServiceProviderProducer {
     
     @PreDestroy
     private void cleanup() {
-        AppLogService.debug("DefaultFileStoreServiceProviderProducer is being destroyed");
+        LOGGER.debug("DefaultFileStoreServiceProviderProducer is being destroyed");
     }
 }

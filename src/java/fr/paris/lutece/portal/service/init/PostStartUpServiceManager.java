@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.service.init;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
 
 import java.util.List;
@@ -43,6 +44,7 @@ import java.util.List;
  */
 public final class PostStartUpServiceManager
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Private constructor
      */
@@ -68,7 +70,7 @@ public final class PostStartUpServiceManager
             }
             catch( Exception e )
             {
-                AppLogService.error( "Error while processing PostStartUp service : {}", service.getName( ), e );
+                LOGGER.error( "Error while processing PostStartUp service : {}", service.getName( ), e );
             }
         }
     }

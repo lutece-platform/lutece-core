@@ -37,13 +37,15 @@ import fr.paris.lutece.portal.service.datastore.DatastoreService;
 
 import org.apache.commons.lang3.StringUtils;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * The Class DefaultUserParameterHome.
  */
 public final class DefaultUserParameterHome
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Static variable pointed at the DAO instance
     /**
      * Instantiates a new default user parameter home.
@@ -75,6 +77,6 @@ public final class DefaultUserParameterHome
     public static void update( String strParameterKey, String strParameterValue )
     {
         DatastoreService.setDataValue( strParameterKey, strParameterValue );
-        AppLogService.debug( "Default user parameter {} set to {}", strParameterKey, strParameterValue );
+        LOGGER.debug( "Default user parameter {} set to {}", strParameterKey, strParameterValue );
     }
 }

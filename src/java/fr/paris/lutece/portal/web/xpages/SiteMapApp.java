@@ -42,7 +42,8 @@ import fr.paris.lutece.portal.service.portal.PortalService;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.web.menu.MenuItem;
 import fr.paris.lutece.portal.web.menu.MenuItem.MenuTreeBuilder;
@@ -71,6 +72,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @Named("core.xpage.map")
 public class SiteMapApp implements XPageApplication
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Serial version UID
      */
@@ -231,7 +233,7 @@ public class SiteMapApp implements XPageApplication
     {
         if ( !seenPages.add( nPageId ) )
         {
-            AppLogService.error( "SiteMapApp : A cycle exists in pages; page id {} was already processed", nPageId );
+            LOGGER.error( "SiteMapApp : A cycle exists in pages; page id {} was already processed", nPageId );
             return;
         }
         Page page = PageHome.getPage( nPageId );

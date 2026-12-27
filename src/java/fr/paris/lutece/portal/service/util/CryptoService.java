@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.util;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
@@ -54,6 +56,7 @@ import javax.crypto.spec.SecretKeySpec;
  */
 public final class CryptoService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final int CONSTANT_CRYPTOKEY_LENGTH_BYTES = 32;
     // Properties
     private static final String PROPERTY_ENCODING = "lutece.encoding";
@@ -82,7 +85,7 @@ public final class CryptoService
     {
         if ( !ALLOWED_DIGESTS.contains( strAlgorithm ) )
         {
-            AppLogService.error( "Rejected weak/unknown digest algorithm: {}", strAlgorithm );
+            LOGGER.error( "Rejected weak/unknown digest algorithm: {}", strAlgorithm );
             throw new IllegalArgumentException( "Digest algorithm not allowed: " + strAlgorithm );
         }
         return digestInternal( strDataToEncrypt, strAlgorithm );
@@ -122,7 +125,7 @@ public final class CryptoService
         }
         catch( NoSuchAlgorithmException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
         if ( md != null )
@@ -133,7 +136,7 @@ public final class CryptoService
             }
             catch( UnsupportedEncodingException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
         return hash;
@@ -159,7 +162,7 @@ public final class CryptoService
         }
         catch( NoSuchAlgorithmException e )
         {
-            AppLogService.error( "{} not found", strAlgorithm, e );
+            LOGGER.error( "{} not found", strAlgorithm, e );
             return null;
         }
         byte [ ] buffer = new byte [ 1024];
@@ -174,7 +177,7 @@ public final class CryptoService
         }
         catch( IOException e )
         {
-            AppLogService.error( "Error reading stream", e );
+            LOGGER.error( "Error reading stream", e );
             return null;
         }
         return byteToHex( digest.digest( ) );

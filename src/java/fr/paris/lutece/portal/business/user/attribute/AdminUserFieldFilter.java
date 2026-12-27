@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.business.user.attribute;
 
 import fr.paris.lutece.portal.service.user.attribute.AttributeService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.url.UrlItem;
 
@@ -58,6 +59,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class AdminUserFieldFilter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // CONSTANTS
     private static final String CONSTANT_ESPERLUETTE = "&";
     private static final String CONSTANT_EQUAL = "=";
@@ -238,7 +240,7 @@ public class AdminUserFieldFilter
             }
             catch( UnsupportedEncodingException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
     }
@@ -261,7 +263,7 @@ public class AdminUserFieldFilter
             }
             catch( UnsupportedEncodingException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
 

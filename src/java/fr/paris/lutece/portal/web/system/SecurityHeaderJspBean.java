@@ -59,7 +59,8 @@ import fr.paris.lutece.portal.service.securityheader.ContentSecurityPolicySource
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderConfigService;
 import fr.paris.lutece.portal.service.securityheader.SecurityHeaderService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.util.mvc.admin.MVCAdminJspBean;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
@@ -81,6 +82,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Controller( controllerJsp = "ManageSecurityHeaders.jsp", controllerPath = "jsp/admin/system/", right = "CORE_SECURITY_HEADER_MANAGEMENT", securityTokenEnabled = true )
 public class SecurityHeaderJspBean extends MVCAdminJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Templates
     private static final String TEMPLATE_CREATE_SECURITYHEADER = "admin/system/create_securityheader.html";
     private static final String TEMPLATE_MODIFY_SECURITYHEADER = "admin/system/modify_securityheader.html";
@@ -434,7 +436,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
 
         if ( !StringUtils.isNumeric( strSecurityHeaderId ) )
         {
-            AppLogService.error( " {} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
+            LOGGER.error( " {} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
 
             return getManageSecurityHeaders( request );
         }
@@ -442,7 +444,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
         SecurityHeader securityHeader = getSecurityHeaderToConfigure( strSecurityHeaderId );
         if ( securityHeader == null )
         {
-            AppLogService.error( "{} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
+            LOGGER.error( "{} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
 
             return getManageSecurityHeaders( request );
         }
@@ -485,7 +487,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
 
         if ( !StringUtils.isNumeric( strSecurityHeaderId ) )
         {
-            AppLogService.error( " {} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
+            LOGGER.error( " {} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
 
             return getManageSecurityHeaders( request );
         }
@@ -493,7 +495,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
         SecurityHeader securityHeader = getSecurityHeaderForModification( strSecurityHeaderId );
         if ( securityHeader == null )
         {
-            AppLogService.error( "{} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
+            LOGGER.error( "{} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
 
             return getManageSecurityHeaders( request );
         }

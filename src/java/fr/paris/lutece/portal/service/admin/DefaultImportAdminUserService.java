@@ -70,7 +70,8 @@ import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.user.attribute.AdminUserFieldListenerService;
 import fr.paris.lutece.portal.service.user.attribute.AttributeService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.util.ReferenceItem;
 import fr.paris.lutece.util.ReferenceList;
@@ -86,6 +87,7 @@ import jakarta.inject.Named;
 @Named( "adminUserImportService" )
 public class DefaultImportAdminUserService extends ImportAdminUserService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     private static final String CONSTANT_RIGHT = "right";
     private static final String CONSTANT_ROLE = "role";
@@ -587,7 +589,7 @@ public class DefaultImportAdminUserService extends ImportAdminUserService
         }
         catch( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
 
             String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_IMPORTING_ATTRIBUTES, locale );
             CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, strErrorMessage );
@@ -644,7 +646,7 @@ public class DefaultImportAdminUserService extends ImportAdminUserService
             }
             catch( ParseException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
                 dateParsed = null;
             }
 

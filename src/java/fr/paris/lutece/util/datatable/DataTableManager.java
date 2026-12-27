@@ -49,7 +49,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.beanutils.BeanUtilsBean;
 import org.apache.commons.lang3.StringUtils;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.web.constants.Parameters;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 import fr.paris.lutece.portal.web.util.LocalizedDelegatePaginator;
@@ -69,6 +70,7 @@ import fr.paris.lutece.util.url.UrlItem;
  */
 public class DataTableManager<T> implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Serial version UID
      */
@@ -328,7 +330,7 @@ public class DataTableManager<T> implements Serializable
                         }
                         catch( Exception e )
                         {
-                            AppLogService.error( e.getMessage( ), e );
+                            LOGGER.error( e.getMessage( ), e );
                         }
                     }
                 }
@@ -668,7 +670,7 @@ public class DataTableManager<T> implements Serializable
         }
         catch( InvocationTargetException | IllegalAccessException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
 
             return null;
         }
@@ -710,7 +712,7 @@ public class DataTableManager<T> implements Serializable
         }
         catch( Exception e )
         {
-            AppLogService.debug( e.getMessage( ), e );
+            LOGGER.debug( e.getMessage( ), e );
         }
 
         return method;

@@ -36,7 +36,6 @@ package fr.paris.lutece.portal.service.mail;
 import fr.paris.lutece.portal.service.daemon.AppDaemonService;
 import fr.paris.lutece.portal.service.daemon.Daemon;
 import fr.paris.lutece.portal.service.daemon.DaemonRunner;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 
@@ -59,9 +58,10 @@ import org.apache.logging.log4j.Logger;
  */
 public class MailSenderDaemon extends Daemon
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     protected static final String DAEMON_ID = "mailSender";
 
-    private static final RepeatedErrorLog CONNECTION_ERRORS = new RepeatedErrorLog( );
+    private static final RepeatedErrorLog CONNECTION_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String KEY_SMTP_SERVER = "smtpServer";
 
     private static final String MESSAGE_ERROR_MAIL = "MailService - Error sending mail : ";
@@ -111,7 +111,7 @@ public class MailSenderDaemon extends Daemon
             {
                 sbLogs.append( MESSAGE_ERROR_MAIL );
                 sbLogs.append( e.getMessage( ) );
-                AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL, e.getMessage( ), e );
+                LOGGER.error( "{} {} ", MESSAGE_ERROR_MAIL, e.getMessage( ), e );
             }
 
             // reset all resource stored in MailAttachmentCacheService
@@ -159,7 +159,7 @@ public class MailSenderDaemon extends Daemon
         catch( NoSuchProviderException e )
         {
             // a configuration error, not a connection error: no retry
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
             return;
         }
 
@@ -351,7 +351,7 @@ public class MailSenderDaemon extends Daemon
             String strFailure = MailLog.describe( e );
             sbLogsLine.append( strFailure );
             // without the exception: its message and the ones of its causes hold the addresses
-            AppLogService.error( "{} {} : {}", MESSAGE_ERROR_MAIL, MailLog.describe( mail ), strFailure );
+            LOGGER.error( "{} {} : {}", MESSAGE_ERROR_MAIL, MailLog.describe( mail ), strFailure );
         }
         catch( MessagingException e )
         {

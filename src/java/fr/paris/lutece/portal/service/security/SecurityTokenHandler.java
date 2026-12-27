@@ -51,7 +51,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.util.mvc.admin.MVCAdminJspBean;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
@@ -80,6 +79,7 @@ import jakarta.servlet.http.HttpSession;
 @ApplicationScoped
 public class SecurityTokenHandler
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     public static final String MARK_CSRF_TOKEN = "_csrftoken";
     private static final HashSet<String> ALLOWED_METHODS = new HashSet<>( Arrays.asList( "GET", "HEAD", "TRACE", "OPTIONS" ) );
@@ -159,7 +159,7 @@ public class SecurityTokenHandler
             }
             catch( IllegalArgumentException e )
             {
-                AppLogService.error( "Invalid value '{}' for {} : allow, token, log or refuse expected, log used", _strGetActionPolicy.get( ),
+                LOGGER.error( "Invalid value '{}' for {} : allow, token, log or refuse expected, log used", _strGetActionPolicy.get( ),
                         PROPERTY_GET_ACTION_POLICY );
                 _getActionPolicy = GetActionPolicy.LOG;
             }
@@ -168,7 +168,7 @@ public class SecurityTokenHandler
             if ( _checkSafeMethods != null && _checkSafeMethods.isPresent( ) )
             {
                 _getActionPolicy = _checkSafeMethods.get( ) ? GetActionPolicy.TOKEN : GetActionPolicy.ALLOW;
-                AppLogService.info( "{} is deprecated, replaced by {}={}", PROPERTY_CHECK_SAFE_METHODS, PROPERTY_GET_ACTION_POLICY,
+                LOGGER.info( "{} is deprecated, replaced by {}={}", PROPERTY_CHECK_SAFE_METHODS, PROPERTY_GET_ACTION_POLICY,
                         _getActionPolicy.name( ).toLowerCase( Locale.ROOT ) );
             }
     }

@@ -34,7 +34,8 @@
 package fr.paris.lutece.portal.business.mail;
 
 import fr.paris.lutece.portal.service.mail.MailItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.mail.FileAttachment;
 import fr.paris.lutece.util.mail.UrlAttachment;
 import fr.paris.lutece.util.sql.DAOUtil;
@@ -58,6 +59,7 @@ import org.apache.commons.io.serialization.ValidatingObjectInputStream;
 @ApplicationScoped
 public class MailItemQueueDAO implements IMailItemQueueDAO
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String SQL_QUERY_SELECT_NEXT_MAIL_ITEM_QUEUE_ID = "SELECT min(id_mail_queue) FROM core_mail_queue WHERE is_locked=0";
     private static final String SQL_QUERY_SELECT_COUNT = "SELECT COUNT(id_mail_queue) FROM core_mail_queue";
     private static final String SQL_QUERY_LOAD_MAIL_ITEM = "SELECT id_mail_queue,mail_item FROM core_mail_item WHERE id_mail_queue=? ";
@@ -132,7 +134,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
         }
         catch( Exception e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
     }
 
@@ -154,7 +156,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
         catch( Exception e )
         {
             TransactionManager.rollBack( null );
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
     }
 
@@ -190,7 +192,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
                 }
                 catch( ClassNotFoundException | IOException e )
                 {
-                    AppLogService.error( e.getMessage( ), e );
+                    LOGGER.error( e.getMessage( ), e );
                 }
                 finally
                 {
@@ -200,7 +202,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
                     }
                     catch( IOException e )
                     {
-                        AppLogService.error( e.getMessage( ), e );
+                        LOGGER.error( e.getMessage( ), e );
                     }
                 }
 
@@ -237,7 +239,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
             catch( Exception e )
             {
                 transaction.rollback( e );
-                AppLogService.error( e );
+                LOGGER.error( e );
             }
         }
     }

@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.web.upload;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 import java.io.IOException;
@@ -60,6 +61,7 @@ import org.apache.commons.collections.CollectionUtils;
  */
 public class DosGuardFilter implements Filter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String ATTRIBUTE_CHECKED = "lutece.dosGuardFilter.checked";
 
     // properties
@@ -143,7 +145,7 @@ public class DosGuardFilter implements Filter
         else
             if ( response instanceof HttpServletResponse )
             {
-                AppLogService.info( "DOS Guard: too many large requests from {}", SecurityUtil.logForgingProtect( strRemoteAddr ) );
+                LOGGER.info( "DOS Guard: too many large requests from {}", SecurityUtil.logForgingProtect( strRemoteAddr ) );
                 ( (HttpServletResponse) response ).sendError( SC_TOO_MANY_REQUESTS );
             }
             else
@@ -177,12 +179,12 @@ public class DosGuardFilter implements Filter
      */
     private synchronized boolean isAllowed( String strRemoteAddr, long iContentLength )
     {
-        AppLogService.debug( "DosGuard : isAllowed({}, {})", strRemoteAddr, iContentLength );
+        LOGGER.debug( "DosGuard : isAllowed({}, {})", strRemoteAddr, iContentLength );
 
         // Ignore requests if minInterval is negative (e.g. -1)
         if ( _nMinInterval < 0 )
         {
-            AppLogService.debug( "minInterval is below minimum, ignored" );
+            LOGGER.debug( "minInterval is below minimum, ignored" );
 
             return true;
         }
@@ -190,27 +192,27 @@ public class DosGuardFilter implements Filter
         // Ignore the requests under the minimum size
         if ( iContentLength < _nMinContentLength )
         {
-            AppLogService.debug( "ContentLength is below minimum, ignored" );
+            LOGGER.debug( "ContentLength is below minimum, ignored" );
 
             return true;
         }
 
         // Record the time of this request
         long lRequestTime = System.currentTimeMillis( );
-        AppLogService.debug( "Request time : {}", lRequestTime );
+        LOGGER.debug( "Request time : {}", lRequestTime );
 
         // Test if IP was previously recorded
         Long previousRequestTime = _mapLastRequestTimes.get( strRemoteAddr );
-        AppLogService.debug( "Previous request time : {}", previousRequestTime );
+        LOGGER.debug( "Previous request time : {}", previousRequestTime );
 
         if ( previousRequestTime != null )
         {
-            AppLogService.debug( "IP is in the map" );
+            LOGGER.debug( "IP is in the map" );
 
             // Test if IP is allowed to make a new request
             if ( lRequestTime > ( previousRequestTime.longValue( ) + _nMinInterval ) )
             {
-                AppLogService.debug( "IP is allowed to make a new request" );
+                LOGGER.debug( "IP is allowed to make a new request" );
 
                 // Clean up
                 this.cleanExpiredEntries( );
@@ -224,12 +226,12 @@ public class DosGuardFilter implements Filter
                 return true;
             }
 
-            AppLogService.debug( "IP is not allowed to make a new request" );
+            LOGGER.debug( "IP is not allowed to make a new request" );
 
             return false;
         }
 
-        AppLogService.debug( "IP is not in the map" );
+        LOGGER.debug( "IP is not in the map" );
 
         // Clean up
         this.cleanExpiredEntries( );
@@ -248,14 +250,14 @@ public class DosGuardFilter implements Filter
      */
     private void cleanExpiredEntries( )
     {
-        AppLogService.debug( "DosGuard.class : cleanExpiredEntries()" );
+        LOGGER.debug( "DosGuard.class : cleanExpiredEntries()" );
 
         if ( CollectionUtils.isNotEmpty( _listOrderedRequests ) )
         {
             // Expired entries are those where the IP can't be blocked anymore
             long lMinTime = System.currentTimeMillis( ) - _nMinInterval;
 
-            AppLogService.debug( "Min time : {}", lMinTime );
+            LOGGER.debug( "Min time : {}", lMinTime );
 
             // Read entries from the list, remove them as long as they are expired
             boolean bDone = false;
@@ -272,7 +274,7 @@ public class DosGuardFilter implements Filter
                     _mapLastRequestTimes.remove( lastEntry.getRemoteAddr( ) );
                     _listOrderedRequests.removeLast( );
 
-                    AppLogService.debug( "Removing [{}, {}]", lastEntry.getRemoteAddr( ), lastEntry.getRequestTime( ) );
+                    LOGGER.debug( "Removing [{}, {}]", lastEntry.getRemoteAddr( ), lastEntry.getRequestTime( ) );
                 }
                 else
                 {

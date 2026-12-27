@@ -40,7 +40,8 @@ import java.util.stream.StreamSupport;
 import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.ConfigValueUtil;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.event.Observes;
@@ -49,11 +50,12 @@ import jakarta.enterprise.inject.spi.Extension;
 
 public class UninstalledPluginExtension implements Extension
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String KEY_UNINSTALLED_PLUGIN = "plugins.uninstalled.";
 
     public void initSystemProperties( @Observes @Priority( value = 2 ) final BeforeBeanDiscovery bd )
     {
-        AppLogService.debug( "Processing UninstalledPluginExtension" );
+        LOGGER.debug( "Processing UninstalledPluginExtension" );
         Config config = ConfigProvider.getConfig( );
 
         List<String> listUninstalledPluginsKeys = StreamSupport.stream( config.getPropertyNames( ).spliterator( ), false )
@@ -66,11 +68,11 @@ public class UninstalledPluginExtension implements Extension
             if ( value.isPresent( ) )
             {
                 System.setProperty( key, value.get( ) );
-                AppLogService.debug( "Uninstalled plugin key found and set as system property: {} / {} ", key, value.get( ) );
+                LOGGER.debug( "Uninstalled plugin key found and set as system property: {} / {} ", key, value.get( ) );
             }
             else
             {
-                AppLogService.debug( "Uninstalled plugin key found with an empty value, ignored: {}", key );
+                LOGGER.debug( "Uninstalled plugin key found with an empty value, ignored: {}", key );
             }
         }
     }

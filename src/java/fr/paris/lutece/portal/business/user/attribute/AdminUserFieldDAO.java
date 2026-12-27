@@ -35,7 +35,8 @@ package fr.paris.lutece.portal.business.user.attribute;
 
 import fr.paris.lutece.portal.business.file.File;
 import fr.paris.lutece.portal.business.user.AdminUser;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -56,6 +57,7 @@ import org.apache.commons.lang3.StringUtils;
 @ApplicationScoped
 public class AdminUserFieldDAO implements IAdminUserFieldDAO
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // CONSTANTS
     private static final String CONSTANT_PERCENT = "%";
     private static final String CONSTANT_OPEN_BRACKET = "(";
@@ -295,7 +297,7 @@ public class AdminUserFieldDAO implements IAdminUserFieldDAO
                 }
                 catch( IllegalAccessException | InstantiationException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
                 {
-                    AppLogService.error( e );
+                    LOGGER.error( e );
                 }
 
                 if ( attribute != null )
@@ -530,7 +532,7 @@ public class AdminUserFieldDAO implements IAdminUserFieldDAO
         }
         catch( ClassNotFoundException | InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
 
         if ( attribute != null )

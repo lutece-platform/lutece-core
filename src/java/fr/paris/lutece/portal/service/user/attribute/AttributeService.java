@@ -40,7 +40,8 @@ import fr.paris.lutece.portal.business.user.attribute.AttributeField;
 import fr.paris.lutece.portal.business.user.attribute.AttributeFieldHome;
 import fr.paris.lutece.portal.business.user.attribute.AttributeHome;
 import fr.paris.lutece.portal.business.user.attribute.IAttribute;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
@@ -53,6 +54,7 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class AttributeService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     @Inject
     private AttributeFieldService _attributeFieldService;
 
@@ -236,7 +238,7 @@ public class AttributeService
         {
             int nIdAttribute = AttributeHome.create( attribute );
             attribute.setIdAttribute( nIdAttribute );
-            AppLogService.debug( "New attribute created : id = {}, title = {}", ( ) ->  attribute.getIdAttribute( ), ( ) ->  attribute.getTitle( ) );
+            LOGGER.debug( "New attribute created : id = {}, title = {}", ( ) ->  attribute.getIdAttribute( ), ( ) ->  attribute.getTitle( ) );
 
             if ( attribute.getListAttributeFields( ) != null )
             {
@@ -260,7 +262,7 @@ public class AttributeService
         if ( attribute != null )
         {
             AttributeHome.update( attribute );
-            AppLogService.debug( "Attribute updated : id = {}, title = {}", ( ) -> attribute.getIdAttribute( ), ( ) -> attribute.getTitle( ) );
+            LOGGER.debug( "Attribute updated : id = {}, title = {}", ( ) -> attribute.getIdAttribute( ), ( ) -> attribute.getTitle( ) );
 
             if ( attribute.getListAttributeFields( ) != null )
             {
@@ -287,7 +289,7 @@ public class AttributeService
         _attributeFieldService.removeAttributeFieldsFromIdAttribute( nIdAttribute );
         // Remove the Attribute
         AttributeHome.remove( nIdAttribute );
-        AppLogService.debug( "Attribute removed : id = {}", nIdAttribute );
+        LOGGER.debug( "Attribute removed : id = {}", nIdAttribute );
     }
 
     /**

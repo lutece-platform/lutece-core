@@ -60,7 +60,7 @@ import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.SecurityTokenHandler;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
 import fr.paris.lutece.portal.util.mvc.binding.ParamError;
 import fr.paris.lutece.portal.util.mvc.binding.ServletParameterBinder;
@@ -92,6 +92,7 @@ import jakarta.inject.Inject;
  */
 public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 278165302545398831L;
 
     // instance vars
@@ -372,7 +373,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
              out.close( );
 
          } catch (IOException e) {
-             AppLogService.error("Error writing @ResponseBody content to response", e);
+             LOGGER.error("Error writing @ResponseBody content to response", e);
              throw new AppException( "Error writing @ResponseBody content to response", e );
          }
      }
@@ -836,7 +837,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
         }
         catch( IOException e )
         {
-            AppLogService.error( "An error occured while writing the downloaded data", e );
+            LOGGER.error( "An error occured while writing the downloaded data", e );
             throw new AppException( "An error occured while writing the downloaded data", e );
         }
     }
@@ -868,7 +869,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
         }
         catch( IOException e )
         {
-            AppLogService.error( "An error occured while writing the downloaded data", e );
+            LOGGER.error( "An error occured while writing the downloaded data", e );
             throw new AppException( "An error occured while writing the downloaded data", e );
         }
     }

@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.service.security;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
 
 /**
@@ -42,6 +43,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public final class LuteceUserService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	private static LuteceUserCacheService _luteceUserCacheService= CDI.current( ).select( LuteceUserCacheService.class ).get( );
 
     /**
@@ -72,7 +74,7 @@ public final class LuteceUserService
             }
             catch( CloneNotSupportedException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
 
@@ -90,7 +92,7 @@ public final class LuteceUserService
                     }
                     catch( CloneNotSupportedException e )
                     {
-                        AppLogService.error( e.getMessage( ), e );
+                        LOGGER.error( e.getMessage( ), e );
                     }
                 }
 

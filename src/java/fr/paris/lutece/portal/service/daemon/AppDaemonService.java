@@ -45,7 +45,8 @@ import org.apache.commons.lang3.StringUtils;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.init.LuteceInitException;
 import fr.paris.lutece.portal.service.init.StartupLog;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import jakarta.enterprise.inject.spi.CDI;
 
@@ -54,6 +55,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public final class AppDaemonService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_MAX_INITIAL_START_DELAY = "daemon.maxInitialStartDelay";
     private static final String PROPERTY_DAEMON_ON_STARTUP = ".onStartUp";
     private static final String PROPERTY_DAEMON_INTERVAL = ".interval";
@@ -127,7 +129,7 @@ public final class AppDaemonService
                     {
                         // a daemon that cannot be scheduled must not abort the initialization of the other ones
                         entry.setIsRunning( false );
-                        AppLogService.error( "Unable to schedule daemon {}", entry.getId( ), e );
+                        LOGGER.error( "Unable to schedule daemon {}", entry.getId( ), e );
                     }
                 }
             }
@@ -148,7 +150,7 @@ public final class AppDaemonService
     {
         if ( _mapDaemonEntries.containsKey( entry.getId( ) ) )
         {
-            AppLogService.error( "Ignoring attempt to register already registered daemon {}", entry.getId( ) );
+            LOGGER.error( "Ignoring attempt to register already registered daemon {}", entry.getId( ) );
             return;
         }
         String strIntervalKey = getIntervalKey( entry.getId( ) );
@@ -168,7 +170,7 @@ public final class AppDaemonService
         {
             // an invalid stored interval must never abort the initialization: fall back to the default one
             String strDefaultInterval = getDefaultInterval( entry.getId( ) );
-            AppLogService.error( "Invalid interval '{}' stored for daemon {}, the default interval {} is used instead", strIntervalKeyValue, entry.getId( ),
+            LOGGER.error( "Invalid interval '{}' stored for daemon {}, the default interval {} is used instead", strIntervalKeyValue, entry.getId( ),
                     strDefaultInterval );
             strIntervalKeyValue = strDefaultInterval;
             DatastoreService.setInstanceDataValue( strIntervalKey, strIntervalKeyValue );
@@ -341,7 +343,7 @@ public final class AppDaemonService
 
         if ( !isValidInterval( strDaemonInterval ) )
         {
-            AppLogService.error( "Invalid interval '{}' ignored for daemon {}", strDaemonInterval, strDaemonKey );
+            LOGGER.error( "Invalid interval '{}' ignored for daemon {}", strDaemonInterval, strDaemonKey );
             return;
         }
 
@@ -352,7 +354,7 @@ public final class AppDaemonService
             DatastoreService.setInstanceDataValue( getIntervalKey( entry.getId( ) ), strDaemonInterval );
             // the stored cron would win over the interval at the next start
             DatastoreService.setInstanceDataValue( getCronExpressionKey( entry.getId( ) ), "" );
-            AppLogService.debug( "Interval set to {} seconds for daemon {} ", strDaemonInterval, strDaemonKey );
+            LOGGER.debug( "Interval set to {} seconds for daemon {} ", strDaemonInterval, strDaemonKey );
             rescheduleThread( entry );
         }
     }
@@ -373,7 +375,7 @@ public final class AppDaemonService
         {
             entry.setCron( strDaemonCron );
             DatastoreService.setInstanceDataValue( getCronExpressionKey( entry.getId( ) ), strDaemonCron );
-            AppLogService.debug( "Cron set to {} for daemon {} ", strDaemonCron, strDaemonKey );
+            LOGGER.debug( "Cron set to {} for daemon {} ", strDaemonCron, strDaemonKey );
             rescheduleThread( entry );
         }
     }

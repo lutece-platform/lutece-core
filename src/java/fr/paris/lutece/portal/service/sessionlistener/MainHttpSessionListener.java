@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.portal.service.sessionlistener;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.servlet.http.HttpSessionEvent;
 import jakarta.servlet.http.HttpSessionListener;
 
@@ -44,6 +45,7 @@ import jakarta.servlet.http.HttpSessionListener;
  */
 public class MainHttpSessionListener implements HttpSessionListener
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * {@inheritDoc}
      */
@@ -52,7 +54,7 @@ public class MainHttpSessionListener implements HttpSessionListener
         for ( HttpSessionListener listener : HttpSessionListenerService.getListeners( ) )
         {
             listener.sessionCreated( se );
-            AppLogService.debug("Session created : ID = {}  ", ( ) -> se.getSession( ).getId( ) );
+            LOGGER.debug("Session created : ID = {}  ", ( ) -> se.getSession( ).getId( ) );
         }
     }
 
@@ -64,7 +66,7 @@ public class MainHttpSessionListener implements HttpSessionListener
         for ( HttpSessionListener listener : HttpSessionListenerService.getListeners( ) )
         {
             listener.sessionDestroyed( se );
-            AppLogService.debug("Session destroyed : ID = {}  ", ( ) -> se.getSession( ).getId( ) );
+            LOGGER.debug("Session destroyed : ID = {}  ", ( ) -> se.getSession( ).getId( ) );
         }
     }
 }

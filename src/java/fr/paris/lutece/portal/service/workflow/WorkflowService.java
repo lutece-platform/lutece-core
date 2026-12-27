@@ -63,7 +63,8 @@ import fr.paris.lutece.portal.service.event.EventAction;
 import fr.paris.lutece.portal.service.event.Type.TypeQualifier;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.annotation.PostConstruct;
@@ -83,6 +84,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @ApplicationScoped
 public class WorkflowService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PLUGIN_WORKFLOW_NAME = "workflow";
     private static final String BEAN_WORKFLOW_PROVIDER = "workflow.workflowProvider";
     private boolean _bServiceAvailable = true;
@@ -306,14 +308,14 @@ public class WorkflowService
         if ( isAvailable( ) && canProcessAction( nIdResource, strResourceType, nIdAction, nExternalParentId, request, bIsAutomatic, user ) )
         {
             TransactionManager.beginTransaction( null );
-            AppLogService.debug( "Transaction started for action with id = {}", nIdAction );                    
+            LOGGER.debug( "Transaction started for action with id = {}", nIdAction );                    
             
             try
             {
                 String strUserAccessCode = bIsAutomatic ? null : _provider.get().getUserAccessCode( request, user );
                 _service.get( ).doProcessAction( nIdResource, strResourceType, nIdAction, nExternalParentId, request, locale, bIsAutomatic, strUserAccessCode, user );
                 TransactionManager.commitTransaction( null );
-                AppLogService.debug( "Transaction committed for action with id = {}", nIdAction );
+                LOGGER.debug( "Transaction committed for action with id = {}", nIdAction );
 
                 registerResourceEvent( nIdResource, strResourceType );
             }
@@ -321,13 +323,13 @@ public class WorkflowService
             {
                 // A concurrent action on the same resource: expected, the caller tells the user
                 TransactionManager.rollBack( null );
-                AppLogService.info( "Transaction rollbacked for action with id = {} : {}", nIdAction, e.getMessage( ) );
+                LOGGER.info( "Transaction rollbacked for action with id = {} : {}", nIdAction, e.getMessage( ) );
                 throw new AppException( e.getMessage( ), e, false );
             }
             catch( Exception e )
             {
                 TransactionManager.rollBack( null );
-                AppLogService.error( "Transaction rollbacked for action with id = {}", nIdAction );
+                LOGGER.error( "Transaction rollbacked for action with id = {}", nIdAction );
                 throw new AppException( e.getMessage( ), e );
             }
         }
@@ -438,7 +440,7 @@ public class WorkflowService
         }
         catch( NoSuchMethodError ex )
         {
-            AppLogService.error( "You are using a too old Workflow provider version. Please upgrade." );
+            LOGGER.error( "You are using a too old Workflow provider version. Please upgrade." );
             return _provider.get( ).getDisplayDocumentHistory( nIdResource, strResourceType, nIdWorkflow, request, locale, user );
         }
     }
@@ -1005,7 +1007,7 @@ public class WorkflowService
                 throw new AppException( e.getMessage( ), e );
             }
 
-            AppLogService.info( "Initial workflow state of the resource {} {} (workflow {}) created concurrently by another thread: state {} returned",
+            LOGGER.info( "Initial workflow state of the resource {} {} (workflow {}) created concurrently by another thread: state {} returned",
                     strResourceType, nIdResource, nIdWorkflow, stateCreatedConcurrently.getId( ) );
 
             return stateCreatedConcurrently;
@@ -1066,7 +1068,7 @@ public class WorkflowService
         {
             // A concurrent action holds the resource: it is processed by this action
             TransactionManager.rollBack( null );
-            AppLogService.info( "Automatic reflexive action {} not processed on the resource {} {}: {}", action.getId( ), strResourceType, nIdResource,
+            LOGGER.info( "Automatic reflexive action {} not processed on the resource {} {}: {}", action.getId( ), strResourceType, nIdResource,
                     e.getMessage( ) );
 
             return true;
@@ -1075,7 +1077,7 @@ public class WorkflowService
         {
             // Rolled back without the exception: the ERROR below is the only one, and it is complete
             TransactionManager.rollBack( null );
-            AppLogService.error( getReflexiveActionFailureMessage( action, state, nIdResource, strResourceType, nIdWorkflow, nIdExternalParentId,
+            LOGGER.error( getReflexiveActionFailureMessage( action, state, nIdResource, strResourceType, nIdWorkflow, nIdExternalParentId,
                     listActionsNotRun, e ), e );
 
             return false;
@@ -1182,7 +1184,7 @@ public class WorkflowService
             {
                 // A concurrent action on the same resource: expected
                 TransactionManager.rollBack( null );
-                AppLogService.info( "Transaction rollbacked for resource {} {} : {}", strResourceType, nIdResource, e.getMessage( ) );
+                LOGGER.info( "Transaction rollbacked for resource {} {} : {}", strResourceType, nIdResource, e.getMessage( ) );
                 throw new AppException( e.getMessage( ), e, false );
             }
             catch( Exception e )
@@ -1342,7 +1344,7 @@ public class WorkflowService
             {
                 // A concurrent action on the same resource: expected
                 TransactionManager.rollBack( null );
-                AppLogService.info( "Transaction rollbacked for resource {} {} : {}", strResourceType, nIdResource, e.getMessage( ) );
+                LOGGER.info( "Transaction rollbacked for resource {} {} : {}", strResourceType, nIdResource, e.getMessage( ) );
                 throw new AppException( e.getMessage( ), e, false );
             }
             catch( Exception e )

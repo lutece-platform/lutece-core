@@ -38,7 +38,8 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.http.SecurityUtil;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
@@ -54,6 +55,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public final class ErrorPageUtil
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final int MAX_DEPTH = 20;
 
     /**
@@ -123,21 +125,21 @@ public final class ErrorPageUtil
                 message = pageException.getMessage( );
             }
 
-            AppLogService.error( "Error 500 : No exception provided, status {}, message {}, uri {}", status,
+            LOGGER.error( "Error 500 : No exception provided, status {}, message {}, uri {}", status,
                     SecurityUtil.logForgingProtect( String.valueOf( message ) ), getRequestUri( request ) );
         }
         else if ( exception instanceof AppException )
         {
             // AppException logs itself with its stack trace in its constructor
-            AppLogService.error( "Error 500 : Caused by previous Critical AppException" );
+            LOGGER.error( "Error 500 : Caused by previous Critical AppException" );
         }
         else if ( !hasStackTraces( exception ) )
         {
-            AppLogService.error( "Error 500 : {}, uri {} (stack trace not available)", describe( exception ), getRequestUri( request ) );
+            LOGGER.error( "Error 500 : {}, uri {} (stack trace not available)", describe( exception ), getRequestUri( request ) );
         }
         else
         {
-            AppLogService.error( "Error 500 : {}", exception.getMessage( ), exception );
+            LOGGER.error( "Error 500 : {}", exception.getMessage( ), exception );
         }
 
         return exception;

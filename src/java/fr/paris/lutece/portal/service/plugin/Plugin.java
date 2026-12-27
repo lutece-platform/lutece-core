@@ -65,7 +65,8 @@ import fr.paris.lutece.portal.service.servlet.ServletEntry;
 import fr.paris.lutece.portal.service.servlet.ServletService;
 import fr.paris.lutece.portal.service.sessionlistener.HttpSessionListenerEntry;
 import fr.paris.lutece.portal.service.sessionlistener.HttpSessionListenerService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.xpages.XPageApplicationEntry;
@@ -89,6 +90,7 @@ import org.apache.commons.lang3.Strings;
  */
 public abstract class Plugin implements Comparable<Plugin>, Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constantes
     public static final int PLUGIN_TYPE_FEATURE = 0x01;
     public static final int PLUGIN_TYPE_PORTLET = 0x02;
@@ -221,7 +223,7 @@ public abstract class Plugin implements Comparable<Plugin>, Serializable
         }
         catch( ResourceNotFoundException | RuntimeException e )
         {
-            AppLogService.debug( "Icon not found for a plugin : {}", strIconUrl, e );
+            LOGGER.debug( "Icon not found for a plugin : {}", strIconUrl, e );
 
             return strDefaultIconUrl;
         }
@@ -279,7 +281,7 @@ public abstract class Plugin implements Comparable<Plugin>, Serializable
         update( );
 
         notifyListeners( PluginEvent.PLUGIN_POOL_CHANGED );
-        AppLogService.debug( "Database connection pool associated to plugin {} has been switched to {}", _strName, _strDbPoolName );
+        LOGGER.debug( "Database connection pool associated to plugin {} has been switched to {}", _strName, _strDbPoolName );
     }
 
     /**
@@ -573,20 +575,20 @@ public abstract class Plugin implements Comparable<Plugin>, Serializable
      */
     public void install( )
     {
-    	AppLogService.debug( "Installing plugin {} ...", ( ) -> this.getName( ) );
+    	LOGGER.debug( "Installing plugin {} ...", ( ) -> this.getName( ) );
         // Register a new right for the plugin
-    	AppLogService.debug( "Registering rights for {} plugin...", ( ) -> this.getName( ) );
+    	LOGGER.debug( "Registering rights for {} plugin...", ( ) -> this.getName( ) );
         registerRights( );
-        AppLogService.debug( "Rights for {} plugin registration completed", ( ) -> this.getName( ) );
+        LOGGER.debug( "Rights for {} plugin registration completed", ( ) -> this.getName( ) );
 
         // Register a new portlets as plugin
-        AppLogService.debug( "Registering portlets for {} plugin...", ( ) -> this.getName( ) );
+        LOGGER.debug( "Registering portlets for {} plugin...", ( ) -> this.getName( ) );
         registerPortlets( );
-        AppLogService.debug( "Portlets registration for {} plugin completed", ( ) -> this.getName( ) );
+        LOGGER.debug( "Portlets registration for {} plugin completed", ( ) -> this.getName( ) );
 
         _bIsInstalled = true;
         update( );
-        AppLogService.debug( "Plugin {} installed", ( ) -> this.getName( ) );
+        LOGGER.debug( "Plugin {} installed", ( ) -> this.getName( ) );
         
         notifyListeners( PluginEvent.PLUGIN_INSTALLED );       
     }
@@ -596,19 +598,19 @@ public abstract class Plugin implements Comparable<Plugin>, Serializable
      */
     public void uninstall( )
     {
-    	AppLogService.debug( "Uninstalling plugin {}...", ( ) -> this.getName() );
+    	LOGGER.debug( "Uninstalling plugin {}...", ( ) -> this.getName() );
         // Unregister a new right for the plugin
-    	AppLogService.debug( "Unregistering rights for {} plugin...", ( ) -> this.getName( ) );
+    	LOGGER.debug( "Unregistering rights for {} plugin...", ( ) -> this.getName( ) );
         unregisterRights( );
-        AppLogService.debug( "Rights for {} plugin unregistration completed", ( ) -> this.getName( ) );
+        LOGGER.debug( "Rights for {} plugin unregistration completed", ( ) -> this.getName( ) );
 
         // Unregister a new portlets as plugin
-        AppLogService.debug( "Unregistering portlets for {} plugin...", ( ) -> this.getName( ) );
+        LOGGER.debug( "Unregistering portlets for {} plugin...", ( ) -> this.getName( ) );
         unregisterPortlets( );
-        AppLogService.debug( "Portlets unregistration for {} plugin completed", ( ) -> this.getName( ) );
+        LOGGER.debug( "Portlets unregistration for {} plugin completed", ( ) -> this.getName( ) );
         _bIsInstalled = false;
         update( );
-        AppLogService.debug( "Plugin {} uninstalled", ( ) -> this.getName( ) );
+        LOGGER.debug( "Plugin {} uninstalled", ( ) -> this.getName( ) );
         
         notifyListeners( PluginEvent.PLUGIN_UNINSTALLED );      
     }

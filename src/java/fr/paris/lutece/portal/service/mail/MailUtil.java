@@ -74,7 +74,8 @@ import fr.paris.lutece.portal.service.cache.ICacheKeyService;
 import fr.paris.lutece.portal.service.cache.ILuteceCacheManager;
 import fr.paris.lutece.portal.service.cache.Lutece107Cache;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.mail.ByteArrayDataSource;
 import fr.paris.lutece.util.mail.FileAttachment;
@@ -86,6 +87,7 @@ import fr.paris.lutece.util.mail.UrlAttachment;
  */
 final class MailUtil
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Properties
     private static final String PROPERTY_CHARSET = "mail.charset";
     private static final String PROPERTY_MAIL_LIST_SEPARATOR = "mail.list.separator";
@@ -520,7 +522,7 @@ final class MailUtil
             }
             catch( AddressException e )
             {
-                AppLogService.error( "Invalid Reply-To address rejected: {}", MailLog.describe( e ) );
+                LOGGER.error( "Invalid Reply-To address rejected: {}", MailLog.describe( e ) );
             }
         }
 
@@ -825,7 +827,7 @@ final class MailUtil
         catch( IOException e )
         {
             // Document is ignored
-            AppLogService.info( "{} {} ", urlAttachement.getContentLocation( ), MSG_ATTACHMENT_NOT_FOUND );
+            LOGGER.info( "{} {} ", urlAttachement.getContentLocation( ), MSG_ATTACHMENT_NOT_FOUND );
         }
         finally
         {
@@ -845,7 +847,7 @@ final class MailUtil
             }
             catch( IOException e )
             {
-                AppLogService.error( e.getMessage( ), e );
+                LOGGER.error( e.getMessage( ), e );
             }
         }
 
