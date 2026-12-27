@@ -63,3 +63,11 @@ run to get the line of the run. A scheduler of daemons other than the one of the
 The lines of `lutece.mail`, the errors of the mail daemon and the text of its last run no longer hold the addresses nor the
 subject of the mails: `Mail 123 - 2 recipient(s) - Status [ OK ]`. The number is the id of the mail in the queue. The reason given
 by the server is kept, the addresses in it are replaced by `[address]`. A script that reads these lines must be reviewed.
+
+### Mails that were lost
+Two cases where the mail daemon lost mails are fixed; there is nothing to configure:
+* after each batch of `mail.daemon.count` mails (1000 by default), the next mail was taken from the queue and never sent;
+* for a mail sent to each recipient apart (`setUniqueRecipientTo( true )`), when the connection to the SMTP server was lost, the
+  recipients after the current one never received it. Those already served do not receive it twice.
+
+The mails lost before the upgrade are no longer in the queue: they cannot be sent again.
