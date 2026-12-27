@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.daemon;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.sql.Timestamp;
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -391,7 +392,7 @@ public class AccountLifeTimeDaemon extends Daemon
             catch( Exception e )
             {
                 countFailed( );
-                CLASS_LOGGER.error( "AccountLifeTimeDaemon - Error sending {} alert to admin user {} : {}", type, nIdUser, e.getMessage( ), e );
+                CLASS_LOGGER.error( "AccountLifeTimeDaemon - Error sending {} alert to admin user {} : {}", type, nIdUser, RepeatedErrorLog.describe( e ) );
             }
         }
     }

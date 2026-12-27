@@ -331,6 +331,11 @@ public class LuceneSearchEngine implements SearchEngine
                 }
             }
         }
+        catch( org.apache.lucene.queryparser.classic.ParseException e )
+        {
+            // its message quotes what the visitor typed
+            LOGGER.debug( "Query not valid, even searched as plain words" );
+        }
         catch( Exception e )
         {
             LOGGER.error( e.getMessage( ), e );
@@ -365,7 +370,7 @@ public class LuceneSearchEngine implements SearchEngine
         }
         catch( org.apache.lucene.queryparser.classic.ParseException e )
         {
-            LOGGER.debug( "Query not valid in the Lucene syntax, searched as plain words : {}", strQuery );
+            LOGGER.debug( "Query not valid in the Lucene syntax, searched as plain words" );
 
             return parser.parse( PATTERN_OPERATORS.matcher( QueryParserBase.escape( strQuery ) ).replaceAll( m -> m.group( ).toLowerCase( Locale.ROOT ) ) );
         }

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.util.mvc.xpage;
 
+import org.apache.commons.lang3.StringUtils;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
@@ -878,7 +879,7 @@ public abstract class MVCApplication implements XPageApplication
         }
         catch( IOException e )
         {
-            _logger.error( "Unable to redirect : {} : {}", strTarget, e.getMessage( ), e );
+            _logger.error( "Unable to redirect : {} : {}", StringUtils.substringBefore( strTarget, "?" ), e.getMessage( ), e );
         }
         XPage xpage=new XPage();
         xpage.setSendRedirect(true);

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.csv;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.ByteArrayInputStream;
 import java.io.FileReader;
 import java.io.IOException;
@@ -360,7 +361,8 @@ public abstract class CSVReaderService
             }
             catch( IOException | CsvValidationException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                // the message of the exception may hold the data of the line
+                LOGGER.error( "CSV file, line {} not read: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
 
                 CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, 1,
                         I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
@@ -393,7 +395,8 @@ public abstract class CSVReaderService
                 }
                 catch( IOException | CsvValidationException e )
                 {
-                    LOGGER.error( e.getMessage( ), e );
+                    // the message of the exception may hold the data of the line
+                    LOGGER.error( "CSV file, line {} not read: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
 
                     CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
                             I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
@@ -540,7 +543,7 @@ public abstract class CSVReaderService
                 }
                 catch( Exception e )
                 {
-                    LOGGER.error( e.getMessage( ), e );
+                    LOGGER.error( "CSV file, line {} not processed: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
 
                     CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
                             I18nService.getLocalizedString( MESSAGE_UNKOWN_ERROR, locale ) );

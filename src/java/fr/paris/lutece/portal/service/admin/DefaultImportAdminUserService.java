@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.admin;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.sql.Timestamp;
 import java.text.DateFormat;
 import java.text.ParseException;
@@ -589,7 +590,7 @@ public class DefaultImportAdminUserService extends ImportAdminUserService
         }
         catch( Exception e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "Import of the administrators, line {}: an attribute is not saved: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
 
             String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_IMPORTING_ATTRIBUTES, locale );
             CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, strErrorMessage );
@@ -646,7 +647,7 @@ public class DefaultImportAdminUserService extends ImportAdminUserService
             }
             catch( ParseException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "Import of the administrators: a date of last login cannot be read" );
                 dateParsed = null;
             }
 
