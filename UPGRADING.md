@@ -100,7 +100,7 @@ logger or of level:
 | `Authentication module loaded`, `Authentication service loaded`, `Links of the e-mails`, `default locale set to` | `lutece.init` | `info` |
 | `Some daemons are still running, trying to interrupt them...` | `lutece.init` | `warn` |
 | `The startup of the Lutece services failed: the cache and plugin status are not refreshed from the database` | `lutece.cache` | `warn` |
-| attachment or image of a mail not found, theme not available, cache of the stylesheets full, XSL rendering not available, alias portlet that shows nothing, deprecated property of the security tokens | the class | `warn` |
+| attachment or image of a mail not found, theme that cannot be set (`debug` when the list of themes is read), cache of the stylesheets full, XSL rendering not available, alias portlet that shows nothing, deprecated property of the security tokens | the class | `warn` |
 
 Details go to `debug` on the subject loggers: the steps of the cache configuration and each cache (`lutece.cache` keeps one line, `Cache manager ready:
 provider ...`, and the number of caches is in the line of the components of `lutece.init`), each new connection of a pool, each mail sent (the daemon gives
