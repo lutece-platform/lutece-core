@@ -43,20 +43,20 @@ Two loggers are added to the `log4j2.xml` of the core. A site that has its own `
 | Logger | Level | Content |
 |--------|-------|---------|
 | `lutece.daemon.<daemon id>` | `info` on `lutece.daemon` | one line per run that handled something: counts, errors, duration. A run with nothing to do is written at `debug` |
-| the full name of the class | `warn` on `fr.paris.lutece` | the messages of the core and of the plugins, which were written on `lutece.application` |
+| the full name of the class | `info` on `fr.paris.lutece`, or the environment variable `LUTECE_LOG4J_LEVEL` | the messages of the core and of the plugins, which were written on `lutece.application` |
 
 **This declaration is required in a site that has its own `log4j2.xml`**: without it, the warnings are lost and the errors are no longer in
 `application.log` nor in `error.log`, because the default level is `error` on the console only:
 
 ```xml
-<Logger name="fr.paris.lutece" level="warn">
+<Logger name="fr.paris.lutece" level="info">
     <AppenderRef ref="Application"/>
     <AppenderRef ref="Error"/>
 </Logger>
 ```
 
-With the logging of Open Liberty, write `fr.paris.lutece.*=warning` in the `traceSpecification`, the form documented by Open
-Liberty for a package. Without this setting, the `info` messages of all the classes are written.
+With the logging of Open Liberty there is nothing to declare: its default level is `info`. To change the level of a package, use the form
+documented by Open Liberty in the `traceSpecification`: `fr.paris.lutece.plugins.<plugin>.*=fine`.
 
 Keep `lutece.application`: `AppLogService` still writes on it, for the plugins that use it. The loggers of one subject do not change: `lutece.init`,
 `lutece.daemon`, `lutece.mail`, `lutece.security`, `lutece.securityHeader`, `lutece.accessLogger`, `lutece.adminaccess`, `lutece.cache`, `lutece.mvc`,
@@ -84,15 +84,23 @@ For a daemon of a plugin (needs lutece-core 8.1.0): call `countHandled( "documen
 run to get the line of the run. A scheduler of daemons other than the one of the core calls `DaemonRunner.run( id, daemon )`.
 
 ### Messages that become visible
-These messages were written at `info` on `lutece.application`, whose level is `warn`: nobody saw them. No message at `warn` or `error` is removed.
+The `info` messages were written on `lutece.application`, whose level is `warn`: nobody saw them. The ones that remain at `info` are now written. Those
+that a visitor, a robot or a daemon can repeat many times go to `debug`: unknown page or XPage, error page, refused or expired file link, line of a CSV
+file that cannot be read, workflow action skipped because another one is in progress. No message at `warn` or `error` is removed. These ones also change of
+logger or of level:
 
 | Message | Logger | Level |
 |---------|--------|-------|
 | `DOS Guard: n large request(s) refused since the last message, ...`: at most one line per minute, with the address of the last client | `lutece.security` | `warn` |
 | `Portlet action refused: ...`, `Back office session ended: ...`: the user is named by its id | `lutece.security` | `warn` |
 | `Authentication module loaded`, `Authentication service loaded`, `Links of the e-mails`, `default locale set to` | `lutece.init` | `info` |
-| `Daemon's ... run not processed because it has been stopped` | `lutece.daemon.<daemon id>` | `info` |
+| `Some daemons are still running, trying to interrupt them...` | `lutece.init` | `warn` |
+| `The startup of the Lutece services failed: the cache and plugin status are not refreshed from the database` | `lutece.cache` | `warn` |
 | attachment or image of a mail not found, theme not available, cache of the stylesheets full, XSL rendering not available, alias portlet that shows nothing, deprecated property of the security tokens | the class | `warn` |
+
+Details go to `debug` on the subject loggers: the steps of the cache configuration and each cache (`lutece.cache` keeps one line, `Cache manager ready:
+provider ...`, and the number of caches is in the line of the components of `lutece.init`), each new connection of a pool, each mail sent (the daemon gives
+the number of mails, a refused mail keeps its error).
 
 A new error, `A collection cannot be converted to a list with the methods ...`, tells why `ReferenceList.convert` returns `null`.
 

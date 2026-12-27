@@ -431,7 +431,7 @@ public class PortalJspBean
         Object status = request.getAttribute( RequestDispatcher.ERROR_STATUS_CODE );
         if ( status instanceof Integer && (Integer) status < HttpServletResponse.SC_INTERNAL_SERVER_ERROR )
         {
-            LOGGER.info( "Error page : status {} for {}", status,
+            LOGGER.debug( "Error page : status {} for {}", status,
                     SecurityUtil.logForgingProtect( String.valueOf( request.getAttribute( RequestDispatcher.ERROR_REQUEST_URI ) ) ) );
             return getError500Page( request, (String) null );
         }
@@ -520,7 +520,7 @@ public class PortalJspBean
             // ( prevents session bloat and 414 URI Too Long when the next url is replayed as a GET redirect ).
             if ( ( strParamValue != null ) && ( strParamValue.length( ) > nParamMaxLength ) )
             {
-                LOGGER.info( "Login next url : parameter '{}' excluded ( value length {} exceeds {} )", strParamName,
+                LOGGER.debug( "Login next url : parameter '{}' excluded ( value length {} exceeds {} )", strParamName,
                         strParamValue.length( ), nParamMaxLength );
                 continue;
             }

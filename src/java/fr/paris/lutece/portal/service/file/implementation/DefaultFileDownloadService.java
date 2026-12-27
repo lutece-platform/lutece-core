@@ -274,7 +274,7 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
         if ( ( fileData != null ) && Boolean.parseBoolean( fileData.get( PARAMETER_BO ) ) )
         {
             // a link issued for the back office, behind the authentication filter, replayed on the public download
-            LOGGER.info( "File download: a back office link is refused by the front office download" );
+            LOGGER.debug( "File download: a back office link is refused by the front office download" );
             return null;
         }
 
@@ -307,7 +307,7 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
         catch( GeneralSecurityException | IllegalArgumentException | IndexOutOfBoundsException e )
         {
             // the data parameter comes from the request: a forged or truncated value is not an application error
-            LOGGER.info( "Invalid file download data : {}", e.getMessage( ) );
+            LOGGER.debug( "Invalid file download data : {}", e.getClass( ).getSimpleName( ) );
             return null;
         }
     }

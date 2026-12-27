@@ -77,7 +77,7 @@ public class MainMenuInclude implements PageInclude
             }
             catch( NumberFormatException nfe )
             {
-                LOGGER.info( "MainMenuInclude.fillTemplate() : {}", nfe.getLocalizedMessage( ) );
+                LOGGER.debug( "MainMenuInclude.fillTemplate() : {}", nfe.getLocalizedMessage( ) );
                 nCurrentPageId = 0;
             }
             

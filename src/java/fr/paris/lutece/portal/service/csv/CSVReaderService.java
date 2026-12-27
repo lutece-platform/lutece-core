@@ -469,7 +469,7 @@ public abstract class CSVReaderService
                 {
                     strLine = null;
                     // the file comes from the user, who gets a message for this line
-                    LOGGER.info( "CSV import, line {} cannot be read: {}", nLineNumber, e.getClass( ).getSimpleName( ) );
+                    LOGGER.debug( "CSV import, line {} cannot be read: {}", nLineNumber, e.getClass( ).getSimpleName( ) );
 
                     CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
                             I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );

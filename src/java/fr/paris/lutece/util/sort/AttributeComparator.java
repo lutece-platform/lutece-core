@@ -203,7 +203,7 @@ public class AttributeComparator implements Comparator<Object>, Serializable
             if ( !_bUnknownAttributeLogged )
             {
                 _bUnknownAttributeLogged = true;
-                LOGGER.info( "Sort on an unknown attribute: {}", ( ) -> fr.paris.lutece.util.http.SecurityUtil
+                LOGGER.debug( "Sort on an unknown attribute: {}", ( ) -> fr.paris.lutece.util.http.SecurityUtil
                         .logForgingProtect( StringUtils.abbreviate( _strSortedAttribute, 100 ) ) );
             }
         }

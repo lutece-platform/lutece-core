@@ -97,7 +97,7 @@ public class TreeMenuInclude implements PageInclude
             }
             catch( NumberFormatException nfe )
             {
-                LOGGER.info( "TreeMenuInclude.fillTemplate() : {}", nfe.getLocalizedMessage( ) );
+                LOGGER.debug( "TreeMenuInclude.fillTemplate() : {}", nfe.getLocalizedMessage( ) );
                 nCurrentPageId = 0;
             }
 

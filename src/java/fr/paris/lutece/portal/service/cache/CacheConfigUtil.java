@@ -99,7 +99,7 @@ public class CacheConfigUtil {
 	     */
 	    public static URI preConfigureCacheManager(String uriValue, CachingProvider cachingProvider, Properties properties) throws IOException {
 		    
-	    	logger.info("Pre-configuring cache manager with URI: {} and caching provider: {}", uriValue, cachingProvider.getClass().getName());
+	    	logger.debug("Pre-configuring cache manager with URI: {} and caching provider: {}", uriValue, cachingProvider.getClass().getName());
 	        URI uriToReturn = null;
 	        final URI configuredUri;
 	        // an empty or blank value is no URI (LUT-36274)
@@ -138,7 +138,7 @@ public class CacheConfigUtil {
 	                uriToReturn = configuredUri;
 	                break;
 	         }
-	         logger.info("Configured URI: {}", uriToReturn);
+	         logger.debug("Configured URI: {}", uriToReturn);
 	         return uriToReturn;
        }	    
 	    /**
@@ -148,7 +148,7 @@ public class CacheConfigUtil {
 	     * @throws IOException If an I/O error occurs.
 	     */ 
 	    public static URI generateOrUpdateEhCacheConfig() throws IOException {
-	        logger.info("Generating or updating Ehcache configuration");
+	        logger.debug("Generating or updating Ehcache configuration");
 	    	return createTempEhcacheConfigFile(getCahesConfigs(), loadDefaults());
 	    }
 	    /**
@@ -160,7 +160,7 @@ public class CacheConfigUtil {
 	     * @throws IOException If an I/O error occurs.
 	     */
 	    public static URI createTempEhcacheConfigFile(List<CacheConfig> cacheConfigs, CacheConfig defaultCacheConfig) throws IOException {
-	        logger.info("Creating temporary Ehcache configuration file");
+	        logger.debug("Creating temporary Ehcache configuration file");
 	    	Path ehcacheXmlPath = Files.createTempFile("ehcache", ".xml");
 	    	boolean bDisk = defaultCacheConfig.getDiskMB( ) > 0 || cacheConfigs.stream( ).anyMatch( c -> c.getDiskMB( ) > 0 );
 	        try (FileWriter writer = new FileWriter(ehcacheXmlPath.toFile())) {
@@ -191,7 +191,7 @@ public class CacheConfigUtil {
 	                writeTemplate( writer, cacheConfig.completedBy( defaultCacheConfig ) );
 	            }
 	            writer.write("</config>\n");
-	            logger.info("Ehcache configuration file created at: {}", ehcacheXmlPath);
+	            logger.debug("Ehcache configuration file created at: {}", ehcacheXmlPath);
 	        }catch (IOException e) {
 	            logger.error("Error while writing Ehcache configuration file", e);
 	            throw e;
@@ -836,7 +836,7 @@ public class CacheConfigUtil {
 	        sbInfos.append( "key type" ).append( "=" ).append( conf.getKeyType( ) ).append( "\n" );
 	        sbInfos.append( "Value type" ).append( "=" ).append( conf.getValueType( ) ).append( "\n" );
 	        sbInfos.append( "Whether storeByValue (true) or storeByReference (false)" ).append( "=" ).append( conf.isStoreByValue( ) ).append( "\n" );
-	        logger.info("cache config info {}", sbInfos.toString( ));	            
+	        logger.debug("cache config info {}", sbInfos.toString( ));	            
 	        return sbInfos.toString( );
 	    }
 }

@@ -210,7 +210,7 @@
         <Logger name="lutece.daemon" level="info">
         </Logger>
         <!-- one logger per class : the name of a package sets the level of all its classes, fr.paris.lutece.plugins.<plugin> for a plugin and its modules -->
-        <Logger name="fr.paris.lutece" level="warn">
+        <Logger name="fr.paris.lutece" level="${env:LUTECE_LOG4J_LEVEL:-INFO}">
             <AppenderRef ref="Application"/>
             <AppenderRef ref="Error"/>
         </Logger>

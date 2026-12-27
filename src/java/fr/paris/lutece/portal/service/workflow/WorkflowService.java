@@ -323,7 +323,7 @@ public class WorkflowService
             {
                 // A concurrent action on the same resource: expected, the caller tells the user
                 TransactionManager.rollBack( null );
-                LOGGER.info( "Transaction rollbacked for action with id = {} : {}", nIdAction, e.getMessage( ) );
+                LOGGER.debug( "Transaction rollbacked for action with id = {} : {}", nIdAction, e.getMessage( ) );
                 throw new AppException( e.getMessage( ), e, false );
             }
             catch( Exception e )
@@ -1007,7 +1007,7 @@ public class WorkflowService
                 throw new AppException( e.getMessage( ), e );
             }
 
-            LOGGER.info( "Initial workflow state of the resource {} {} (workflow {}) created concurrently by another thread: state {} returned",
+            LOGGER.debug( "Initial workflow state of the resource {} {} (workflow {}) created concurrently by another thread: state {} returned",
                     strResourceType, nIdResource, nIdWorkflow, stateCreatedConcurrently.getId( ) );
 
             return stateCreatedConcurrently;
@@ -1068,7 +1068,7 @@ public class WorkflowService
         {
             // A concurrent action holds the resource: it is processed by this action
             TransactionManager.rollBack( null );
-            LOGGER.info( "Automatic reflexive action {} not processed on the resource {} {}: {}", action.getId( ), strResourceType, nIdResource,
+            LOGGER.debug( "Automatic reflexive action {} not processed on the resource {} {}: {}", action.getId( ), strResourceType, nIdResource,
                     e.getMessage( ) );
 
             return true;
@@ -1184,7 +1184,7 @@ public class WorkflowService
             {
                 // A concurrent action on the same resource: expected
                 TransactionManager.rollBack( null );
-                LOGGER.info( "Transaction rollbacked for resource {} {} : {}", strResourceType, nIdResource, e.getMessage( ) );
+                LOGGER.debug( "Transaction rollbacked for resource {} {} : {}", strResourceType, nIdResource, e.getMessage( ) );
                 throw new AppException( e.getMessage( ), e, false );
             }
             catch( Exception e )
@@ -1344,7 +1344,7 @@ public class WorkflowService
             {
                 // A concurrent action on the same resource: expected
                 TransactionManager.rollBack( null );
-                LOGGER.info( "Transaction rollbacked for resource {} {} : {}", strResourceType, nIdResource, e.getMessage( ) );
+                LOGGER.debug( "Transaction rollbacked for resource {} {} : {}", strResourceType, nIdResource, e.getMessage( ) );
                 throw new AppException( e.getMessage( ), e, false );
             }
             catch( Exception e )

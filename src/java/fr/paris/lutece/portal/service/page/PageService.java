@@ -390,7 +390,7 @@ public class PageService implements IPageService, ImageResourceProvider
         }
         catch( NumberFormatException nfc )
         {
-            LOGGER.info( "Invalid page_id parameter: {}", ( ) -> SecurityUtil.logForgingProtect( String.valueOf( strIdPage ) ) );
+            LOGGER.debug( "Invalid page_id parameter: {}", ( ) -> SecurityUtil.logForgingProtect( String.valueOf( strIdPage ) ) );
             throw new PageNotFoundException( );
         }
 

@@ -131,7 +131,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
     @PostConstruct
     public void initCacheService() {
-    		logger.info("start init Lutece107CacheManager");
+    		logger.debug("start init Lutece107CacheManager");
     		loadCachesConfig( );
             CachingProvider cachingProvider = Caching.getCachingProvider( getCachingProviderClass( cachingProviderClass ) );
             Properties properties = new Properties();
@@ -143,7 +143,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
 			}
             _manager = cachingProvider.getCacheManager(uri, null, properties);
             startStatusRefresh( cachingProvider );
-    		logger.info(" Lutece107CacheManager initialized ");
+    		logger.info( "Cache manager ready: provider {}", cachingProvider.getClass( ).getName( ) );
 
     }
     /**
@@ -284,7 +284,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
                 ConfigProvider.getConfig( ).getOptionalValue( PROPERTY_STATUS_REFRESH, Integer.class ).orElse( null ), state );
         if ( state == StartupState.FAILED )
         {
-            logger.info( "The startup of the Lutece services failed: the cache and plugin status are not refreshed from the database" );
+            logger.warn( "The startup of the Lutece services failed: the cache and plugin status are not refreshed from the database" );
         }
         if ( nSeconds <= 0 )
         {
@@ -451,7 +451,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
     private void loadCachesConfig( )
     {
-    	logger.info("Load caches status");
+    	logger.debug("Load caches status");
 
         try 
         {

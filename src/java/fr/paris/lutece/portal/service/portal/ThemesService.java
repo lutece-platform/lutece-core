@@ -296,7 +296,7 @@ public final class ThemesService
         }
         catch( ThemeNotAvailableException e )
         {
-            LOGGER.info( MESSAGE_THEME_NOT_AVAILABLE );
+            LOGGER.debug( MESSAGE_THEME_NOT_AVAILABLE );
         }
 
         String strGlobalTheme = I18nService.getLocalizedString( PROPERTY_USE_GLOBAL_THEME, locale );

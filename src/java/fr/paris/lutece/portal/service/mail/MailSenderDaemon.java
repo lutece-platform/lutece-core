@@ -260,7 +260,7 @@ public class MailSenderDaemon extends Daemon
                         }
 
                         connectionWorks( );
-                        logger.info( sbLogsLine.toString( ) );
+                        logger.debug( sbLogsLine.toString( ) );
                         sbLogs.append( "\r\n" );
                         sbLogs.append( sbLogsLine );
                     }
@@ -270,7 +270,7 @@ public class MailSenderDaemon extends Daemon
                     StringBuilder sbLogsLine = new StringBuilder( );
                     sendMail( mail, transportSmtp, session, sbLogsLine );
                     connectionWorks( );
-                    logger.info( sbLogsLine.toString( ) );
+                    logger.debug( sbLogsLine.toString( ) );
                     sbLogs.append( "\r\n" );
                     sbLogs.append( sbLogsLine );
                 }

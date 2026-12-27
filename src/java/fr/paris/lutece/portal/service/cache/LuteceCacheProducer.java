@@ -58,10 +58,10 @@ public class LuteceCacheProducer {
             if( cache == null ) {
             	cache= new Default107Cache<>(qualifier.cacheName(), (Class<K>) qualifier.keyType(), (Class<V>) qualifier.valueType( ), qualifier.enable( ), qualifier.preventGlobalReset( ),
             			qualifier.required( ), qualifier.preventReset( ) );
-        		logger.info("The new cache '{}' is created", cache.getName() );
+        		logger.debug("The new cache '{}' is created", cache.getName() );
             	return cache;
             }
-    		logger.info("The cache '{}' is retrieved from the luteceCacheManager", cache.getName() );
+    		logger.debug("The cache '{}' is retrieved from the luteceCacheManager", cache.getName() );
 
             return cache;
         }
@@ -85,10 +85,10 @@ public class LuteceCacheProducer {
             Lutece107Cache<K, V> cache= (Lutece107Cache<K, V>) luteceCacheManager.getCache(parameterHolder.getCacheName( ), parameterHolder.getConfig().getKeyType(), parameterHolder.getConfig().getValueType( ));
             if( cache == null ) {
             	cache= new Default107Cache<>( parameterHolder.getCacheName(), parameterHolder.getConfig(), parameterHolder.isEnable( ), parameterHolder.isPreventGlobalReset( ) );
-        		logger.info("The new cache '{}' is created", cache.getName() );
+        		logger.debug("The new cache '{}' is created", cache.getName() );
         		return cache;
             }
-    		logger.info("The cache '{}' is retrieved from the luteceCacheManager", cache.getName() );
+    		logger.debug("The cache '{}' is retrieved from the luteceCacheManager", cache.getName() );
             return cache;
         }
 	}

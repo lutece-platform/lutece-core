@@ -55,6 +55,7 @@ import org.eclipse.microprofile.config.ConfigProvider;
 
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.servlet.ServletContext;
+import fr.paris.lutece.portal.service.cache.CacheService;
 import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.cache.CacheConfigUtil;
@@ -785,11 +786,11 @@ public final class AppInit
     static void logComponents( Logger logger )
     {
         long nInstalled = PluginService.getPluginList( ).stream( ).filter( Plugin::isInstalled ).count( );
-        logger.info( "Lutece {} components: {} plugins ({} installed), {} XPages, {} daemons, {} resource types, {} filters, {} servlets, {} search indexers",
+        logger.info( "Lutece {} components: {} plugins ({} installed), {} XPages, {} daemons, {} resource types, {} filters, {} servlets, {} search indexers, {} caches",
                 AppInfo.getVersion( ), PluginService.getPluginList( ).size( ), nInstalled, XPageAppService.getXPageApplicationsList( ).size( ),
                 AppDaemonService.getDaemonEntries( ).size( ), ResourceTypeManager.getResourceTypeList( ).size( ),
                 FilterService.getInstance( ).getFilters( ).size( ), ServletService.getInstance( ).getServlets( ).size( ),
-                IndexationService.getIndexers( ).size( ) );
+                IndexationService.getIndexers( ).size( ), CacheService.getCacheableServicesList( ).size( ) );
     }
 
     /**

@@ -404,7 +404,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
             }
             else
             {
-                StartupLog.MILESTONES.info( "Some daemons are still running, trying to interrupt them..." );
+                StartupLog.MILESTONES.warn( "Some daemons are still running, trying to interrupt them..." );
                 _executor.shutdownNow( );
 
                 if ( _executor.awaitTermination( 1, TimeUnit.SECONDS ) )

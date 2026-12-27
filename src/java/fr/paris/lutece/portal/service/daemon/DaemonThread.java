@@ -135,7 +135,7 @@ public class DaemonThread implements Runnable
         else
         {
             // A run already planned when the daemon was stopped: a normal race, not an error
-            LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + _entry.getId( ) ).info( "Daemon's {} run not processed because it has been stopped. Will unschedule.", _entry.getId( ) );
+            LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + _entry.getId( ) ).debug( "Daemon's {} run not processed because it has been stopped. Will unschedule.", _entry.getId( ) );
             AppDaemonService.cancelScheduledThread( _entry.getId( ) );
         }
     }
