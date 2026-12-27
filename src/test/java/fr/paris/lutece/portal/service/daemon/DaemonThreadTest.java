@@ -33,8 +33,12 @@
  */
 package fr.paris.lutece.portal.service.daemon;
 
+import java.util.List;
+
+import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.service.init.LogCapture;
 import fr.paris.lutece.test.LuteceTestCase;
 
 /**
@@ -91,5 +95,97 @@ public class DaemonThreadTest extends LuteceTestCase
         assertTrue( "The daemon should have run", daemon.hasRun( ) );
         assertFalse( "A daemon that failed must not stay in progress", entry.isInProgress( ) );
         assertFalse( "The start of the failed run should be recorded", entry.getLastRunDate( ).isEmpty( ) );
+    }
+
+    /**
+     * A daemon that counts what it handles, or fails
+     */
+    public static final class CountingDaemon extends Daemon
+    {
+        private int _nItems;
+        private boolean _bThrow;
+
+        @Override
+        public void run( )
+        {
+            if ( _bThrow )
+            {
+                throw new IllegalStateException( "junit daemon failure" );
+            }
+
+            countHandled( "item(s) handled", _nItems );
+
+            if ( _nItems > 0 )
+            {
+                countHandled( "item(s) handled", 1 );
+                countFailed( );
+            }
+        }
+    }
+
+    /**
+     * One line at INFO for a run that did something, nothing at INFO for the others
+     *
+     * @throws Exception
+     *             if the daemon cannot be loaded
+     */
+    @Test
+    public void testRunIsSummedUpOnlyWhenSomethingWasDone( ) throws Exception
+    {
+        DaemonEntry entry = countingEntry( "junitCountingDaemon" );
+        CountingDaemon daemon = (CountingDaemon) entry.getDaemon( );
+
+        try ( LogCapture log = new LogCapture( "lutece.daemon.junitCountingDaemon" ) )
+        {
+            entry.getDaemonThread( ).run( );
+            assertEquals( 0, log.messages( Level.INFO ).size( ) );
+
+            daemon._nItems = 2;
+            entry.getDaemonThread( ).run( );
+            daemon._nItems = 0;
+            entry.getDaemonThread( ).run( );
+            List<String> listInfo = log.messages( Level.INFO );
+            assertEquals( 1, listInfo.size( ) );
+            assertTrue( listInfo.get( 0 ), listInfo.get( 0 ).startsWith( "Daemon junitCountingDaemon : 3 item(s) handled, 1 error(s), " ) );
+        }
+    }
+
+    /**
+     * A daemon that fails at each run writes its first error, and tells when it works again
+     *
+     * @throws Exception
+     *             if the daemon cannot be loaded
+     */
+    @Test
+    public void testRepeatedFailure( ) throws Exception
+    {
+        DaemonEntry entry = countingEntry( "junitFailingDaemon" );
+        CountingDaemon daemon = (CountingDaemon) entry.getDaemon( );
+
+        try ( LogCapture log = new LogCapture( "lutece.daemon.junitFailingDaemon" ); LogCapture logErrors = new LogCapture( "lutece.application" ) )
+        {
+            daemon._bThrow = true;
+            entry.getDaemonThread( ).run( );
+            entry.getDaemonThread( ).run( );
+            entry.getDaemonThread( ).run( );
+            assertEquals( 1, logErrors.messages( Level.ERROR ).stream( ).filter( "Could not process Daemon: junitFailingDaemon"::equals ).count( ) );
+            assertEquals( 0, log.messages( Level.INFO ).size( ) );
+
+            daemon._bThrow = false;
+            entry.getDaemonThread( ).run( );
+            assertEquals( List.of( "Daemon junitFailingDaemon works again after 3 failed run(s) in a row on this instance" ), log.messages( Level.INFO ) );
+        }
+    }
+
+    private DaemonEntry countingEntry( String strId ) throws Exception
+    {
+        DaemonEntry entry = new DaemonEntry( );
+        entry.setId( strId );
+        entry.setIsRunning( true );
+        entry.setPluginName( "core" );
+        entry.setClassName( CountingDaemon.class.getName( ) );
+        entry.loadDaemon( );
+        entry.getDaemon( ).setPluginName( "core" );
+        return entry;
     }
 }

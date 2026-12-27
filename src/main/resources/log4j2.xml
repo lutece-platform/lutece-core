@@ -206,6 +206,12 @@
         </Logger>
         <Logger name="lutece.application" level="warn">
         </Logger>        
+        <!-- one logger per daemon : lutece.daemon.<id of the daemon> -->
+        <Logger name="lutece.daemon" level="info">
+        </Logger>
+        <!-- one logger per plugin : lutece.plugins.<name of the plugin> -->
+        <Logger name="lutece.plugins" level="warn">
+        </Logger>
         <Logger name="lutece.mvc" level="error">
         </Logger>        
         <Logger name="lutece.cache" level="error">

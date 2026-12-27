@@ -35,8 +35,10 @@ package fr.paris.lutece.portal.service.mail;
 
 import fr.paris.lutece.portal.service.daemon.AppDaemonService;
 import fr.paris.lutece.portal.service.daemon.Daemon;
+import fr.paris.lutece.portal.service.daemon.DaemonRunner;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 
 import java.util.Date;
 import java.util.List;
@@ -58,6 +60,9 @@ import org.apache.logging.log4j.Logger;
 public class MailSenderDaemon extends Daemon
 {
     protected static final String DAEMON_ID = "mailSender";
+
+    private static final RepeatedErrorLog CONNECTION_ERRORS = new RepeatedErrorLog( );
+    private static final String KEY_SMTP_SERVER = "smtpServer";
 
     private static final String MESSAGE_ERROR_MAIL = "MailService - Error sending mail : ";
     private static final String MESSAGE_STATUS_FAILED = " - Status [ Failed ] : ";
@@ -102,7 +107,7 @@ public class MailSenderDaemon extends Daemon
                 // instead of waiting for the next mail or the next run of the daemon (one day by default)
                 sbLogs.append( MESSAGE_ERROR_MAIL_MESSAGING );
                 sbLogs.append( e.getMessage( ) );
-                AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL_MESSAGING, e.getMessage( ), e );
+                CONNECTION_ERRORS.error( KEY_SMTP_SERVER, MESSAGE_ERROR_MAIL_MESSAGING + " " + e.getMessage( ), e );
                 scheduleRetry( );
             }
             catch( Exception e )
@@ -162,6 +167,14 @@ public class MailSenderDaemon extends Daemon
         }
 
         transportSmtp.connect( strHost, nStmpPort, strUsername, strPassword );
+        long nErrors = CONNECTION_ERRORS.end( KEY_SMTP_SERVER );
+
+        if ( nErrors > 0 )
+        {
+            LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + DAEMON_ID ).info( "The SMTP server {}:{} is reached again after {} failed attempt(s) in a row on this instance",
+                    strHost, nStmpPort, nErrors );
+        }
+
         sendMails( transportSmtp, session, queue, logger, sbLogs );
         transportSmtp.close( );
     }
@@ -293,11 +306,13 @@ public class MailSenderDaemon extends Daemon
             }
 
             sbLogsLine.append( " - Status [ OK ]" );
+            countHandled( "mail(s) sent", 1 );
         }
         catch( SendFailedException | AddressException e )
         {
             // a wrongly formatted address is encountered in the list of recipients
             sbLogsLine.append( MESSAGE_STATUS_FAILED );
+            countFailed( );
             sbLogsLine.append( e.getMessage( ) );
             AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL, e.getMessage( ), e );
         }
@@ -306,6 +321,7 @@ public class MailSenderDaemon extends Daemon
             // if the connection is dead or not in the connected state
             // we put the mail in the queue before end process
             sbLogsLine.append( MESSAGE_STATUS_FAILED );
+            countFailed( );
             sbLogsLine.append( e.getMessage( ) );
             AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL, e.getMessage( ), e );
             throw e;

@@ -34,19 +34,21 @@
 package fr.paris.lutece.portal.service.daemon;
 
 import fr.paris.lutece.portal.service.admin.AdminUserService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 
 import java.util.List;
 import java.util.Locale;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Daemon to anonymize admin users
  */
 public class AnonymizationDaemon extends Daemon
 {
+    private static final Logger LOGGER = LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + "anonymizationDaemon" );
     private static final String CONSTANT_NO_EXPIRED_USER = "There is no expired admin user to anonymize";
     private static final String CONSTANT_FOUND_EXPIRED_USER_ANONYMIZED_START = "AnonymizationService - Expired admin users have been found. Begining anonymization...";
 
@@ -64,24 +66,25 @@ public class AnonymizationDaemon extends Daemon
         if ( CollectionUtils.isNotEmpty( expiredUserIdList ) )
         {
             int nbUserFound = expiredUserIdList.size( );
-            AppLogService.info( CONSTANT_FOUND_EXPIRED_USER_ANONYMIZED_START );
+            LOGGER.debug( CONSTANT_FOUND_EXPIRED_USER_ANONYMIZED_START );
 
             for ( Integer nIdUser : expiredUserIdList )
             {
                 AdminUserService.anonymizeUser( nIdUser, locale );
-                AppLogService.info( "AnonymizationService - Admin user with id {}  has been anonymized ", nIdUser );
+                countHandled( "admin user(s) anonymized", 1 );
+                LOGGER.debug( "AnonymizationService - Admin user with id {}  has been anonymized ", nIdUser );
             }
 
             sbLogs.append( "AnonymizationService - " );
             sbLogs.append( nbUserFound );
             sbLogs.append( " admin user(s) have been anonymized" );
-            AppLogService.info( sbLogs );
+            LOGGER.debug( sbLogs );
             sbResult.append( sbLogs.toString( ) );
         }
         else
         {
             sbLogs.append( CONSTANT_NO_EXPIRED_USER );
-            AppLogService.info( "{}", sbLogs );
+            LOGGER.debug( "{}", sbLogs );
             sbResult.append( sbLogs.toString( ) );
         }
 

@@ -36,3 +36,25 @@ What to do: in the back office, **System > Security headers**, open the `Content
 `page`, and add the hosts above to the directives of its value (and to the custom values by URL pattern, if any). A site
 that does not use the translation menu (site property `menu.translate.langs` empty or holding the default language only)
 can ignore the warning.
+
+### Loggers of the daemons and of the plugins
+Two loggers are added to the `log4j2.xml` of the core. A site that has its own `log4j2.xml` should declare them too:
+
+| Logger | Level | Content |
+|--------|-------|---------|
+| `lutece.daemon.<daemon id>` | `info` on `lutece.daemon` | one line per run that handled something: counts, errors, duration. A run with nothing to do is written at `debug` |
+| `lutece.plugins.<plugin name>` | `warn` on `lutece.plugins` | reserved for the messages of one plugin |
+
+Messages that move: the messages `AccountLifeTimeDaemon - ...` and `AnonymizationService - ...` were written at `info` on
+`lutece.application`; they are written at `debug` on `lutece.daemon.accountLifeTimeDaemon` and
+`lutece.daemon.anonymizationDaemon`, and the counts are in the line of the run. The text shown in the daemons screen of
+the back office does not change.
+
+Errors that come back: a daemon that fails at each run (`Could not process Daemon`) and an SMTP server that cannot be
+reached are written at `error` the first time, then the 10th, 100th, 1000th time and at least every 15 minutes, with the
+number of times on this instance. The other times are written at `debug` without the stack. When it works again, one
+line at `info` on `lutece.daemon.<daemon id>` tells how many times it failed. An alert that counts these errors must be
+reviewed.
+
+For a daemon of a plugin (needs lutece-core 8.1.0): call `countHandled( "document(s) archived", n )` and `countFailed( )` during the
+run to get the line of the run. A scheduler of daemons other than the one of the core calls `DaemonRunner.run( id, daemon )`.

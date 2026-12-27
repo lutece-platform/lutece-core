@@ -1,0 +1,137 @@
+/*
+ * Copyright (c) 2002-2026, City of Paris
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ *  1. Redistributions of source code must retain the above copyright notice
+ *     and the following disclaimer.
+ *
+ *  2. Redistributions in binary form must reproduce the above copyright notice
+ *     and the following disclaimer in the documentation and/or other materials
+ *     provided with the distribution.
+ *
+ *  3. Neither the name of 'Mairie de Paris' nor 'Lutece' nor the names of its
+ *     contributors may be used to endorse or promote products derived from
+ *     this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * License 1.0
+ */
+package fr.paris.lutece.portal.service.util;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+
+import org.apache.logging.log4j.Level;
+import org.junit.jupiter.api.Test;
+
+import fr.paris.lutece.portal.service.init.LogCapture;
+import fr.paris.lutece.test.LuteceTestCase;
+
+/**
+ * An error that comes back is written the 1st, 10th, 100th time and every 15 minutes
+ */
+public class RepeatedErrorLogTest extends LuteceTestCase
+{
+    private static final String KEY = "junit";
+    private static final String MESSAGE = "junit repeated error {}";
+    private final AtomicLong _clock = new AtomicLong( );
+
+    @Test
+    public void testFirstTenthHundredth( )
+    {
+        RepeatedErrorLog errors = new RepeatedErrorLog( _clock::get );
+
+        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        {
+            for ( int i = 0; i < 100; i++ )
+            {
+                errors.error( KEY, MESSAGE, new IllegalStateException( ) );
+            }
+
+            assertEquals( List.of( MESSAGE, MESSAGE + " (10 times in a row on this instance)", MESSAGE + " (100 times in a row on this instance)" ), written( log ) );
+        }
+
+        assertEquals( 100, errors.end( KEY ) );
+        assertEquals( 0, errors.end( KEY ) );
+    }
+
+    @Test
+    public void testWrittenAgainAfterFifteenMinutes( )
+    {
+        RepeatedErrorLog errors = new RepeatedErrorLog( _clock::get );
+
+        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        {
+            errors.error( KEY, MESSAGE, new IllegalStateException( ) );
+            _clock.addAndGet( Duration.ofMinutes( 14 ).toNanos( ) );
+            errors.error( KEY, MESSAGE, new IllegalStateException( ) );
+            assertEquals( 1, written( log ).size( ) );
+            _clock.addAndGet( Duration.ofMinutes( 1 ).toNanos( ) );
+            errors.error( KEY, MESSAGE, new IllegalStateException( ) );
+            assertEquals( List.of( MESSAGE, MESSAGE + " (3 times in a row on this instance)" ), written( log ) );
+        }
+    }
+
+    @Test
+    public void testNewConditionIsWrittenAtOnce( )
+    {
+        RepeatedErrorLog errors = new RepeatedErrorLog( _clock::get );
+
+        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        {
+            errors.error( KEY, MESSAGE, new IllegalStateException( ) );
+            errors.error( KEY, MESSAGE, new IllegalStateException( new IllegalArgumentException( ) ) );
+            assertEquals( 2, written( log ).size( ), "another root cause" );
+            errors.end( KEY );
+            errors.error( KEY, MESSAGE, new IllegalArgumentException( ) );
+            assertEquals( 3, written( log ).size( ), "the condition was over" );
+        }
+    }
+
+    @Test
+    public void testNumberOfKeysIsBoundedAndNothingIsLost( )
+    {
+        RepeatedErrorLog errors = new RepeatedErrorLog( _clock::get );
+
+        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        {
+            for ( int i = 0; i < 100; i++ )
+            {
+                errors.error( KEY + i, MESSAGE, new IllegalStateException( ) );
+            }
+
+            int nBefore = written( log ).size( );
+            errors.error( "oneMore", MESSAGE, new IllegalStateException( ) );
+            errors.error( "oneMore", MESSAGE, new IllegalStateException( ) );
+            assertEquals( 1, log.messages( Level.WARN ).stream( ).filter( s -> s.contains( "repeated errors are followed" ) ).count( ) );
+            assertEquals( nBefore + 2, written( log ).size( ), "beyond the bound every error is written" );
+            assertEquals( 0, errors.end( "oneMore" ) );
+            errors.error( KEY + 0, MESSAGE, new IllegalStateException( ) );
+            assertTrue( errors.end( KEY + 0 ) == 2, "a known key is still counted" );
+        }
+    }
+
+    private static List<String> written( LogCapture log )
+    {
+        return log.messages( Level.ERROR ).stream( ).filter( s -> s.startsWith( "junit repeated error" ) ).toList( );
+    }
+}

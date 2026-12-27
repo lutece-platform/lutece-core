@@ -34,13 +34,16 @@
 package fr.paris.lutece.portal.service.mail;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.portal.service.init.LogCapture;
 import fr.paris.lutece.test.LuteceTestCase;
 import jakarta.mail.MessagingException;
 
@@ -98,6 +101,27 @@ public class MailSenderDaemonRetryTest extends LuteceTestCase
         daemon.run( );
         assertEquals( 0, daemon._nSent.get( ), "empty queue: no connection" );
         assertEquals( 0, daemon._nRetries.get( ) );
+    }
+
+    @Test
+    public void testServerDownIsNotWrittenAtEachRetry( )
+    {
+        queueOneMail( );
+        RecordingDaemon daemon = new RecordingDaemon( _queue, new MessagingException( "junit server down" ) );
+
+        try ( LogCapture log = new LogCapture( "lutece.application" ) )
+        {
+            for ( int i = 0; i < 30; i++ )
+            {
+                daemon.run( );
+            }
+
+            // the counter is shared with the other tests of the class: one or two lines among 30, never one per attempt
+            long nWritten = log.messages( Level.ERROR ).stream( ).filter( s -> s.contains( "junit server down" ) ).count( );
+            assertTrue( nWritten >= 1 && nWritten <= 2, "lines written: " + nWritten );
+        }
+
+        assertEquals( 30, daemon._nRetries.get( ), "every attempt schedules a retry" );
     }
 
     private void queueOneMail( )

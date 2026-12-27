@@ -88,7 +88,7 @@ public class DaemonThread implements Runnable
             currentThread.setName( "Lutece-Daemon-" + _entry.getId( ) );
 
             Daemon daemon = _entry.getDaemon( );
-            AppLogService.debug( "{} - starts processing.", _strDaemonName );
+            boolean bRunning = false;
 
             try
             {
@@ -101,7 +101,9 @@ public class DaemonThread implements Runnable
 
                     try
                     {
-                        daemon.run( );
+                        bRunning = true;
+                        DaemonRunner.run( _entry.getId( ), daemon );
+                        bRunning = false;
                         _entry.setLastRunLogs( daemon.getLastRunLogs( ) );
                     }
                     finally
@@ -119,10 +121,13 @@ public class DaemonThread implements Runnable
             }
             catch( Throwable t )
             {
-                AppLogService.error( "Could not process Daemon: {}", _entry.getId( ), t );
+                // a failure of the daemon itself is already logged by DaemonRunner
+                if ( !bRunning )
+                {
+                    AppLogService.error( "Could not process Daemon: {}", _entry.getId( ), t );
+                }
             }
 
-            AppLogService.debug( "{} - end of process.", _strDaemonName );
             currentThread.setName( strPooledThreadName );
         }
         else

@@ -1,0 +1,180 @@
+/*
+ * Copyright (c) 2002-2026, City of Paris
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ *  1. Redistributions of source code must retain the above copyright notice
+ *     and the following disclaimer.
+ *
+ *  2. Redistributions in binary form must reproduce the above copyright notice
+ *     and the following disclaimer in the documentation and/or other materials
+ *     provided with the distribution.
+ *
+ *  3. Neither the name of 'Mairie de Paris' nor 'Lutece' nor the names of its
+ *     contributors may be used to endorse or promote products derived from
+ *     this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * License 1.0
+ */
+package fr.paris.lutece.portal.service.util;
+
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongSupplier;
+
+import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.apache.logging.log4j.LogManager;
+
+/**
+ * Logs an error that comes back as long as its cause lasts (a server that cannot be reached, a daemon that fails at each run) without filling the logs: it is
+ * written at the ERROR level the first time, then the 10th, 100th, 1000th time, and at least every 15 minutes, with the number of times. The other times are
+ * written at the DEBUG level, without the stack.
+ * <p>
+ * The key names the condition. It is a constant of the code or the identifier of a component: never a value received in a request. The number of keys is
+ * bounded, beyond it every error is written. Not to be used for the security rejections, which may come from different sources.
+ */
+public final class RepeatedErrorLog
+{
+    private static final int MAX_KEYS = 100;
+    private static final long REMINDER_NANOS = Duration.ofMinutes( 15 ).toNanos( );
+    private final Map<String, Condition> _mapConditions = new ConcurrentHashMap<>( );
+    private final AtomicBoolean _bSaturated = new AtomicBoolean( );
+    private final LongSupplier _clock;
+
+    /**
+     * Constructor
+     */
+    public RepeatedErrorLog( )
+    {
+        this( System::nanoTime );
+    }
+
+    /**
+     * Constructor for the tests
+     *
+     * @param clock
+     *            the clock, in nanoseconds
+     */
+    RepeatedErrorLog( LongSupplier clock )
+    {
+        _clock = clock;
+    }
+
+    /**
+     * Logs an occurrence of the error. A root cause of another class than the previous one is a new condition, written at once.
+     *
+     * @param strKey
+     *            the key of the condition
+     * @param strMessage
+     *            the message, already formatted
+     * @param t
+     *            the cause
+     */
+    public void error( String strKey, String strMessage, Throwable t )
+    {
+        long lNow = _clock.getAsLong( );
+        boolean bFull = _mapConditions.size( ) >= MAX_KEYS;
+        Condition condition = _mapConditions.compute( strKey, ( key, previous ) -> {
+            if ( previous == null && bFull )
+            {
+                return null;
+            }
+
+            Throwable root = ExceptionUtils.getRootCause( t );
+            String strCause = ( root == null ? t : root ).getClass( ).getName( );
+            return previous == null || !previous._strCause.equals( strCause ) ? new Condition( strCause, 1, lNow, true ) : previous.next( lNow );
+        } );
+
+        if ( condition == null && _bSaturated.compareAndSet( false, true ) )
+        {
+            LogManager.getLogger( "lutece.application" ).warn( "More than {} repeated errors are followed at the same time : the next ones are written each time",
+                    MAX_KEYS );
+        }
+
+        if ( condition == null || condition._nCount == 1 )
+        {
+            AppLogService.error( (Object) strMessage, t );
+        }
+        else
+        {
+            Object message = strMessage + " (" + condition._nCount + " times in a row on this instance)";
+
+            if ( condition._bWritten )
+            {
+                AppLogService.error( message, t );
+            }
+            else
+            {
+                AppLogService.debug( message );
+            }
+        }
+    }
+
+    /**
+     * Tells that the condition is over: the next error is written at once
+     *
+     * @param strKey
+     *            the key of the condition
+     * @return the number of errors since the condition began, 0 if there was none
+     */
+    public long end( String strKey )
+    {
+        Condition condition = _mapConditions.remove( strKey );
+        return condition == null ? 0 : condition._nCount;
+    }
+
+    /**
+     * The state of a condition after an occurrence
+     */
+    private static final class Condition
+    {
+        private final String _strCause;
+        private final long _nCount;
+        private final long _lLastWritten;
+        private final boolean _bWritten;
+
+        Condition( String strCause, long nCount, long lLastWritten, boolean bWritten )
+        {
+            _strCause = strCause;
+            _nCount = nCount;
+            _lLastWritten = lLastWritten;
+            _bWritten = bWritten;
+        }
+
+        Condition next( long lNow )
+        {
+            long nCount = _nCount + 1;
+            boolean bWritten = isPowerOfTen( nCount ) || lNow - _lLastWritten >= REMINDER_NANOS;
+            return new Condition( _strCause, nCount, bWritten ? lNow : _lLastWritten, bWritten );
+        }
+
+        private static boolean isPowerOfTen( long nCount )
+        {
+            long n = nCount;
+
+            while ( n >= 10 && n % 10 == 0 )
+            {
+                n /= 10;
+            }
+
+            return n == 1;
+        }
+    }
+}

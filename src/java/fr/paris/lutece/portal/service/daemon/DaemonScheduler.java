@@ -151,7 +151,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
         }
         try
         {
-            _managedScheduledExecutorService.schedule( entry.getDaemon( ), nDelay, unit );
+            _managedScheduledExecutorService.schedule( ( ) -> DaemonRunner.run( entry.getId( ), entry.getDaemon( ) ), nDelay, unit );
             return true;
         }
         catch( IllegalStateException e )

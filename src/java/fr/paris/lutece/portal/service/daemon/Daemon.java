@@ -33,6 +33,10 @@
  */
 package fr.paris.lutece.portal.service.daemon;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.StringJoiner;
+
 /**
  * Interfaces for Daemons Service.
  */
@@ -57,6 +61,10 @@ public abstract class Daemon implements Runnable
     private StringBuilder _sbLastRunLogs;
     private int _nResult;
     private String _strPluginName;
+    private final Map<String, Integer> _mapHandled = new LinkedHashMap<>( );
+    private int _nFailed;
+    private static final int MAX_LABELS = 20;
+    private static final String OTHER_LABEL = "other";
 
     /**
      * Gets the plugin name
@@ -138,6 +146,61 @@ public abstract class Daemon implements Runnable
     public void setResult( int nResult )
     {
         _nResult = nResult;
+    }
+
+    /**
+     * Counts the items handled by the current run. A run that has counted something is summed up by one line at the INFO level on the logger
+     * lutece.daemon.&lt;id of the daemon&gt;, the other runs by one line at the DEBUG level.
+     *
+     * @param strLabel
+     *            What was done, a constant : "mail(s) sent"
+     * @param nCount
+     *            The number of items, nothing is counted if it is 0
+     */
+    protected void countHandled( String strLabel, int nCount )
+    {
+        synchronized( _mapHandled )
+        {
+            if ( nCount > 0 )
+            {
+                String strKey = _mapHandled.containsKey( strLabel ) || _mapHandled.size( ) < MAX_LABELS ? strLabel : OTHER_LABEL;
+                _mapHandled.merge( strKey, nCount, Integer::sum );
+            }
+        }
+    }
+
+    /**
+     * Counts an item that the current run could not handle. The error itself is logged by the daemon.
+     */
+    protected void countFailed( )
+    {
+        synchronized( _mapHandled )
+        {
+            _nFailed++;
+        }
+    }
+
+    /**
+     * Gives what the run has counted, and starts again from zero
+     *
+     * @return the summary, empty if nothing was counted
+     */
+    String takeRunSummary( )
+    {
+        synchronized( _mapHandled )
+        {
+            StringJoiner summary = new StringJoiner( ", " );
+            _mapHandled.forEach( ( strLabel, nCount ) -> summary.add( nCount + " " + strLabel ) );
+
+            if ( _nFailed > 0 )
+            {
+                summary.add( _nFailed + " error(s)" );
+            }
+
+            _mapHandled.clear( );
+            _nFailed = 0;
+            return summary.toString( );
+        }
     }
 
     /**

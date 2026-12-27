@@ -44,6 +44,8 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
@@ -64,6 +66,7 @@ import fr.paris.lutece.util.html.HtmlTemplate;
  */
 public class AccountLifeTimeDaemon extends Daemon
 {
+    private static final Logger LOGGER = LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + "accountLifeTimeDaemon" );
     private static final String MESSAGE_DAEMON_NAME = "AccountLifeTimeDaemon - ";
     private static final String MESSAGE_LOG_DAEMON_NAME = "AccountLifeTimeDaemon - {}";
     private static final String MESSAGE_NO_TEXT = "No next alert to send";
@@ -143,7 +146,7 @@ public class AccountLifeTimeDaemon extends Daemon
 
         if ( nbMonthsAccountValid <= 0 )
         {
-            AppLogService.info( MESSAGE_LOG_DAEMON_NAME, MESSAGE_RESYNC_DISABLED );
+            LOGGER.debug( MESSAGE_LOG_DAEMON_NAME, MESSAGE_RESYNC_DISABLED );
             sbResult.append( MESSAGE_DAEMON_NAME + MESSAGE_RESYNC_DISABLED + "\n" );
             return;
         }
@@ -183,13 +186,15 @@ public class AccountLifeTimeDaemon extends Daemon
             sbLogs.append( " account(s) life time resynchronized from last login, " );
             sbLogs.append( listIdReactivatedUsers.size( ) );
             sbLogs.append( " expired account(s) reactivated" );
-            AppLogService.info( "runResyncAccountLifeTime: {}", sbLogs );
+            countHandled( "account(s) resynchronized", nbResyncedUsers );
+            countHandled( "expired account(s) reactivated", listIdReactivatedUsers.size( ) );
+            LOGGER.debug( "runResyncAccountLifeTime: {}", sbLogs );
             sbResult.append( sbLogs.toString( ) );
             sbResult.append( "\n" );
         }
         else
         {
-            AppLogService.info( MESSAGE_LOG_DAEMON_NAME, MESSAGE_NO_RESYNC );
+            LOGGER.debug( MESSAGE_LOG_DAEMON_NAME, MESSAGE_NO_RESYNC );
             sbResult.append( MESSAGE_DAEMON_NAME + MESSAGE_NO_RESYNC + "\n" );
         }
     }
@@ -217,13 +222,14 @@ public class AccountLifeTimeDaemon extends Daemon
             sbLogs.append( MESSAGE_DAEMON_NAME );
             sbLogs.append( Integer.toString( nbAccountToExpire ) );
             sbLogs.append( " account(s) have expired" );
-            AppLogService.info( "runSetExpiredUser: {}", sbLogs );
+            countHandled( "account(s) expired", nbAccountToExpire );
+            LOGGER.debug( "runSetExpiredUser: {}", sbLogs );
             sbResult.append( sbLogs.toString( ) );
             sbResult.append( "\n" );
         }
         else
         {
-            AppLogService.info( MESSAGE_LOG_DAEMON_NAME, MESSAGE_EXPIRED_USER );
+            LOGGER.debug( MESSAGE_LOG_DAEMON_NAME, MESSAGE_EXPIRED_USER );
             sbResult.append( MESSAGE_DAEMON_NAME + MESSAGE_EXPIRED_USER );
         }
     }
@@ -234,7 +240,7 @@ public class AccountLifeTimeDaemon extends Daemon
 
         if ( nbDaysBeforeFirstAlert <= 0 )
         {
-            AppLogService.info( MESSAGE_LOG_DAEMON_NAME, MESSAGE_NO_NOTIF );
+            LOGGER.debug( MESSAGE_LOG_DAEMON_NAME, MESSAGE_NO_NOTIF );
             sbResult.append( MESSAGE_DAEMON_NAME + MESSAGE_NO_NOTIF );
         }
         else
@@ -261,13 +267,14 @@ public class AccountLifeTimeDaemon extends Daemon
                 sbLogs.append( MESSAGE_DAEMON_NAME );
                 sbLogs.append( Integer.toString( nbFirstAlertSent ) );
                 sbLogs.append( " first alert(s) have been sent" );
-                AppLogService.info( sbLogs );
+                countHandled( "first alert(s)", nbFirstAlertSent );
+                LOGGER.debug( sbLogs );
                 sbResult.append( sbLogs.toString( ) );
                 sbResult.append( "\n" );
             }
             else
             {
-                AppLogService.info( "AccountLifeTimeDaemon - No first alert to send" );
+                LOGGER.debug( "AccountLifeTimeDaemon - No first alert to send" );
                 sbResult.append( "AccountLifeTimeDaemon - No first alert to send\n" );
             }
         }
@@ -282,7 +289,7 @@ public class AccountLifeTimeDaemon extends Daemon
 
         if ( ( maxNumberOfAlerts <= 0 ) || ( nbDaysBetweenAlerts <= 0 ) )
         {
-            AppLogService.info( "AccountLifeTimeDaemon - Other alerts deactivated, skipping" );
+            LOGGER.debug( "AccountLifeTimeDaemon - Other alerts deactivated, skipping" );
             sbResult.append( "AccountLifeTimeDaemon - Other alerts deactivated, skipping\n" );
         }
         else
@@ -310,12 +317,13 @@ public class AccountLifeTimeDaemon extends Daemon
                 sbLogs.append( MESSAGE_DAEMON_NAME );
                 sbLogs.append( Integer.toString( nbOtherAlertSent ) );
                 sbLogs.append( " next alert(s) have been sent" );
-                AppLogService.info( sbLogs );
+                countHandled( "next alert(s)", nbOtherAlertSent );
+                LOGGER.debug( sbLogs );
                 sbResult.append( sbLogs.toString( ) );
             }
             else
             {
-                AppLogService.info( MESSAGE_LOG_DAEMON_NAME, MESSAGE_NO_TEXT );
+                LOGGER.debug( MESSAGE_LOG_DAEMON_NAME, MESSAGE_NO_TEXT );
                 sbResult.append( MESSAGE_DAEMON_NAME + MESSAGE_NO_TEXT );
             }
         }
@@ -344,19 +352,20 @@ public class AccountLifeTimeDaemon extends Daemon
                 sbLogs.append( MESSAGE_DAEMON_NAME );
                 sbLogs.append( Integer.toString( accountsWithPasswordsExpired.size( ) ) );
                 sbLogs.append( " user(s) have been notified their password has expired" );
-                AppLogService.info( sbLogs );
+                countHandled( "expired password(s) notified", accountsWithPasswordsExpired.size( ) );
+                LOGGER.debug( sbLogs );
                 sbResult.append( sbLogs.toString( ) );
                 sbResult.append( "\n" );
             }
             else
             {
-                AppLogService.info( MESSAGE_LOG_DAEMON_NAME, MESSAGE_EXPIRED );
+                LOGGER.debug( MESSAGE_LOG_DAEMON_NAME, MESSAGE_EXPIRED );
                 sbResult.append( MESSAGE_DAEMON_NAME + MESSAGE_EXPIRED );
             }
         }
         else
         {
-            AppLogService.info( MESSAGE_LOG_DAEMON_NAME, MESSAGE_NO_NOTIF );
+            LOGGER.debug( MESSAGE_LOG_DAEMON_NAME, MESSAGE_NO_NOTIF );
             sbResult.append( MESSAGE_DAEMON_NAME + MESSAGE_NO_NOTIF );
         }
     }
@@ -381,7 +390,8 @@ public class AccountLifeTimeDaemon extends Daemon
             }
             catch( Exception e )
             {
-                AppLogService.error( "AccountLifeTimeDaemon - Error sending {} alert to admin user : {}", type, e.getMessage( ), e );
+                countFailed( );
+                AppLogService.error( "AccountLifeTimeDaemon - Error sending {} alert to admin user {} : {}", type, nIdUser, e.getMessage( ), e );
             }
         }
     }

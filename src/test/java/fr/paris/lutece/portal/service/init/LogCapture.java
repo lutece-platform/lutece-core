@@ -49,7 +49,7 @@ import org.apache.logging.log4j.core.config.Property;
 /**
  * Captures the events of one logger during a test
  */
-final class LogCapture implements AutoCloseable
+public final class LogCapture implements AutoCloseable
 {
     private final String _strLogger;
     private final String _strAppender;
@@ -64,7 +64,7 @@ final class LogCapture implements AutoCloseable
      * @param strLogger
      *            the name of the logger (a dedicated name: its configuration is the one of its parent)
      */
-    LogCapture( String strLogger )
+    public LogCapture( String strLogger )
     {
         _strLogger = strLogger;
         _strAppender = "logCapture-" + strLogger;
@@ -89,7 +89,7 @@ final class LogCapture implements AutoCloseable
     /**
      * @return the logger
      */
-    Logger logger( )
+    public Logger logger( )
     {
         return LogManager.getLogger( _strLogger );
     }
@@ -99,7 +99,7 @@ final class LogCapture implements AutoCloseable
      *            a level
      * @return the messages of this level
      */
-    List<String> messages( Level level )
+    public List<String> messages( Level level )
     {
         return _listEvents.stream( ).filter( e -> e.getLevel( ) == level ).map( e -> e.getMessage( ).getFormattedMessage( ) ).collect( Collectors.toList( ) );
     }
@@ -107,7 +107,7 @@ final class LogCapture implements AutoCloseable
     /**
      * @return the number of events at WARN level or more severe
      */
-    long countWarnOrMore( )
+    public long countWarnOrMore( )
     {
         return _listEvents.stream( ).filter( e -> e.getLevel( ).isMoreSpecificThan( Level.WARN ) ).count( );
     }
