@@ -58,3 +58,8 @@ reviewed.
 
 For a daemon of a plugin (needs lutece-core 8.1.0): call `countHandled( "document(s) archived", n )` and `countFailed( )` during the
 run to get the line of the run. A scheduler of daemons other than the one of the core calls `DaemonRunner.run( id, daemon )`.
+
+### Mails in the logs and in the daemons screen
+The lines of `lutece.mail`, the errors of the mail daemon and the text of its last run no longer hold the addresses nor the
+subject of the mails: `Mail 123 - 2 recipient(s) - Status [ OK ]`. The number is the id of the mail in the queue. The reason given
+by the server is kept, the addresses in it are replaced by `[address]`. A script that reads these lines must be reviewed.

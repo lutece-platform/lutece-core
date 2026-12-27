@@ -67,6 +67,8 @@ public class MailItem implements Serializable
     private List<FileAttachment> _listFilesAttachement;
     private boolean _bUniqueRecipientTo;
     private String _strReplyTo;
+    // not serialized: given by the queue when the mail is taken from it
+    private transient int _nIdInQueue;
 
     /**
      * Returns the Recipient
@@ -359,5 +361,26 @@ public class MailItem implements Serializable
     public void setReplyTo( String strReplyTo )
     {
         _strReplyTo = strReplyTo;
+    }
+
+    /**
+     * Returns the id that the mail had in the queue, to name it in the logs without its recipients nor its subject
+     *
+     * @return The id, 0 if the queue gives none
+     */
+    public int getIdInQueue( )
+    {
+        return _nIdInQueue;
+    }
+
+    /**
+     * Sets the id that the mail had in the queue
+     *
+     * @param nIdInQueue
+     *            The id
+     */
+    public void setIdInQueue( int nIdInQueue )
+    {
+        _nIdInQueue = nIdInQueue;
     }
 }

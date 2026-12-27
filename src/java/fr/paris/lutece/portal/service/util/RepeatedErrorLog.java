@@ -89,6 +89,27 @@ public final class RepeatedErrorLog
      */
     public void error( String strKey, String strMessage, Throwable t )
     {
+        log( strKey, strMessage, t, true );
+    }
+
+    /**
+     * Logs an occurrence of the error without its exception, whose message or causes may hold a value that must not be written (an address)
+     *
+     * @param strKey
+     *            the key of the condition
+     * @param strMessage
+     *            the message, already formatted, which tells the cause
+     * @param t
+     *            the cause, used to know whether it is the same condition
+     */
+    public void errorWithoutException( String strKey, String strMessage, Throwable t )
+    {
+        log( strKey, strMessage, t, false );
+    }
+
+    private void log( String strKey, String strMessage, Throwable t, boolean bWithException )
+    {
+        Throwable logged = bWithException ? t : null;
         long lNow = _clock.getAsLong( );
         boolean bFull = _mapConditions.size( ) >= MAX_KEYS;
         Condition condition = _mapConditions.compute( strKey, ( key, previous ) -> {
@@ -110,7 +131,7 @@ public final class RepeatedErrorLog
 
         if ( condition == null || condition._nCount == 1 )
         {
-            AppLogService.error( (Object) strMessage, t );
+            AppLogService.error( (Object) strMessage, logged );
         }
         else
         {
@@ -118,7 +139,7 @@ public final class RepeatedErrorLog
 
             if ( condition._bWritten )
             {
-                AppLogService.error( message, t );
+                AppLogService.error( message, logged );
             }
             else
             {

@@ -520,7 +520,7 @@ final class MailUtil
             }
             catch( AddressException e )
             {
-                AppLogService.error( "Invalid Reply-To address rejected: {}", mail.getReplyTo( ), e );
+                AppLogService.error( "Invalid Reply-To address rejected: {}", MailLog.describe( e ) );
             }
         }
 

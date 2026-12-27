@@ -71,7 +71,14 @@ public class DatabaseQueue implements IMailQueue
         {
             MailItemQueueHome.delete( mailItemQueue.getIdMailItemQueue( ) );
 
-            return mailItemQueue.getMailItem( );
+            MailItem item = mailItemQueue.getMailItem( );
+
+            if ( item != null )
+            {
+                item.setIdInQueue( mailItemQueue.getIdMailItemQueue( ) );
+            }
+
+            return item;
         }
 
         return null;

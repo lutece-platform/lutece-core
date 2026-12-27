@@ -74,7 +74,7 @@ public final class MailService
         getQueue( ).send( item );
         // The daemon only sees the mail once it is committed, with the transaction of the caller if there is one
         TransactionManager.runAfterCommit( null, ( ) -> AppDaemonService.signalDaemon( MailSenderDaemon.DAEMON_ID ) );
-        AppLogService.debug( "Adding new mail to the queue : subject = {} - recipients = {}", ( ) -> item.getSubject( ), ( ) -> item.getRecipientsTo( ) );
+        AppLogService.debug( "Adding new mail to the queue : {}", ( ) -> MailLog.describe( item ) );
     }
 
     /**

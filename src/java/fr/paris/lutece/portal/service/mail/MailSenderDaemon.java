@@ -105,10 +105,7 @@ public class MailSenderDaemon extends Daemon
             {
                 // the SMTP server cannot be reached (down, refusing, silent until the timeout): the mails stay in the queue, try again later
                 // instead of waiting for the next mail or the next run of the daemon (one day by default)
-                sbLogs.append( MESSAGE_ERROR_MAIL_MESSAGING );
-                sbLogs.append( e.getMessage( ) );
-                CONNECTION_ERRORS.error( KEY_SMTP_SERVER, MESSAGE_ERROR_MAIL_MESSAGING + " " + e.getMessage( ), e );
-                scheduleRetry( );
+                connectionFailed( e, sbLogs );
             }
             catch( Exception e )
             {
@@ -157,7 +154,7 @@ public class MailSenderDaemon extends Daemon
 
         try
         {
-            transportSmtp = MailUtil.getTransport( session );
+            transportSmtp = getTransport( session );
         }
         catch( NoSuchProviderException e )
         {
@@ -167,16 +164,47 @@ public class MailSenderDaemon extends Daemon
         }
 
         transportSmtp.connect( strHost, nStmpPort, strUsername, strPassword );
+        sendMails( transportSmtp, session, queue, logger, sbLogs );
+        transportSmtp.close( );
+    }
+
+    /**
+     * Returns the transport of the mails
+     *
+     * @param session
+     *            the mail session
+     * @return the transport
+     * @throws NoSuchProviderException
+     *             if there is none for the protocol
+     */
+    protected Transport getTransport( Session session ) throws NoSuchProviderException
+    {
+        return MailUtil.getTransport( session );
+    }
+
+    /**
+     * The server cannot be reached, or the connection is lost while sending: tells it, from time to time only as long as it lasts, and tries again later
+     */
+    private void connectionFailed( MessagingException e, StringBuilder sbLogs )
+    {
+        String strMessage = MESSAGE_ERROR_MAIL_MESSAGING + MailLog.describe( e );
+        sbLogs.append( "\r\n" ).append( strMessage );
+        CONNECTION_ERRORS.errorWithoutException( KEY_SMTP_SERVER, strMessage, e );
+        scheduleRetry( );
+    }
+
+    /**
+     * The server has answered for a mail, accepted or refused: the connection works
+     */
+    private void connectionWorks( )
+    {
         long nErrors = CONNECTION_ERRORS.end( KEY_SMTP_SERVER );
 
         if ( nErrors > 0 )
         {
-            LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + DAEMON_ID ).info( "The SMTP server {}:{} is reached again after {} failed attempt(s) in a row on this instance",
-                    strHost, nStmpPort, nErrors );
+            LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + DAEMON_ID ).info( "The SMTP server is reached again after {} failed attempt(s) in a row on this instance",
+                    nErrors );
         }
-
-        sendMails( transportSmtp, session, queue, logger, sbLogs );
-        transportSmtp.close( );
     }
 
     /**
@@ -220,6 +248,7 @@ public class MailSenderDaemon extends Daemon
                         // just one recipient by mail
                         mail.setRecipientsTo( strAdressTo );
                         sendMail( mail, transportSmtp, session, sbLogsLine );
+                        connectionWorks( );
                         logger.info( sbLogsLine.toString( ) );
                         sbLogs.append( "\r\n" );
                         sbLogs.append( sbLogsLine );
@@ -229,6 +258,7 @@ public class MailSenderDaemon extends Daemon
                 {
                     StringBuilder sbLogsLine = new StringBuilder( );
                     sendMail( mail, transportSmtp, session, sbLogsLine );
+                    connectionWorks( );
                     logger.info( sbLogsLine.toString( ) );
                     sbLogs.append( "\r\n" );
                     sbLogs.append( sbLogsLine );
@@ -239,8 +269,7 @@ public class MailSenderDaemon extends Daemon
                 // if the connection is dead or not in the connected state
                 // we put the mail in the queue before end process
                 queue.send( mail );
-                AppLogService.error( "Error while sending a message. Will schedule a retry", e );
-                scheduleRetry( );
+                connectionFailed( e, sbLogs );
                 break;
             }
 
@@ -275,14 +304,7 @@ public class MailSenderDaemon extends Daemon
     {
         try
         {
-            sbLogsLine.append( " - To " );
-            sbLogsLine.append( ( ( mail.getRecipientsTo( ) != null ) ? mail.getRecipientsTo( ) : "" ) );
-            sbLogsLine.append( " - Cc " );
-            sbLogsLine.append( ( mail.getRecipientsCc( ) != null ) ? mail.getRecipientsCc( ) : "" );
-            sbLogsLine.append( " - Bcc " );
-            sbLogsLine.append( ( mail.getRecipientsBcc( ) != null ) ? mail.getRecipientsBcc( ) : "" );
-            sbLogsLine.append( " - Subject : " );
-            sbLogsLine.append( mail.getSubject( ) );
+            sbLogsLine.append( MailLog.describe( mail ) );
 
             switch( mail.getFormat( ) )
             {
@@ -313,17 +335,15 @@ public class MailSenderDaemon extends Daemon
             // a wrongly formatted address is encountered in the list of recipients
             sbLogsLine.append( MESSAGE_STATUS_FAILED );
             countFailed( );
-            sbLogsLine.append( e.getMessage( ) );
-            AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL, e.getMessage( ), e );
+            String strFailure = MailLog.describe( e );
+            sbLogsLine.append( strFailure );
+            // without the exception: its message and the ones of its causes hold the addresses
+            AppLogService.error( "{} {} : {}", MESSAGE_ERROR_MAIL, MailLog.describe( mail ), strFailure );
         }
         catch( MessagingException e )
         {
-            // if the connection is dead or not in the connected state
-            // we put the mail in the queue before end process
-            sbLogsLine.append( MESSAGE_STATUS_FAILED );
+            // the connection is dead or not in the connected state: the caller puts the mail back in the queue and logs the error
             countFailed( );
-            sbLogsLine.append( e.getMessage( ) );
-            AppLogService.error( "{} {} ", MESSAGE_ERROR_MAIL, e.getMessage( ), e );
             throw e;
         }
     }
