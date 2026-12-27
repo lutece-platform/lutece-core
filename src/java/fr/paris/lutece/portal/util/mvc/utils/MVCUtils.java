@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.util.mvc.utils;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.View;
 
@@ -72,6 +73,7 @@ public final class MVCUtils
     private static final String PREFIX_VIEW = "view_";
     private static final String PREFIX_ACTION = "action_";
     private static Logger _logger = LogManager.getLogger( "lutece.mvc" );
+    private static final RepeatedErrorLog REPEATED_ERRORS = new RepeatedErrorLog( _logger );
     
     /**
 	 * Constant defining a value for no default - as a replacement for {@code null} which
@@ -263,7 +265,10 @@ public final class MVCUtils
             }
         }
 
-        _logger.error( "MVC controller - No default view found in {}", ( ) -> ( methods.length > 0 ) ? methods [0].getDeclaringClass( ).getName( ) : "a controller without method" );
+        // the lack comes from the class, any visitor can show it with an unknown view: written once per class, then as a reminder
+        String strController = methods.length > 0 ? methods [0].getDeclaringClass( ).getName( ) : "a controller without method";
+        REPEATED_ERRORS.warnWithoutException( strController,
+                "MVC controller - No default view in " + strController + ", and the request names no known view or action", new NoSuchMethodException( ) );
 
         return null;
     }
