@@ -108,6 +108,11 @@ the number of mails, a refused mail keeps its error).
 
 A new error, `A collection cannot be converted to a list with the methods ...`, tells why `ReferenceList.convert` returns `null`.
 
+### Messages shown when a file cannot be downloaded
+The visitor no longer sees the text of the exception, only a translated message: link expired, access denied, unknown file (response code 4xx) or file that
+cannot be downloaded at the moment. A file store provider that has its own message for the visitor gives its i18n key with `getI18nMessageKey( )` of its
+`FileServiceException`; before, the text of the exception and the key itself were shown.
+
 ### Actions of the administrators in the access log
 These actions are now written in the access log (`lutece.accessLogger.BO`), once they are done, with the access code of the administrator and the
 identifiers only, never a value: plugin installed or uninstalled and pool changed (`lutece.admin.installPlugin`, `uninstallPlugin`, `modifyPluginPool`),

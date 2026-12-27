@@ -48,6 +48,7 @@ import fr.paris.lutece.portal.service.file.ExpiredLinkException;
 import fr.paris.lutece.portal.service.file.FileService;
 import fr.paris.lutece.portal.service.file.FileServiceException;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
+import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.message.SiteMessageService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
@@ -64,6 +65,9 @@ public abstract class AbstractDownloadServlet extends HttpServlet
     private static final long serialVersionUID = 6622358100579620819L;
     private static final String MESSAGE_UNKNOWN_PROVIDER = "portal.file.download.provider.unknown";
     private static final String MESSAGE_UNKNOWN_FILE = "portal.file.download.file.unknown";
+    private static final String MESSAGE_ACCESS_DENIED = "portal.file.download.access.denied";
+    private static final String MESSAGE_EXPIRED_LINK = "portal.file.download.link.expired";
+    private static final String MESSAGE_UNAVAILABLE_FILE = "portal.file.download.file.unavailable";
 
     /**
      * Writes a file that could not be given. The message of the exception is never written: it may hold an address with a key, or the name of the file.
@@ -77,7 +81,7 @@ public abstract class AbstractDownloadServlet extends HttpServlet
     {
         Integer nCode = e.getResponseCode( );
 
-        if ( ( nCode != null ) && ( nCode >= HttpServletResponse.SC_BAD_REQUEST ) && ( nCode < HttpServletResponse.SC_INTERNAL_SERVER_ERROR ) )
+        if ( isClientError( nCode ) )
         {
             // unknown, removed or refused file: a visitor can cause it at will
             LOGGER.debug( "The file store provider {} refused to give a file: response code {}", strProvider, nCode );
@@ -87,6 +91,41 @@ public abstract class AbstractDownloadServlet extends HttpServlet
             STORE_FAILURES.errorWithoutException( strProvider, "The file store provider " + strProvider + " could not give a file: "
                     + ( nCode == null ? "" : "response code " + nCode + ", " ) + RepeatedErrorLog.describe( e ), e );
         }
+    }
+
+    private static boolean isClientError( Integer nCode )
+    {
+        return ( nCode != null ) && ( nCode >= HttpServletResponse.SC_BAD_REQUEST ) && ( nCode < HttpServletResponse.SC_INTERNAL_SERVER_ERROR );
+    }
+
+    /**
+     * Gives the message shown to the visitor when a file is not given: never the message of the exception, which is technical and may hold an address. A
+     * provider that has a message for the visitor gives its i18n key with {@link FileServiceException#getI18nMessageKey()}.
+     *
+     * @param e
+     *            the exception
+     * @return the i18n key of the message
+     */
+    private static String getMessageKey( Exception e )
+    {
+        if ( e instanceof ExpiredLinkException )
+        {
+            return MESSAGE_EXPIRED_LINK;
+        }
+
+        if ( e instanceof FileServiceException fileServiceException )
+        {
+            String strKey = fileServiceException.getI18nMessageKey( );
+
+            if ( ( strKey != null ) && !I18nService.getLocalizedString( strKey, I18nService.getDefaultLocale( ) ).isEmpty( ) )
+            {
+                return strKey;
+            }
+
+            return isClientError( fileServiceException.getResponseCode( ) ) ? MESSAGE_UNKNOWN_FILE : MESSAGE_UNAVAILABLE_FILE;
+        }
+
+        return MESSAGE_ACCESS_DENIED;
     }
 
     @Override
@@ -117,7 +156,8 @@ public abstract class AbstractDownloadServlet extends HttpServlet
                 }
                 catch( AccessDeniedException | ExpiredLinkException ex )
                 {
-                    SiteMessageService.setMessage( request, ex.getLocalizedMessage( ) );
+                    LOGGER.debug( "The file store provider {} refused to give a file: {}", fileStoreServiceProvider.getName( ), ex.getClass( ).getName( ) );
+                    SiteMessageService.setMessage( request, getMessageKey( ex ) );
                 }
                 catch( UserNotSignedException e )
                 {
@@ -127,8 +167,7 @@ public abstract class AbstractDownloadServlet extends HttpServlet
                 catch( FileServiceException e )
                 {
                     logFailure( fileStoreServiceProvider.getName( ), e );
-                	String msg = e.getLocalizedMessage() + ( e.getI18nMessageKey( )!=null ? " : " + e.getI18nMessageKey( ):"" );
-                	SiteMessageService.setMessage( request, msg );
+                    SiteMessageService.setMessage( request, getMessageKey( e ) );
                 }
             }
 

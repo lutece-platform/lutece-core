@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.portal.web.download;
 
+import fr.paris.lutece.portal.service.i18n.I18nService;
+import fr.paris.lutece.portal.service.admin.AccessDeniedException;
+import fr.paris.lutece.portal.service.file.ExpiredLinkException;
 import fr.paris.lutece.portal.service.file.FileServiceException;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -97,5 +100,41 @@ public class DownloadServletTest extends LuteceTestCase
                     "The file store provider junitStoreWithoutCode could not give a file: " + FileServiceException.class.getName( ) ),
                     capture.messages( Level.ERROR ) );
         }
+    }
+
+    /**
+     * The visitor never sees the message of an exception: the message declared by the provider if it exists, a fixed one otherwise
+     */
+    @Test
+    public void testMessagesShownToTheVisitor( ) throws Exception
+    {
+        assertEquals( "This link has expired.", shown( new ExpiredLinkException( "canary" ) ) );
+        assertEquals( "Access denied", shown( new AccessDeniedException( "canary" ) ) );
+        assertEquals( "Unknown file", shown( new FileServiceException( "canary", 404, null ) ) );
+        assertEquals( "The file cannot be downloaded at the moment. Please try again later.", shown( new FileServiceException( "canary" ) ) );
+        assertEquals( "The file cannot be downloaded at the moment. Please try again later.", shown( new FileServiceException( "canary", 503, null ) ) );
+        assertEquals( "Unknown provider", shown( withKey( 503, "portal.file.download.provider.unknown" ) ) );
+        assertEquals( "Unknown file", shown( withKey( 404, "portal.file.junit.missing" ) ) );
+    }
+
+    private static FileServiceException withKey( int nCode, String strKey )
+    {
+        return new FileServiceException( "canary", nCode, null )
+        {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public String getI18nMessageKey( )
+            {
+                return strKey;
+            }
+        };
+    }
+
+    private static String shown( Exception e ) throws Exception
+    {
+        Method getMessageKey = AbstractDownloadServlet.class.getDeclaredMethod( "getMessageKey", Exception.class );
+        getMessageKey.setAccessible( true );
+        return I18nService.getLocalizedString( (String) getMessageKey.invoke( null, e ), Locale.ENGLISH );
     }
 }
