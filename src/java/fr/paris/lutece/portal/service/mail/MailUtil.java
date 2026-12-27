@@ -712,6 +712,19 @@ final class MailUtil
     }
 
     /**
+     * Joins recipients with the separator read by {@link #getAllStringAdressOfRecipients(String)}
+     *
+     * @param listRecipients
+     *            The recipients
+     * @return the recipients in one string
+     */
+    static String joinRecipients( List<String> listRecipients )
+    {
+        // the property may hold several separators
+        return String.join( AppPropertiesService.getProperty( PROPERTY_MAIL_LIST_SEPARATOR, ";" ).substring( 0, 1 ), listRecipients );
+    }
+
+    /**
      * Extract The list of String Address content in the string strRecipients
      * 
      * @return The list of String Address content in the string strRecipients

@@ -242,12 +242,23 @@ public class MailSenderDaemon extends Daemon
                 {
                     List<String> listAdressTo = MailUtil.getAllStringAdressOfRecipients( mail.getRecipientsTo( ) );
 
-                    for ( String strAdressTo : listAdressTo )
+                    for ( int i = 0; i < listAdressTo.size( ); i++ )
                     {
                         StringBuilder sbLogsLine = new StringBuilder( );
                         // just one recipient by mail
-                        mail.setRecipientsTo( strAdressTo );
-                        sendMail( mail, transportSmtp, session, sbLogsLine );
+                        mail.setRecipientsTo( listAdressTo.get( i ) );
+
+                        try
+                        {
+                            sendMail( mail, transportSmtp, session, sbLogsLine );
+                        }
+                        catch( MessagingException e )
+                        {
+                            // the mail goes back in the queue for this recipient and the next ones
+                            mail.setRecipientsTo( MailUtil.joinRecipients( listAdressTo.subList( i, listAdressTo.size( ) ) ) );
+                            throw e;
+                        }
+
                         connectionWorks( );
                         logger.info( sbLogsLine.toString( ) );
                         sbLogs.append( "\r\n" );
@@ -273,16 +284,18 @@ public class MailSenderDaemon extends Daemon
                 break;
             }
 
-            mail = queue.consume( );
             // Tempo
             count++;
 
             if ( ( count % nCount ) == 0 )
             {
+                // the next mail is taken from the queue by the next run only: taken here, it would be lost
                 transportSmtp.close( );
                 AppDaemonService.signalDaemon( DAEMON_ID, nWaitTime, TimeUnit.MILLISECONDS );
                 break;
             }
+
+            mail = queue.consume( );
         }
     }
 
