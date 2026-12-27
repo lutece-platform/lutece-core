@@ -40,6 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.Logger;
 
 /**
@@ -96,7 +97,7 @@ public final class RepeatedErrorLog
      */
     public void error( String strKey, String strMessage, Throwable t )
     {
-        log( strKey, strMessage, t, true );
+        log( Level.ERROR, strKey, strMessage, t, true );
     }
 
     /**
@@ -111,10 +112,38 @@ public final class RepeatedErrorLog
      */
     public void errorWithoutException( String strKey, String strMessage, Throwable t )
     {
-        log( strKey, strMessage, t, false );
+        log( Level.ERROR, strKey, strMessage, t, false );
     }
 
-    private void log( String strKey, String strMessage, Throwable t, boolean bWithException )
+    /**
+     * Logs, at the WARN level and without its exception, an occurrence of a failure that a user can cause or that leaves the user a way to go on
+     *
+     * @param strKey
+     *            the key of the condition
+     * @param strMessage
+     *            the message, already formatted, which tells the cause
+     * @param t
+     *            the cause, used to know whether it is the same condition
+     */
+    public void warnWithoutException( String strKey, String strMessage, Throwable t )
+    {
+        log( Level.WARN, strKey, strMessage, t, false );
+    }
+
+    /**
+     * Names the class of an exception and the one of its root cause, for a line that must not hold their messages
+     *
+     * @param t
+     *            the exception
+     * @return the names of the classes
+     */
+    public static String describe( Throwable t )
+    {
+        Throwable root = ExceptionUtils.getRootCause( t );
+        return root == null || root == t ? t.getClass( ).getName( ) : t.getClass( ).getName( ) + ", caused by " + root.getClass( ).getName( );
+    }
+
+    private void log( Level level, String strKey, String strMessage, Throwable t, boolean bWithException )
     {
         Throwable logged = bWithException ? t : null;
         long lNow = _clock.getAsLong( );
@@ -138,15 +167,15 @@ public final class RepeatedErrorLog
 
         if ( condition == null || condition._nCount == 1 )
         {
-            _logger.error( strMessage, logged );
+            _logger.log( level, strMessage, logged );
         }
         else
         {
-            Object message = strMessage + " (" + condition._nCount + " times in a row on this instance)";
+            Object message = strMessage + " (" + condition._nCount + " times on this instance)";
 
             if ( condition._bWritten )
             {
-                _logger.error( message, logged );
+                _logger.log( level, message, logged );
             }
             else
             {

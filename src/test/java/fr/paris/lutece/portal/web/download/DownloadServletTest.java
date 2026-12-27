@@ -33,6 +33,11 @@
  */
 package fr.paris.lutece.portal.web.download;
 
+import fr.paris.lutece.portal.service.file.FileServiceException;
+import java.lang.reflect.Method;
+import java.util.List;
+import org.apache.logging.log4j.Level;
+import fr.paris.lutece.portal.service.init.LogCapture;
 import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
@@ -67,6 +72,30 @@ public class DownloadServletTest extends LuteceTestCase
             SiteMessage message = SiteMessageService.getMessage( request );
             assertNotNull( message );
             assertEquals( "Unknown provider", message.getText( Locale.ENGLISH ) );
+        }
+    }
+
+    /**
+     * A failure of the store is written as an error, a file refused or unknown at debug, and never with the message of the exception
+     */
+    @Test
+    public void testFailuresOfTheStore( ) throws Exception
+    {
+        Method logFailure = AbstractDownloadServlet.class.getDeclaredMethod( "logFailure", String.class, FileServiceException.class );
+        logFailure.setAccessible( true );
+
+        try ( LogCapture capture = new LogCapture( AbstractDownloadServlet.class.getName( ) ) )
+        {
+            logFailure.invoke( null, "junitStore", new FileServiceException( "secret", 404, new IllegalStateException( "secret" ) ) );
+            assertEquals( 0, capture.countWarnOrMore( ) );
+
+            logFailure.invoke( null, "junitStore", new FileServiceException( "secret", 503, new IllegalStateException( "secret" ) ) );
+            logFailure.invoke( null, "junitStoreWithoutCode", new FileServiceException( "secret" ) );
+            assertEquals( List.of(
+                    "The file store provider junitStore could not give a file: response code 503, " + FileServiceException.class.getName( )
+                            + ", caused by java.lang.IllegalStateException",
+                    "The file store provider junitStoreWithoutCode could not give a file: " + FileServiceException.class.getName( ) ),
+                    capture.messages( Level.ERROR ) );
         }
     }
 }

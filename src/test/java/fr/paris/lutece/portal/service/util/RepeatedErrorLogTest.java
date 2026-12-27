@@ -68,7 +68,7 @@ public class RepeatedErrorLogTest extends LuteceTestCase
                 errors.error( KEY, MESSAGE, new IllegalStateException( ) );
             }
 
-            assertEquals( List.of( MESSAGE, MESSAGE + " (10 times in a row on this instance)", MESSAGE + " (100 times in a row on this instance)" ), written( log ) );
+            assertEquals( List.of( MESSAGE, MESSAGE + " (10 times on this instance)", MESSAGE + " (100 times on this instance)" ), written( log ) );
         }
 
         assertEquals( 100, errors.end( KEY ) );
@@ -88,7 +88,7 @@ public class RepeatedErrorLogTest extends LuteceTestCase
             assertEquals( 1, written( log ).size( ) );
             _clock.addAndGet( Duration.ofMinutes( 1 ).toNanos( ) );
             errors.error( KEY, MESSAGE, new IllegalStateException( ) );
-            assertEquals( List.of( MESSAGE, MESSAGE + " (3 times in a row on this instance)" ), written( log ) );
+            assertEquals( List.of( MESSAGE, MESSAGE + " (3 times on this instance)" ), written( log ) );
         }
     }
 
@@ -129,6 +129,27 @@ public class RepeatedErrorLogTest extends LuteceTestCase
             errors.error( KEY + 0, MESSAGE, new IllegalStateException( ) );
             assertTrue( errors.end( KEY + 0 ) == 2, "a known key is still counted" );
         }
+    }
+
+    @Test
+    public void testWarningWithoutTheMessageOfTheException( )
+    {
+        RepeatedErrorLog errors = new RepeatedErrorLog( LogManager.getLogger( ), _clock::get );
+        Exception e = new IllegalStateException( "secret", new IllegalArgumentException( "secret" ) );
+
+        try ( LogCapture log = new LogCapture( RepeatedErrorLogTest.class.getName( ) ) )
+        {
+            for ( int i = 0; i < 10; i++ )
+            {
+                errors.warnWithoutException( KEY, RepeatedErrorLog.describe( e ), e );
+            }
+
+            String strLine = "java.lang.IllegalStateException, caused by java.lang.IllegalArgumentException";
+            assertEquals( List.of( strLine, strLine + " (10 times on this instance)" ), log.messages( Level.WARN ) );
+            assertTrue( log.messages( Level.ERROR ).isEmpty( ) );
+        }
+
+        assertEquals( "java.lang.IllegalStateException", RepeatedErrorLog.describe( new IllegalStateException( ) ) );
     }
 
     private static List<String> written( LogCapture log )

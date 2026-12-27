@@ -80,6 +80,10 @@ number of times on this instance. The other times are written at `debug` without
 line at `info` on `lutece.daemon.<daemon id>` tells how many times it failed. An alert that counts these errors must be
 reviewed.
 
+Two failures that left no line are now written the same way, without the message of their exception: a file store that cannot give a file to download
+(`error`, one count per provider; a file unknown or refused, response code 4xx, stays at `debug`) and, in plugin-forms, a document that cannot be read
+automatically (`warn`). A class of a plugin does the same with `RepeatedErrorLog`.
+
 For a daemon of a plugin (needs lutece-core 8.1.0): call `countHandled( "document(s) archived", n )` and `countFailed( )` during the
 run to get the line of the run. A scheduler of daemons other than the one of the core calls `DaemonRunner.run( id, daemon )`.
 

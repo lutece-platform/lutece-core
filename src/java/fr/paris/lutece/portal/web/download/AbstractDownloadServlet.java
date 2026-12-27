@@ -54,14 +54,40 @@ import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.web.PortalJspBean;
 
 public abstract class AbstractDownloadServlet extends HttpServlet
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog STORE_FAILURES = new RepeatedErrorLog( LOGGER );
     private static final long serialVersionUID = 6622358100579620819L;
     private static final String MESSAGE_UNKNOWN_PROVIDER = "portal.file.download.provider.unknown";
     private static final String MESSAGE_UNKNOWN_FILE = "portal.file.download.file.unknown";
+
+    /**
+     * Writes a file that could not be given. The message of the exception is never written: it may hold an address with a key, or the name of the file.
+     *
+     * @param strProvider
+     *            the registered name of the provider
+     * @param e
+     *            the exception
+     */
+    private static void logFailure( String strProvider, FileServiceException e )
+    {
+        Integer nCode = e.getResponseCode( );
+
+        if ( ( nCode != null ) && ( nCode >= HttpServletResponse.SC_BAD_REQUEST ) && ( nCode < HttpServletResponse.SC_INTERNAL_SERVER_ERROR ) )
+        {
+            // unknown, removed or refused file: a visitor can cause it at will
+            LOGGER.debug( "The file store provider {} refused to give a file: response code {}", strProvider, nCode );
+        }
+        else
+        {
+            STORE_FAILURES.errorWithoutException( strProvider, "The file store provider " + strProvider + " could not give a file: "
+                    + ( nCode == null ? "" : "response code " + nCode + ", " ) + RepeatedErrorLog.describe( e ), e );
+        }
+    }
 
     @Override
     protected void doGet( HttpServletRequest request, HttpServletResponse response ) throws ServletException, IOException
@@ -100,6 +126,7 @@ public abstract class AbstractDownloadServlet extends HttpServlet
                 }
                 catch( FileServiceException e )
                 {
+                    logFailure( fileStoreServiceProvider.getName( ), e );
                 	String msg = e.getLocalizedMessage() + ( e.getI18nMessageKey( )!=null ? " : " + e.getI18nMessageKey( ):"" );
                 	SiteMessageService.setMessage( request, msg );
                 }

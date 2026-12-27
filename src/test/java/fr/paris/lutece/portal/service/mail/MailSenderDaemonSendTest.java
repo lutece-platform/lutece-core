@@ -95,7 +95,7 @@ public class MailSenderDaemonSendTest extends LuteceTestCase
 
             List<String> listErrors = log.messages( Level.ERROR ).stream( ).filter( s -> s.contains( "junit connection lost" ) ).toList( );
             assertEquals( 2, listErrors.size( ), "the 1st and the 10th" );
-            assertTrue( listErrors.get( 1 ).endsWith( "(10 times in a row on this instance)" ), listErrors.get( 1 ) );
+            assertTrue( listErrors.get( 1 ).endsWith( "(10 times on this instance)" ), listErrors.get( 1 ) );
             assertTrue( listErrors.stream( ).noneMatch( s -> s.contains( "example.org" ) ), "no address" );
             assertEquals( 0, logDaemon.messages( Level.INFO ).size( ), "the server accepts the connection only: not reached again" );
             assertEquals( 10, _nRetries );
