@@ -109,9 +109,11 @@ public class MailSenderDaemon extends Daemon
             }
             catch( Exception e )
             {
+                // without the message of the exception, which may hold an address or a subject
+                String strFailure = RepeatedErrorLog.describe( e );
                 sbLogs.append( MESSAGE_ERROR_MAIL );
-                sbLogs.append( e.getMessage( ) );
-                LOGGER.error( "{} {} ", MESSAGE_ERROR_MAIL, e.getMessage( ), e );
+                sbLogs.append( strFailure );
+                LOGGER.error( "{} {}", MESSAGE_ERROR_MAIL, strFailure );
             }
 
             // reset all resource stored in MailAttachmentCacheService

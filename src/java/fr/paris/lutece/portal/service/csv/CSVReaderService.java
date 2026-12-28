@@ -69,6 +69,7 @@ import fr.paris.lutece.util.stream.StreamUtil;
 public abstract class CSVReaderService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog LINE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String MESSAGE_NO_FILE_FOUND = "portal.util.message.noFileFound";
     private static final String MESSAGE_ERROR_READING_FILE = "portal.util.message.errorReadingFile";
     private static final String MESSAGE_ERROR_NUMBER_COLUMNS = "portal.xsl.message.errorNumberColumns";
@@ -361,8 +362,8 @@ public abstract class CSVReaderService
             }
             catch( IOException | CsvValidationException e )
             {
-                // the message of the exception may hold the data of the line
-                LOGGER.error( "CSV file, line {} not read: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
+                // the file comes from the user, who gets a message for this line
+                LOGGER.debug( "CSV file, line {} not read: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
 
                 CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, 1,
                         I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
@@ -395,8 +396,8 @@ public abstract class CSVReaderService
                 }
                 catch( IOException | CsvValidationException e )
                 {
-                    // the message of the exception may hold the data of the line
-                    LOGGER.error( "CSV file, line {} not read: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
+                    // the file comes from the user, who gets a message for this line
+                    LOGGER.debug( "CSV file, line {} not read: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
 
                     CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
                             I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
@@ -543,7 +544,7 @@ public abstract class CSVReaderService
                 }
                 catch( Exception e )
                 {
-                    LOGGER.error( "CSV file, line {} not processed: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
+                    LINE_ERRORS.errorWithoutException( "line", "CSV file, line " + nLineNumber + " not processed: " + RepeatedErrorLog.describe( e ), e );
 
                     CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
                             I18nService.getLocalizedString( MESSAGE_UNKOWN_ERROR, locale ) );

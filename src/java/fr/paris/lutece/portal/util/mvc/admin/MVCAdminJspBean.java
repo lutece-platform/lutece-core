@@ -674,7 +674,8 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
         }
         catch( IOException e )
         {
-            _logger.error( "Unable to redirect : {} : {}", StringUtils.substringBefore( strTarget, "?" ), e.getMessage( ), e );
+            // the visitor left before the redirection
+            _logger.debug( "Unable to redirect : {}", StringUtils.substringBefore( strTarget, "?" ), e );
         }
 
         return null;

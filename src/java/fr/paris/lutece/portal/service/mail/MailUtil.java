@@ -77,6 +77,7 @@ import fr.paris.lutece.portal.service.util.AppException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.util.mail.ByteArrayDataSource;
 import fr.paris.lutece.util.mail.FileAttachment;
 import fr.paris.lutece.util.mail.HtmlDocument;
@@ -88,6 +89,7 @@ import fr.paris.lutece.util.mail.UrlAttachment;
 final class MailUtil
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog ATTACHMENT_ERRORS = new RepeatedErrorLog( LOGGER );
     // Properties
     private static final String PROPERTY_CHARSET = "mail.charset";
     private static final String PROPERTY_MAIL_LIST_SEPARATOR = "mail.list.separator";
@@ -723,7 +725,7 @@ final class MailUtil
     static String joinRecipients( List<String> listRecipients )
     {
         // the property may hold several separators
-        return String.join( AppPropertiesService.getProperty( PROPERTY_MAIL_LIST_SEPARATOR, ";" ).substring( 0, 1 ), listRecipients );
+        return String.join( StringUtils.defaultIfEmpty( AppPropertiesService.getProperty( PROPERTY_MAIL_LIST_SEPARATOR ), ";" ).substring( 0, 1 ), listRecipients );
     }
 
     /**
@@ -827,7 +829,7 @@ final class MailUtil
         catch( IOException e )
         {
             // Document is ignored
-            LOGGER.warn( "{} {} ", urlAttachement.getContentLocation( ), MSG_ATTACHMENT_NOT_FOUND );
+            ATTACHMENT_ERRORS.warnWithoutException( "attachment", StringUtils.substringBefore( urlAttachement.getContentLocation( ), "?" ) + MSG_ATTACHMENT_NOT_FOUND, e );
         }
         finally
         {
@@ -847,7 +849,7 @@ final class MailUtil
             }
             catch( IOException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "An attachment of a mail could not be read to its end", e );
             }
         }
 

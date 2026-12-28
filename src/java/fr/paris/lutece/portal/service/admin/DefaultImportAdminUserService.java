@@ -89,6 +89,7 @@ import jakarta.inject.Named;
 public class DefaultImportAdminUserService extends ImportAdminUserService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog ATTRIBUTE_ERRORS = new RepeatedErrorLog( LOGGER );
 
     private static final String CONSTANT_RIGHT = "right";
     private static final String CONSTANT_ROLE = "role";
@@ -590,7 +591,7 @@ public class DefaultImportAdminUserService extends ImportAdminUserService
         }
         catch( Exception e )
         {
-            LOGGER.error( "Import of the administrators, line {}: an attribute is not saved: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
+            ATTRIBUTE_ERRORS.errorWithoutException( "attribute", "Import of the administrators, line " + nLineNumber + ": an attribute is not saved: " + RepeatedErrorLog.describe( e ), e );
 
             String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_IMPORTING_ATTRIBUTES, locale );
             CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, strErrorMessage );
@@ -647,7 +648,7 @@ public class DefaultImportAdminUserService extends ImportAdminUserService
             }
             catch( ParseException e )
             {
-                LOGGER.error( "Import of the administrators: a date of last login cannot be read" );
+                LOGGER.debug( "Import of the administrators: a date of last login cannot be read, the default date is used" );
                 dateParsed = null;
             }
 
