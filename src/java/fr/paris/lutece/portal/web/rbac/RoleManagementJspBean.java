@@ -1123,7 +1123,7 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
             AdminUserHome.removeRoleForUser( nIdUser, strRoleKey );
             if ( bHadRole )
             {
-                logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.unassignAdminRole", Map.of( "role", strRoleKey, "id_user", nIdUser ) );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.unassignAdminRole", Map.of( "role", String.valueOf( strRoleKey ), "id_user", nIdUser ) );
             }
         }
 

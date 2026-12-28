@@ -500,7 +500,7 @@ public class RightJspBean extends AdminFeaturesPageJspBean
                 {
                     AdminUserHome.createRightForUser( nUserId, strIdRight );
                     // one line per user, once the right is given: a refused user stops the loop
-                    logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.assignRight", Map.of( "right", strIdRight, "id_user", nUserId ) );
+                    logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.assignRight", Map.of( "right", String.valueOf( strIdRight ), "id_user", nUserId ) );
                 }
             }
         }
@@ -536,7 +536,7 @@ public class RightJspBean extends AdminFeaturesPageJspBean
 
             if ( bHadRight )
             {
-                logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.unassignRight", Map.of( "right", strIdRight, "id_user", nIdUser ) );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.unassignRight", Map.of( "right", String.valueOf( strIdRight ), "id_user", nIdUser ) );
             }
         }
 

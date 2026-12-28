@@ -230,7 +230,7 @@ public class RoleJspBean extends AdminFeaturesPageJspBean
         if ( !RoleHome.isDefaultRole( strPageRole ) )
         {
             // the default role is never written
-            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createRole", Map.of( "role", strPageRole ) );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createRole", Map.of( "role", String.valueOf( strPageRole ) ) );
         }
 
         return getHomeUrl( request );
@@ -303,7 +303,7 @@ public class RoleJspBean extends AdminFeaturesPageJspBean
         if ( !RoleHome.isDefaultRole( strPageRole ) )
         {
             // the default role is never written
-            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyRole", Map.of( "role", strPageRole ) );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyRole", Map.of( "role", String.valueOf( strPageRole ) ) );
         }
 
         return getHomeUrl( request );
@@ -372,7 +372,7 @@ public class RoleJspBean extends AdminFeaturesPageJspBean
         }
         checkRoleAuthorized( strPageRole );
         RoleHome.remove( strPageRole );
-        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeRole", Map.of( "role", strPageRole ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeRole", Map.of( "role", String.valueOf( strPageRole ) ) );
 
         return getHomeUrl( request );
     }

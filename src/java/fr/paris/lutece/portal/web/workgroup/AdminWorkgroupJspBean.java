@@ -389,7 +389,7 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
         }
 
         AdminWorkgroupHome.remove( strWorkgroupKey );
-        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeWorkgroup", Map.of( "workgroup", strWorkgroupKey ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeWorkgroup", Map.of( "workgroup", String.valueOf( strWorkgroupKey ) ) );
 
         return JSP_MANAGE_WORKGROUPS;
     }
@@ -452,7 +452,7 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
         adminWorkgroup.setKey( strWorgroupKey );
         adminWorkgroup.setDescription( strDescription );
         AdminWorkgroupHome.update( adminWorkgroup );
-        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyWorkgroup", Map.of( "workgroup", strWorgroupKey ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyWorkgroup", Map.of( "workgroup", String.valueOf( strWorgroupKey ) ) );
 
         return JSP_MANAGE_WORKGROUPS;
     }
@@ -607,7 +607,7 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
                 {
                     AdminWorkgroupHome.addUserForWorkgroup( user, strWorkgroupKey );
                     // one line per user, once added: a refused user stops the loop
-                    logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.assignWorkgroup", Map.of( "workgroup", strWorkgroupKey, "id_user", nUserId ) );
+                    logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.assignWorkgroup", Map.of( "workgroup", String.valueOf( strWorkgroupKey ), "id_user", nUserId ) );
                 }
             }
         }
@@ -645,7 +645,7 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
 
             if ( bWasMember )
             {
-                logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.unassignWorkgroup", Map.of( "workgroup", strWorkgroupKey, "id_user", nIdUser ) );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.unassignWorkgroup", Map.of( "workgroup", String.valueOf( strWorkgroupKey ), "id_user", nIdUser ) );
             }
         }
 

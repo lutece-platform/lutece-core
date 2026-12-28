@@ -2911,7 +2911,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         AdminUserService.updateSecurityParameter( strSenderKey, request.getParameter( MARK_EMAIL_SENDER ) );
         AdminUserService.updateSecurityParameter( strSubjectKey, request.getParameter( MARK_EMAIL_SUBJECT ) );
         DatabaseTemplateService.updateTemplate( strBodyKey, request.getParameter( MARK_EMAIL_BODY ) );
-        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyAccountLifeTimeEmail", Map.of( "template", strBodyKey ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyAccountLifeTimeEmail", Map.of( "template", String.valueOf( strBodyKey ) ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_LIFE_TIME_EMAILS );
     }
