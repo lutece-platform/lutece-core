@@ -50,6 +50,8 @@ public interface SearchEngine
      * @param request
      *            The HTTP request
      * @return Results as a collection of SearchResult
+     * @throws SearchEngineException
+     *             if the engine is unavailable or refuses the query
      */
     List<SearchResult> getSearchResults( String strQuery, HttpServletRequest request );
 }

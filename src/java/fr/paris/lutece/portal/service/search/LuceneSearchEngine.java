@@ -52,6 +52,7 @@ import org.apache.lucene.document.DateTools;
 import org.apache.lucene.document.DateTools.Resolution;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.index.DirectoryReader;
+import org.apache.lucene.index.IndexNotFoundException;
 import org.apache.lucene.index.IndexReader;
 import org.apache.lucene.index.Term;
 import org.apache.lucene.queryparser.classic.QueryParser;
@@ -74,6 +75,7 @@ import fr.paris.lutece.portal.service.security.SecurityService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.util.date.DateUtil;
 
 /**
@@ -84,6 +86,9 @@ import fr.paris.lutece.util.date.DateUtil;
 public class LuceneSearchEngine implements SearchEngine
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog SEARCH_FAILURES = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_SEARCH = "search";
+    private static final String KEY_NO_INDEX = "noIndex";
     public static final int MAX_RESPONSES = 1000000;
     private static final String PROPERTY_MAX_RESULTS = "lutece.search.maxResults";
     private static final int DEFAULT_MAX_RESULTS = 1000;
@@ -335,11 +340,21 @@ public class LuceneSearchEngine implements SearchEngine
         {
             // its message quotes what the visitor typed
             LOGGER.debug( "Query not valid, even searched as plain words" );
+            throw new SearchEngineException( "The query is not valid", null, true );
+        }
+        catch( IndexNotFoundException e )
+        {
+            // the normal state of a new site, or of a new instance, before its first indexing
+            SEARCH_FAILURES.warnWithoutException( KEY_NO_INDEX, "The index of the site is not built yet, the search is unavailable", e );
+            throw new SearchEngineException( "The index of the site is not built yet", e, false );
         }
         catch( Exception e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            SEARCH_FAILURES.error( KEY_SEARCH, "The index of the site cannot be searched", e );
+            throw new SearchEngineException( "The index of the site cannot be searched", e, false );
         }
+        SEARCH_FAILURES.end( KEY_SEARCH );
+        SEARCH_FAILURES.end( KEY_NO_INDEX );
         return convertList( listResults );
     }
 

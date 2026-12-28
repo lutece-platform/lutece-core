@@ -33,14 +33,22 @@
  */
 package fr.paris.lutece.portal.web.search;
 
+import java.lang.reflect.Field;
+
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.business.search.SearchParameterHome;
+import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.plugin.Plugin;
+import fr.paris.lutece.portal.service.search.ISponsoredLinksService;
+import fr.paris.lutece.portal.service.search.SearchEngine;
+import fr.paris.lutece.portal.service.search.SearchEngineException;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.util.ReferenceItem;
+import jakarta.enterprise.inject.literal.NamedLiteral;
+import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
 
 /**
@@ -110,6 +118,50 @@ public class SearchAppTest extends LuteceTestCase
         request.addParameter( "query", "<b>lutece" );
         String strContent = instance.getPage( request, 0, null ).getContent( );
         assertTrue( strContent.contains( "Invalid search term" ) || strContent.contains( "Terme(s) de recherche invalide(s)" ) );
+    }
+
+    /**
+     * An engine that is unavailable is told to the visitor: an empty list would mean that nothing matches
+     */
+    @Test
+    public void testGetPageTellsThatTheEngineIsUnavailable( ) throws Exception
+    {
+        assertEquals( "portal.search.message.searchUnavailable", getErrorOfThePage( false ) );
+        assertEquals( "portal.search.message.invalidSearchTerms", getErrorOfThePage( true ) );
+    }
+
+    private static String getErrorOfThePage( boolean bQueryRefused ) throws Exception
+    {
+        SearchEngine engine = ( strQuery, request ) -> {
+            throw new SearchEngineException( "junit", null, bQueryRefused );
+        };
+        SearchApp app = new SearchApp( );
+        setField( app, "_engine", engine );
+        setField( app, "_sponsoredLinksService",
+                CDI.current( ).select( ISponsoredLinksService.class, NamedLiteral.of( "sponsoredlinks.sponsoredLinksService" ) ) );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "query", "junitsearch" );
+        String strContent = app.getPage( request, 0, null ).getContent( );
+        assertFalse( strContent.contains( I18nService.getLocalizedString( "portal.search.search_results.labelNoResultFor", request.getLocale( ) ) ) );
+
+        for ( String strKey : new String [ ] {
+                "portal.search.message.searchUnavailable", "portal.search.message.invalidSearchTerms"
+        } )
+        {
+            if ( strContent.contains( I18nService.getLocalizedString( strKey, request.getLocale( ) ) ) )
+            {
+                return strKey;
+            }
+        }
+
+        return null;
+    }
+
+    private static void setField( SearchApp app, String strName, Object value ) throws ReflectiveOperationException
+    {
+        Field field = SearchApp.class.getDeclaredField( strName );
+        field.setAccessible( true );
+        field.set( app, value );
     }
 
     /**

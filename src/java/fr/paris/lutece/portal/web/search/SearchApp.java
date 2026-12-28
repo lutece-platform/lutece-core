@@ -44,6 +44,7 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.search.ISponsoredLinksService;
 import fr.paris.lutece.portal.service.search.QueryEvent;
 import fr.paris.lutece.portal.service.search.SearchEngine;
+import fr.paris.lutece.portal.service.search.SearchEngineException;
 import fr.paris.lutece.portal.service.search.SearchResult;
 import fr.paris.lutece.portal.service.search.SearchService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
@@ -104,6 +105,7 @@ public class SearchApp implements XPageApplication
     private static final String PROPERTY_PATH_LABEL = "portal.search.search_results.pathLabel";
     private static final String PROPERTY_PAGE_TITLE = "portal.search.search_results.pageTitle";
     private static final String MESSAGE_INVALID_SEARCH_TERMS = "portal.search.message.invalidSearchTerms";
+    private static final String MESSAGE_SEARCH_UNAVAILABLE = "portal.search.message.searchUnavailable";
     private static final String MESSAGE_INVALID_DATE = "portal.search.message.invalidDate";
     private static final String MESSAGE_ENCODING_ERROR = "portal.search.message.encodingError";
     private static final String DEFAULT_RESULTS_PER_PAGE = "10";
@@ -229,12 +231,22 @@ public class SearchApp implements XPageApplication
 
         String strCurrentPageIndex = Optional.ofNullable( request.getParameter( PARAMETER_PAGE_INDEX ) ).orElse( DEFAULT_PAGE_INDEX );
 
-        List<SearchResult> listResults = _engine.getSearchResults( strQuery, request );
+        List<SearchResult> listResults = Collections.emptyList( );
 
         // The page should not be added to the cache
 
-        // Notify results infos to QueryEventListeners
-        notifyQueryListeners( strQuery, listResults.size( ), request );
+        try
+        {
+            listResults = _engine.getSearchResults( strQuery, request );
+
+            // Notify results infos to QueryEventListeners
+            notifyQueryListeners( strQuery, listResults.size( ), request );
+        }
+        catch( SearchEngineException e )
+        {
+            // already in the logs. An empty list would tell the visitor that nothing matches
+            strError = I18nService.getLocalizedString( e.isQueryRefused( ) ? MESSAGE_INVALID_SEARCH_TERMS : MESSAGE_SEARCH_UNAVAILABLE, locale );
+        }
 
         UrlItem url = new UrlItem( strSearchPageUrl );
         String strQueryForPaginator = strQuery;

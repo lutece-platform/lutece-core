@@ -176,7 +176,8 @@
                         </#list>
                         </@chList>
                     <#else>
-                        <#if query?? && query?trim != ''>
+                        <#-- after an error, « no result » would be wrong -->
+                        <#if query?? && query?trim != '' && !error?has_content>
                             <#-- Filters applied to this search: the empty result may come from them -->
                             <#assign activeFilters = [] />
                             <#list ( selected_types![] ) as selectedType>
