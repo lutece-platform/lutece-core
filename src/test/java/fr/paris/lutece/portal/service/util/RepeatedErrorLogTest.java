@@ -109,6 +109,25 @@ public class RepeatedErrorLogTest extends LuteceTestCase
     }
 
     @Test
+    public void testAlternatingCausesAreCounted( )
+    {
+        RepeatedErrorLog errors = new RepeatedErrorLog( LogManager.getLogger( ), _clock::get );
+
+        try ( LogCapture log = new LogCapture( RepeatedErrorLogTest.class.getName( ) ) )
+        {
+            for ( int i = 0; i < 9; i++ )
+            {
+                errors.error( KEY, MESSAGE, new IllegalStateException( ) );
+                errors.error( KEY, MESSAGE, new IllegalArgumentException( ) );
+            }
+
+            assertEquals( List.of( MESSAGE, MESSAGE ), written( log ), "one line for each cause" );
+        }
+
+        assertEquals( 18, errors.end( KEY ), "all causes together" );
+    }
+
+    @Test
     public void testNumberOfKeysIsBoundedAndNothingIsLost( )
     {
         RepeatedErrorLog errors = new RepeatedErrorLog( LogManager.getLogger( ), _clock::get );

@@ -34,6 +34,7 @@
 package fr.paris.lutece.portal.service.util;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -56,7 +57,8 @@ public final class RepeatedErrorLog
     private static final int MAX_KEYS = 100;
     private static final String LUTECE_PACKAGE = "fr.paris.lutece.";
     private static final long REMINDER_NANOS = Duration.ofMinutes( 15 ).toNanos( );
-    private final Map<String, Condition> _mapConditions = new ConcurrentHashMap<>( );
+    /** For each key, one condition by class of root cause: two causes that alternate are each counted */
+    private final Map<String, Map<String, Condition>> _mapConditions = new ConcurrentHashMap<>( );
     private final AtomicBoolean _bSaturated = new AtomicBoolean( );
     private final Logger _logger;
     private final LongSupplier _clock;
@@ -87,7 +89,7 @@ public final class RepeatedErrorLog
     }
 
     /**
-     * Logs an occurrence of the error. A root cause of another class than the previous one is a new condition, written at once.
+     * Logs an occurrence of the error. A root cause of a class not met yet is a new condition, written at once and counted apart.
      *
      * @param strKey
      *            the key of the condition
@@ -165,16 +167,20 @@ public final class RepeatedErrorLog
         Throwable logged = bWithException ? t : null;
         long lNow = _clock.getAsLong( );
         boolean bFull = _mapConditions.size( ) >= MAX_KEYS;
-        Condition condition = _mapConditions.compute( strKey, ( key, previous ) -> {
+        Throwable root = ExceptionUtils.getRootCause( t );
+        String strCause = ( root == null ? t : root ).getClass( ).getName( );
+        Condition [ ] occurrence = new Condition [ 1];
+        _mapConditions.compute( strKey, ( key, previous ) -> {
             if ( previous == null && bFull )
             {
                 return null;
             }
 
-            Throwable root = ExceptionUtils.getRootCause( t );
-            String strCause = ( root == null ? t : root ).getClass( ).getName( );
-            return previous == null || !previous._strCause.equals( strCause ) ? new Condition( strCause, 1, lNow, true ) : previous.next( lNow );
+            Map<String, Condition> mapCauses = previous == null ? new HashMap<>( ) : previous;
+            occurrence [0] = mapCauses.compute( strCause, ( cause, last ) -> last == null ? new Condition( 1, lNow, true ) : last.next( lNow ) );
+            return mapCauses;
         } );
+        Condition condition = occurrence [0];
 
         if ( condition == null && _bSaturated.compareAndSet( false, true ) )
         {
@@ -206,12 +212,12 @@ public final class RepeatedErrorLog
      *
      * @param strKey
      *            the key of the condition
-     * @return the number of errors since the condition began, 0 if there was none
+     * @return the number of errors since the condition began, all causes together, 0 if there was none
      */
     public long end( String strKey )
     {
-        Condition condition = _mapConditions.remove( strKey );
-        return condition == null ? 0 : condition._nCount;
+        Map<String, Condition> mapCauses = _mapConditions.remove( strKey );
+        return mapCauses == null ? 0 : mapCauses.values( ).stream( ).mapToLong( condition -> condition._nCount ).sum( );
     }
 
     /**
@@ -219,14 +225,12 @@ public final class RepeatedErrorLog
      */
     private static final class Condition
     {
-        private final String _strCause;
         private final long _nCount;
         private final long _lLastWritten;
         private final boolean _bWritten;
 
-        Condition( String strCause, long nCount, long lLastWritten, boolean bWritten )
+        Condition( long nCount, long lLastWritten, boolean bWritten )
         {
-            _strCause = strCause;
             _nCount = nCount;
             _lLastWritten = lLastWritten;
             _bWritten = bWritten;
@@ -236,7 +240,7 @@ public final class RepeatedErrorLog
         {
             long nCount = _nCount + 1;
             boolean bWritten = isPowerOfTen( nCount ) || lNow - _lLastWritten >= REMINDER_NANOS;
-            return new Condition( _strCause, nCount, bWritten ? lNow : _lLastWritten, bWritten );
+            return new Condition( nCount, bWritten ? lNow : _lLastWritten, bWritten );
         }
 
         private static boolean isPowerOfTen( long nCount )
