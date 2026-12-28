@@ -144,12 +144,19 @@ public class RepeatedErrorLogTest extends LuteceTestCase
                 errors.warnWithoutException( KEY, RepeatedErrorLog.describe( e ), e );
             }
 
-            String strLine = "java.lang.IllegalStateException, caused by java.lang.IllegalArgumentException";
+            String strLine = RepeatedErrorLog.describe( e );
+            assertTrue( strLine.startsWith( "java.lang.IllegalStateException, caused by java.lang.IllegalArgumentException, at " + getClass( ).getName( ) + "." ),
+                    strLine );
             assertEquals( List.of( strLine, strLine + " (10 times on this instance)" ), log.messages( Level.WARN ) );
             assertTrue( log.messages( Level.ERROR ).isEmpty( ) );
         }
 
-        assertEquals( "java.lang.IllegalStateException", RepeatedErrorLog.describe( new IllegalStateException( ) ) );
+        assertTrue( RepeatedErrorLog.describe( new IllegalStateException( ) )
+                .matches( "java\\.lang\\.IllegalStateException, at " + getClass( ).getName( ).replace( ".", "\\." ) + "\\.\\w+:\\d+" ) );
+
+        IllegalStateException outside = new IllegalStateException( "junit message" );
+        outside.setStackTrace( new StackTraceElement [ 0] );
+        assertEquals( "java.lang.IllegalStateException", RepeatedErrorLog.describe( outside ) );
     }
 
     private static List<String> written( LogCapture log )

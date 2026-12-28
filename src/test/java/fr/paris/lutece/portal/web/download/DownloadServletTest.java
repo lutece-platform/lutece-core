@@ -94,11 +94,13 @@ public class DownloadServletTest extends LuteceTestCase
 
             logFailure.invoke( null, "junitStore", new FileServiceException( "secret", 503, new IllegalStateException( "secret" ) ) );
             logFailure.invoke( null, "junitStoreWithoutCode", new FileServiceException( "secret" ) );
+            // the place in the code, without the number of the line
+            String strPlace = ", at " + DownloadServletTest.class.getName( ) + ".testFailuresOfTheStore";
             assertEquals( List.of(
                     "The file store provider junitStore could not give a file: response code 503, " + FileServiceException.class.getName( )
-                            + ", caused by java.lang.IllegalStateException",
-                    "The file store provider junitStoreWithoutCode could not give a file: " + FileServiceException.class.getName( ) ),
-                    capture.messages( Level.ERROR ) );
+                            + ", caused by java.lang.IllegalStateException" + strPlace,
+                    "The file store provider junitStoreWithoutCode could not give a file: " + FileServiceException.class.getName( ) + strPlace ),
+                    capture.messages( Level.ERROR ).stream( ).map( strLine -> strLine.replaceAll( ":\\d+$", "" ) ).toList( ) );
         }
     }
 

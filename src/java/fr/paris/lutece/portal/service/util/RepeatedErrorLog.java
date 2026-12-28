@@ -54,6 +54,7 @@ import org.apache.logging.log4j.Logger;
 public final class RepeatedErrorLog
 {
     private static final int MAX_KEYS = 100;
+    private static final String LUTECE_PACKAGE = "fr.paris.lutece.";
     private static final long REMINDER_NANOS = Duration.ofMinutes( 15 ).toNanos( );
     private final Map<String, Condition> _mapConditions = new ConcurrentHashMap<>( );
     private final AtomicBoolean _bSaturated = new AtomicBoolean( );
@@ -131,16 +132,32 @@ public final class RepeatedErrorLog
     }
 
     /**
-     * Names the class of an exception and the one of its root cause, for a line that must not hold their messages
+     * Names the class of an exception, the one of its root cause and the first place of the Lutece code where it happened, for a line that must hold neither
+     * their messages nor their stack
      *
      * @param t
      *            the exception
-     * @return the names of the classes
+     * @return the names of the classes, and the class, the method and the line when they are known
      */
     public static String describe( Throwable t )
     {
         Throwable root = ExceptionUtils.getRootCause( t );
-        return root == null || root == t ? t.getClass( ).getName( ) : t.getClass( ).getName( ) + ", caused by " + root.getClass( ).getName( );
+        boolean bCause = root != null && root != t;
+        String strPlace = bCause ? place( root ) : "";
+        return t.getClass( ).getName( ) + ( bCause ? ", caused by " + root.getClass( ).getName( ) : "" ) + ( strPlace.isEmpty( ) ? place( t ) : strPlace );
+    }
+
+    private static String place( Throwable t )
+    {
+        for ( StackTraceElement element : t.getStackTrace( ) )
+        {
+            if ( element.getClassName( ).startsWith( LUTECE_PACKAGE ) )
+            {
+                return ", at " + element.getClassName( ) + "." + element.getMethodName( ) + ":" + element.getLineNumber( );
+            }
+        }
+
+        return "";
     }
 
     private void log( Level level, String strKey, String strMessage, Throwable t, boolean bWithException )
