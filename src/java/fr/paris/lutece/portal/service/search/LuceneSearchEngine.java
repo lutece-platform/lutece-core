@@ -353,8 +353,11 @@ public class LuceneSearchEngine implements SearchEngine
             SEARCH_FAILURES.error( KEY_SEARCH, "The index of the site cannot be searched", e );
             throw new SearchEngineException( "The index of the site cannot be searched", e, false );
         }
-        SEARCH_FAILURES.end( KEY_SEARCH );
-        SEARCH_FAILURES.end( KEY_NO_INDEX );
+        long lFailures = SEARCH_FAILURES.end( KEY_SEARCH ) + SEARCH_FAILURES.end( KEY_NO_INDEX );
+        if ( lFailures > 0 )
+        {
+            LOGGER.info( "The index of the site is searched again after {} failure(s) on this instance", lFailures );
+        }
         return convertList( listResults );
     }
 
