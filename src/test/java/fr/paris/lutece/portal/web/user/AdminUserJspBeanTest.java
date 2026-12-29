@@ -3231,6 +3231,40 @@ public class AdminUserJspBeanTest extends LuteceTestCase
     /**
      * A user manager who is not an administrator gives or takes away only the roles he holds; the other roles of the user are kept
      */
+    /**
+     * The second insertion of the same right is refused by the database: the user keeps the rights he had
+     */
+    @Test
+    public void testDoModifyAdminUserRightsFailureChangesNothing( ) throws AccessDeniedException, UserNotSignedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUser user = getUserToModify( );
+        try
+        {
+            AdminAuthenticationService.getInstance( ).registerUser( request, user );
+            String strNewRight = RightHome.getRightsList( ).stream( ).map( Right::getId ).filter( strId -> !AdminUserHome.hasRight( user, strId ) )
+                    .findFirst( ).orElseThrow( );
+            request.setParameter( "id_user", Integer.toString( user.getUserId( ) ) );
+            request.addParameter( "right", strNewRight );
+            request.addParameter( "right", strNewRight );
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( request, "jsp/admin/user/ManageUserRights.jsp" ) );
+
+            bean.doModifyAdminUserRights( request );
+
+            assertEquals( AdminMessage.TYPE_ERROR, AdminMessageService.getMessage( request ).getType( ) );
+            AdminUser stored = AdminUserHome.findByPrimaryKey( user.getUserId( ) );
+            assertTrue( AdminUserHome.hasRight( stored, RIGHT_CORE_USERS_MANAGEMENT ), "the former right is kept" );
+            assertFalse( AdminUserHome.hasRight( stored, strNewRight ), "nothing of the failed change is saved" );
+            assertTrue( fr.paris.lutece.portal.service.admin.AdminUserCredentialsService.instance( ).getCredentials( user.getUserId( ) ).rights( )
+                    .contains( RIGHT_CORE_USERS_MANAGEMENT ), "the cache holds the rights of the database" );
+        }
+        finally
+        {
+            disposeOfUser( user );
+        }
+    }
+
     @Test
     public void testDoModifyAdminUserRolesGivesOnlyTheRolesOfTheManager( ) throws AccessDeniedException, UserNotSignedException
     {

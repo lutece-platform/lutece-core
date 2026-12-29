@@ -94,6 +94,9 @@ import fr.paris.lutece.portal.service.user.AdminUserResourceIdService;
 import fr.paris.lutece.portal.service.user.attribute.AdminUserFieldService;
 import fr.paris.lutece.portal.service.user.attribute.AttributeService;
 import fr.paris.lutece.portal.service.util.AppException;
+import fr.paris.lutece.util.sql.TransactionManager;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import fr.paris.lutece.portal.service.admin.AdminUserCredentialsService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -201,6 +204,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
     private static final String PROPERTY_MESSAGE_USER_ERROR_SESSION = "portal.users.message.user.error.session";
     private static final String MESSAGE_NOT_AUTHORIZED = "Action not permited to current user";
     private static final String MESSAGE_MANDATORY_FIELD = "portal.util.message.mandatoryField";
+    private static final String MESSAGE_ACCOUNT_NOT_CHANGED = "portal.users.message.accountNotChanged";
     private static final String MESSAGE_ERROR_CSV_FILE_IMPORT = "portal.users.import_users_from_file.error_csv_file_import";
     private static final String FIELD_IMPORT_USERS_FILE = "portal.users.import_users_from_file.labelImportFile";
 
@@ -1601,11 +1605,18 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         // Only level 0 users can physically delete a user.
         if( currentUser.isAdmin( ) )
         {
-            AdminUserFieldService.doRemoveUserFields( user, request, getLocale( ) );
-            AdminUserHome.removeAllRightsForUser( nUserId );
-            AdminUserHome.removeAllRolesForUser( nUserId );
-            AdminUserHome.removeAllPasswordHistoryForUser( nUserId );
-            AdminUserHome.remove( nUserId );
+            boolean bSaved = saveInOneTransaction( nUserId, "removal", ( ) -> {
+                AdminUserFieldService.doRemoveUserFields( user, request, getLocale( ) );
+                AdminUserHome.removeAllRightsForUser( nUserId );
+                AdminUserHome.removeAllRolesForUser( nUserId );
+                AdminUserHome.removeAllPasswordHistoryForUser( nUserId );
+                AdminUserHome.remove( nUserId );
+            } );
+
+            if ( !bSaved )
+            {
+                return AdminMessageService.getMessageUrl( request, MESSAGE_ACCOUNT_NOT_CHANGED, AdminMessage.TYPE_ERROR );
+            }
 
             _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_RIGHTS, CONSTANT_REMOVE_ADMINUSER, currentUser,
                     strUserId + " : " + strRemovedUserAccessCode, CONSTANT_BO );
@@ -1872,6 +1883,40 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
     }
 
     /**
+     * Writes a change of an account made of several requests in one transaction: it is saved as a whole, or not at all. The credentials kept in the cache are
+     * forgotten once more when the transaction is over: another request may have read the former values before the commit.
+     *
+     * @param nUserId
+     *            the id of the changed user
+     * @param strChange
+     *            what changes, for the log
+     * @param change
+     *            the requests
+     * @return true if the change is saved, false if it failed: nothing is changed then, and the error is written in the log
+     */
+    private static boolean saveInOneTransaction( int nUserId, String strChange, Runnable change )
+    {
+        TransactionManager.beginTransaction( null );
+
+        try
+        {
+            change.run( );
+            TransactionManager.commitTransaction( null );
+            return true;
+        }
+        catch( RuntimeException e )
+        {
+            TransactionManager.rollBack( null );
+            LOGGER.error( "The change of the admin user {} ({}) failed, nothing is changed", nUserId, strChange, RepeatedErrorLog.withoutMessages( e ) );
+            return false;
+        }
+        finally
+        {
+            AdminUserCredentialsService.instance( ).invalidate( nUserId );
+        }
+    }
+
+    /**
      * Process the change form of an appUser rights
      *
      * @param request
@@ -1913,14 +1958,21 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             }
         }
 
-        AdminUserHome.removeAllOwnRightsForUser( user );
+        boolean bSaved = saveInOneTransaction( nUserId, "rights", ( ) -> {
+            AdminUserHome.removeAllOwnRightsForUser( user );
 
-        if ( arrayRights != null )
-        {
-            for ( String strRight : arrayRights )
+            if ( arrayRights != null )
             {
-                AdminUserHome.createRightForUser( nUserId, strRight );
+                for ( String strRight : arrayRights )
+                {
+                    AdminUserHome.createRightForUser( nUserId, strRight );
+                }
             }
+        } );
+
+        if ( !bSaved )
+        {
+            return AdminMessageService.getMessageUrl( request, MESSAGE_ACCOUNT_NOT_CHANGED, AdminMessage.TYPE_ERROR );
         }
 
         HashMap<String, String [ ]> mapData = new HashMap<>( );
@@ -2084,11 +2136,18 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             }
         }
 
-        AdminUserHome.removeAllRolesForUser( nUserId );
+        boolean bSaved = saveInOneTransaction( nUserId, "roles", ( ) -> {
+            AdminUserHome.removeAllRolesForUser( nUserId );
 
-        for ( String strRole : newRoleKeys )
+            for ( String strRole : newRoleKeys )
+            {
+                AdminUserHome.createRoleForUser( nUserId, strRole );
+            }
+        } );
+
+        if ( !bSaved )
         {
-            AdminUserHome.createRoleForUser( nUserId, strRole );
+            return AdminMessageService.getMessageUrl( request, MESSAGE_ACCOUNT_NOT_CHANGED, AdminMessage.TYPE_ERROR );
         }
 
         HashMap<String, String [ ]> mapData = new HashMap<>( );
@@ -2126,21 +2185,28 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         String [ ] arrayWorkspaces = request.getParameterValues( PARAMETER_WORKGROUP );
         ReferenceList assignableWorkgroups = AdminWorkgroupHome.getUserWorkgroups( currentUser );
 
-        for ( ReferenceItem item : assignableWorkgroups )
-        {
-            AdminWorkgroupHome.removeUserFromWorkgroup( user, item.getCode( ) );
-        }
-
-        if ( arrayWorkspaces != null )
-        {
-            for ( String strWorkgroupKey : arrayWorkspaces )
+        boolean bSaved = saveInOneTransaction( nUserId, "workgroups", ( ) -> {
+            for ( ReferenceItem item : assignableWorkgroups )
             {
-                // only the workgroups the form offers: the ones of the current user
-                if ( assignableWorkgroups.stream( ).anyMatch( item -> item.getCode( ).equals( strWorkgroupKey ) ) )
+                AdminWorkgroupHome.removeUserFromWorkgroup( user, item.getCode( ) );
+            }
+
+            if ( arrayWorkspaces != null )
+            {
+                for ( String strWorkgroupKey : arrayWorkspaces )
                 {
-                    AdminWorkgroupHome.addUserForWorkgroup( user, strWorkgroupKey );
+                    // only the workgroups the form offers: the ones of the current user
+                    if ( assignableWorkgroups.stream( ).anyMatch( item -> item.getCode( ).equals( strWorkgroupKey ) ) )
+                    {
+                        AdminWorkgroupHome.addUserForWorkgroup( user, strWorkgroupKey );
+                    }
                 }
             }
+        } );
+
+        if ( !bSaved )
+        {
+            return AdminMessageService.getMessageUrl( request, MESSAGE_ACCOUNT_NOT_CHANGED, AdminMessage.TYPE_ERROR );
         }
 
         HashMap<String, String [ ]> mapData = new HashMap<>( );
