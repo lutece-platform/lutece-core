@@ -65,7 +65,7 @@ public class ResolverResult<T> {
     /**
      * Returns the list of binding errors, if any.
      *
-     * @return a list of errors, or an empty list if there were none
+     * @return a list of errors, or null if there were none
      */
     public List<BindingError> getErrors() {
         return errors;

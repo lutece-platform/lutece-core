@@ -24,6 +24,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public class RequestParamResolver extends AbstractParameterResolver {
 	 private static final String ERROR_REQUIRED_PARAM = "The parameter '%s' is required but not provided";
     private static final String MAP_KEY_PREFIX_SEPARATOR = ".";
+    private static final RepeatedErrorLog MAP_ERRORS = new RepeatedErrorLog(_logger);
 
     
     /**
@@ -71,6 +72,10 @@ public class RequestParamResolver extends AbstractParameterResolver {
         String paramName = BindingUtils.getEffectiveParameterName(parameter);
         Class<?> targetType = parameter.getType();
         // Handle default or missing values
+        // a map is given by its entries (name.key=value): a parameter with the name alone is not needed
+        if ( Map.class.isAssignableFrom(targetType) && hasMapEntry(request, paramName) ) {
+            return resolveMapParameter(request, parameter, paramName);
+        }
         String[] rawValues = validateAndPrepareValues(request.getParameterValues(paramName), paramName, annotation, targetType);
         if ( rawValues == null ) {
             return getDefaultValue(targetType);
@@ -91,7 +96,7 @@ public class RequestParamResolver extends AbstractParameterResolver {
 
             // Check if parameter is required
             if (annotation.required() && annotation.defaultValue().equals(MVCUtils.DEFAULT_NONE)) {
-                _logger.error(LOG_REQUIRED_MISSING, paramName, targetType.getName());
+                _logger.debug(LOG_REQUIRED_MISSING, paramName, targetType.getName());
                 throw new MissingRequestValueException(String.format(ERROR_REQUIRED_PARAM, paramName), paramName,targetType.getName() );
             }
 
@@ -130,6 +135,14 @@ public class RequestParamResolver extends AbstractParameterResolver {
         return convertValue(rawValues[0], targetType, paramName);
     }
     /**
+     * Tells if the request has at least one entry of a map parameter.
+     */
+    private static boolean hasMapEntry(HttpServletRequest request, String paramName) {
+        String prefix = paramName + MAP_KEY_PREFIX_SEPARATOR;
+        return request.getParameterMap().keySet().stream().anyMatch(name -> name.startsWith(prefix));
+    }
+
+    /**
      * Resolves parameters of type Map from the request, using a prefix to extract nested values.
      */
     private <T> ResolverResult<T> resolveMapParameter(HttpServletRequest request, Parameter parameter, String prefix) {
@@ -156,6 +169,15 @@ public class RequestParamResolver extends AbstractParameterResolver {
         		ResolverResult.failed(typedResult, errors);
     }
     /**
+     * Adds the errors of a conversion: a conversion that succeeded has none.
+     */
+    private static void addErrors(ResolverResult<?> result, List<BindingError> errors) {
+        if (result.getErrors() != null) {
+            errors.addAll(result.getErrors());
+        }
+    }
+
+    /**
      * Processes an individual map entry from the request parameters.
      */
     private void processMapEntry(Map.Entry<String, String[]> entry, String actualPrefix,
@@ -175,11 +197,12 @@ public class RequestParamResolver extends AbstractParameterResolver {
                 	_logger.debug(LOG_CONVERT_SUCCESS);
 	            }else {
 	                _logger.debug("Failed to convert an entry of the map parameter with the prefix '{}'", actualPrefix);
-	                errors.addAll(convertedKey.getErrors());
-					errors.addAll(convertedValue.getErrors());
+	                addErrors(convertedKey, errors);
+	                addErrors(convertedValue, errors);
 				} 
             } catch (Exception e) {
-                _logger.error("Failed to convert an entry of the map parameter with the prefix '{}'", actualPrefix, RepeatedErrorLog.withoutMessages(e));
+                errors.add(new BindingErrorImpl(key, e.getClass().getName(), values[0]));
+                MAP_ERRORS.errorWithoutMessages(actualPrefix, "Failed to convert an entry of the map parameter with the prefix '" + actualPrefix + "'", e);
             }
         }
     }
