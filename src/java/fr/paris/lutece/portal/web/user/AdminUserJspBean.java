@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.user;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import fr.paris.lutece.portal.business.user.AdminUserWrapper;
 import fr.paris.lutece.portal.service.security.AccessLogService;
 import java.io.IOException;
@@ -1884,7 +1885,8 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
 
     /**
      * Writes a change of an account made of several requests in one transaction: it is saved as a whole, or not at all. The credentials kept in the cache are
-     * forgotten once more when the transaction is over: another request may have read the former values before the commit.
+     * forgotten once more when the transaction is over: another request may have read the former values before the commit. A listener that writes in another
+     * database is not in the transaction. Not to be called inside a transaction opened by the caller.
      *
      * @param nUserId
      *            the id of the changed user
@@ -1894,26 +1896,39 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
      *            the requests
      * @return true if the change is saved, false if it failed: nothing is changed then, and the error is written in the log
      */
-    private static boolean saveInOneTransaction( int nUserId, String strChange, Runnable change )
+    static boolean saveInOneTransaction( int nUserId, String strChange, Runnable change )
     {
+        AtomicBoolean committed = new AtomicBoolean( );
         TransactionManager.beginTransaction( null );
 
         try
         {
             change.run( );
+            TransactionManager.runAfterCommit( null, ( ) -> committed.set( true ) );
+            // a commit refused by the database does not throw anything: only the action above tells that it is done
             TransactionManager.commitTransaction( null );
-            return true;
+
+            if ( !committed.get( ) )
+            {
+                LOGGER.error( "The change of the admin user {} ({}) is refused by the database at the commit, nothing is changed", nUserId, strChange );
+            }
         }
         catch( RuntimeException e )
         {
-            TransactionManager.rollBack( null );
             LOGGER.error( "The change of the admin user {} ({}) failed, nothing is changed", nUserId, strChange, RepeatedErrorLog.withoutMessages( e ) );
-            return false;
         }
         finally
         {
+            if ( !committed.get( ) )
+            {
+                // also for an Error: an open transaction would be joined by the next request of this thread
+                TransactionManager.rollBack( null );
+            }
+
             AdminUserCredentialsService.instance( ).invalidate( nUserId );
         }
+
+        return committed.get( );
     }
 
     /**

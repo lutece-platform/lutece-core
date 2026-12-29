@@ -3265,6 +3265,48 @@ public class AdminUserJspBeanTest extends LuteceTestCase
         }
     }
 
+    /**
+     * The commit is refused by the database: the change is not told as saved, and no transaction stays open
+     */
+    @Test
+    public void testFailureOfTheCommitIsTold( ) throws Exception
+    {
+        java.lang.reflect.Field field = fr.paris.lutece.util.sql.Transaction.class.getDeclaredField( "_connection" );
+        field.setAccessible( true );
+        java.util.concurrent.atomic.AtomicReference<java.sql.Connection> connection = new java.util.concurrent.atomic.AtomicReference<>( );
+
+        assertFalse( AdminUserJspBean.saveInOneTransaction( -1, "test", ( ) -> {
+            try
+            {
+                // without its connection, the transaction cannot be committed
+                Object transaction = fr.paris.lutece.util.sql.TransactionManager.getCurrentTransaction( null );
+                connection.set( (java.sql.Connection) field.get( transaction ) );
+                field.set( transaction, null );
+            }
+            catch( IllegalAccessException e )
+            {
+                throw new AssertionError( e );
+            }
+        } ) );
+        assertNull( fr.paris.lutece.util.sql.TransactionManager.getCurrentTransaction( null ) );
+
+        connection.get( ).rollback( );
+        connection.get( ).setAutoCommit( true );
+        fr.paris.lutece.portal.service.database.AppConnectionService.getDefaultConnectionService( ).freeConnection( connection.get( ) );
+    }
+
+    /**
+     * An Error goes up, and no transaction stays open for the next request of the thread
+     */
+    @Test
+    public void testAnErrorLeavesNoOpenTransaction( )
+    {
+        assertThrows( NoClassDefFoundError.class, ( ) -> AdminUserJspBean.saveInOneTransaction( -1, "test", ( ) -> {
+            throw new NoClassDefFoundError( "test" );
+        } ) );
+        assertNull( fr.paris.lutece.util.sql.TransactionManager.getCurrentTransaction( null ) );
+    }
+
     @Test
     public void testDoModifyAdminUserRolesGivesOnlyTheRolesOfTheManager( ) throws AccessDeniedException, UserNotSignedException
     {
