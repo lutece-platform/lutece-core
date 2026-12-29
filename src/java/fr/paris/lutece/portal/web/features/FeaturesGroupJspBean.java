@@ -306,7 +306,7 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
             FeatureGroupHome.update( group );
         }
 
-        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createFeatureGroup", Map.of( "group", strGroupId ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createFeatureGroup", Map.of( "group", String.valueOf( strGroupId ) ) );
 
         return getDashboardUrl( request );
     }
@@ -357,7 +357,7 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         group.setIcon( strGroupIcon );
 
         FeatureGroupHome.update( group );
-        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyFeatureGroup", Map.of( "group", strGroupId ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyFeatureGroup", Map.of( "group", String.valueOf( strGroupId ) ) );
 
         return getDashboardUrl( request );
 

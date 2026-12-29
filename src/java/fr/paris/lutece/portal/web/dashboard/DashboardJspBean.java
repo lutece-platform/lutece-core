@@ -231,7 +231,7 @@ public class DashboardJspBean extends AdminFeaturesPageJspBean
         dashboard.setZone( nColumn );
 
         _dashboardService.doMoveDashboard( dashboard, nOldColumn, nOldOrder, bCreate );
-        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveDashboard", Map.of( "dashboard", strDashboardName, "column", nColumn, "order", nOrder ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveDashboard", Map.of( "dashboard", String.valueOf( strDashboardName ), "column", nColumn, "order", nOrder ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
     }
