@@ -46,7 +46,11 @@ public class ConnectionPoolUrlTest
     public void testUrlWithoutParametersNorUser( )
     {
         assertEquals( "jdbc:mysql://db:3306/lutece", ConnectionPool.withoutParameters( "jdbc:mysql://db:3306/lutece?user=junit&password=canary" ) );
-        assertEquals( "jdbc:mysql://db:3306/lutece", ConnectionPool.withoutParameters( "jdbc:mysql://db:3306/lutece?user=junit&password=can@ry" ) );
+        // an @ may end a password written before the host: only the type is given
+        assertEquals( "jdbc:mysql", ConnectionPool.withoutParameters( "jdbc:mysql://db:3306/lutece?user=junit&password=can@ry" ) );
+        assertEquals( "jdbc:mysql", ConnectionPool.withoutParameters( "jdbc:mysql://junit:12?canary@db/lutece" ) );
+        assertEquals( "jdbc:mysql", ConnectionPool.withoutParameters( "jdbc:mysql://junit:1234;canary@db/lutece" ) );
+        assertEquals( "jdbc:mysql", ConnectionPool.withoutParameters( "jdbc:mysql://junit:12/canary?x@db/lutece" ) );
         assertEquals( "jdbc:postgresql://db/lutece", ConnectionPool.withoutParameters( "jdbc:postgresql://db/lutece" ) );
         assertEquals( "jdbc:sqlserver://db:1433", ConnectionPool.withoutParameters( "jdbc:sqlserver://db:1433;password=canary" ) );
     }

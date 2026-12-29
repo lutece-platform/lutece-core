@@ -62,7 +62,7 @@ import javax.sql.DataSource;
 public class ConnectionPool implements DataSource
 {
     /** jdbc:type://host[:port][/base], followed by its parameters or by nothing: they hold no @, which could end a password */
-    private static final Pattern PATTERN_USUAL_URL = Pattern.compile( "(jdbc:[a-z0-9]+://[A-Za-z0-9._-]+(?::[0-9]+)?(?:/[A-Za-z0-9._-]*)?)(?:[?;].*)?" );
+    private static final Pattern PATTERN_USUAL_URL = Pattern.compile( "(jdbc:[a-z0-9]+://[A-Za-z0-9._-]+(?::[0-9]+)?(?:/[A-Za-z0-9._-]*)?)(?:[?;][^@]*)?" );
     private static final Pattern PATTERN_URL_TYPE = Pattern.compile( "jdbc:[a-z0-9]+" );
     private static final String DEFAULT_CHECK_VALID_CONNECTION_SQL = "SELECT 1";
     private String _strUrl;
