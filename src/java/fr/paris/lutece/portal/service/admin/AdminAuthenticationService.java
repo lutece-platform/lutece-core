@@ -227,9 +227,6 @@ public final class AdminAuthenticationService
     {
         AdminUser user = _authentication.login( strAccessCode, strPassword, request );
 
-        AccessLogService accessLogService = CDI.current( ).select( AccessLogService.class ).get( );
-        accessLogService.info( AccessLoggerConstants.EVENT_TYPE_CONNECT, CONSTANT_ACTION_LOGIN_ADMINUSER, user, null, CONSTANT_BO );
-
         renewSessionId( request );
 
         try
@@ -244,6 +241,10 @@ public final class AdminAuthenticationService
             refusal.initCause( e );
             throw refusal;
         }
+
+        // once the session is open
+        AccessLogService accessLogService = CDI.current( ).select( AccessLogService.class ).get( );
+        accessLogService.info( AccessLoggerConstants.EVENT_TYPE_CONNECT, CONSTANT_ACTION_LOGIN_ADMINUSER, user, null, CONSTANT_BO );
 
         AdminUserService.updateDateLastLogin( user.getUserId( ) );
     }

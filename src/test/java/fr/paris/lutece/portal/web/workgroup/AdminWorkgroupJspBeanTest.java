@@ -614,4 +614,22 @@ public class AdminWorkgroupJspBeanTest extends LuteceTestCase
             assertTrue( listMessages.get( 1 ).contains( "|RIGHTS|lutece.admin.unassignWorkgroup|" ) && listMessages.get( 1 ).contains( strData ), listMessages.get( 1 ) );
         }
     }
+
+    /**
+     * Nothing is written for a workgroup that does not exist: a workgroup created later with this key would have members
+     */
+    @Test
+    public void testDoAssignUsersUnknownWorkgroup( ) throws AccessDeniedException
+    {
+        String strUnknown = adminWorkgroup.getKey( ) + "x";
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        loginAdmin( request );
+        request.setParameter( "workgroup_key", strUnknown );
+        request.setParameter( "list_users", Integer.toString( _administrator.getUserId( ) ) );
+        request.setParameter( SecurityTokenService.PARAMETER_TOKEN,
+                _securityTokenService.getToken( request, "admin/workgroup/assign_users_workgroup.html" ) );
+
+        bean.doAssignUsers( request );
+        assertFalse( AdminWorkgroupHome.isUserInWorkgroup( _administrator, strUnknown ) );
+    }
 }

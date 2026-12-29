@@ -2200,22 +2200,20 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         String [ ] arrayWorkspaces = request.getParameterValues( PARAMETER_WORKGROUP );
         ReferenceList assignableWorkgroups = AdminWorkgroupHome.getUserWorkgroups( currentUser );
 
+        // only the workgroups the form offers: the ones of the current user
+        String [ ] newWorkgroups = ( arrayWorkspaces == null ) ? new String [ 0]
+                : java.util.Arrays.stream( arrayWorkspaces ).distinct( )
+                        .filter( strKey -> assignableWorkgroups.stream( ).anyMatch( item -> item.getCode( ).equals( strKey ) ) ).toArray( String [ ]::new );
+
         boolean bSaved = saveInOneTransaction( nUserId, "workgroups", ( ) -> {
             for ( ReferenceItem item : assignableWorkgroups )
             {
                 AdminWorkgroupHome.removeUserFromWorkgroup( user, item.getCode( ) );
             }
 
-            if ( arrayWorkspaces != null )
+            for ( String strWorkgroupKey : newWorkgroups )
             {
-                for ( String strWorkgroupKey : arrayWorkspaces )
-                {
-                    // only the workgroups the form offers: the ones of the current user
-                    if ( assignableWorkgroups.stream( ).anyMatch( item -> item.getCode( ).equals( strWorkgroupKey ) ) )
-                    {
-                        AdminWorkgroupHome.addUserForWorkgroup( user, strWorkgroupKey );
-                    }
-                }
+                AdminWorkgroupHome.addUserForWorkgroup( user, strWorkgroupKey );
             }
         } );
 
@@ -2225,7 +2223,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         }
 
         HashMap<String, String [ ]> mapData = new HashMap<>( );
-        mapData.put( user.getAccessCode( ), arrayWorkspaces );
+        mapData.put( user.getAccessCode( ), newWorkgroups );
         _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_RIGHTS, CONSTANT_MODIFY_ADMINUSER_GROUPS, currentUser, mapData, CONSTANT_BO );
 
         return JSP_MANAGE_USER_WORKGROUPS + "?" + PARAMETER_USER_ID + "=" + nUserId;

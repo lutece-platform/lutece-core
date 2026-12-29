@@ -388,6 +388,12 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
             throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
 
+        if ( AdminWorkgroupHome.findByPrimaryKey( strWorkgroupKey ) == null )
+        {
+            // removed meanwhile, or never created: nothing to change
+            return JSP_MANAGE_WORKGROUPS;
+        }
+
         AdminWorkgroupHome.remove( strWorkgroupKey );
         logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeWorkgroup", Map.of( "workgroup", String.valueOf( strWorkgroupKey ) ) );
 
@@ -447,6 +453,12 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
         }
 
         checkWorkgroupAuthorized( strWorgroupKey );
+
+        if ( AdminWorkgroupHome.findByPrimaryKey( strWorgroupKey ) == null )
+        {
+            // removed meanwhile, or never created: nothing to change
+            return JSP_MANAGE_WORKGROUPS;
+        }
 
         AdminWorkgroup adminWorkgroup = new AdminWorkgroup( );
         adminWorkgroup.setKey( strWorgroupKey );
@@ -587,6 +599,12 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
 
         checkWorkgroupAuthorized( strWorkgroupKey );
 
+        if ( AdminWorkgroupHome.findByPrimaryKey( strWorkgroupKey ) == null )
+        {
+            // removed meanwhile, or never created: nothing to change
+            return JSP_MANAGE_WORKGROUPS;
+        }
+
         // retrieve the selected portlets ids
         String [ ] arrayUsersIds = request.getParameterValues( PARAMETER_USERS_LIST );
 
@@ -635,6 +653,12 @@ public class AdminWorkgroupJspBean extends AdminFeaturesPageJspBean
         String strAnchor = request.getParameter( PARAMETER_ANCHOR );
 
         checkWorkgroupAuthorized( strWorkgroupKey );
+
+        if ( AdminWorkgroupHome.findByPrimaryKey( strWorkgroupKey ) == null )
+        {
+            // removed meanwhile, or never created: nothing to change
+            return JSP_MANAGE_WORKGROUPS;
+        }
 
         AdminUser adminUser = AdminUserHome.findByPrimaryKey( nIdUser );
 
