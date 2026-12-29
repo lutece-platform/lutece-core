@@ -72,6 +72,7 @@ public abstract class CSVReaderService
     private static final RepeatedErrorLog LINE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String MESSAGE_NO_FILE_FOUND = "portal.util.message.noFileFound";
     private static final String MESSAGE_ERROR_READING_FILE = "portal.util.message.errorReadingFile";
+    private static final String MESSAGE_ERROR_READING_FILE_STOPPED = "portal.util.message.errorReadingFileStopped";
     private static final String MESSAGE_ERROR_NUMBER_COLUMNS = "portal.xsl.message.errorNumberColumns";
     private static final String MESSAGE_UNKOWN_ERROR = "portal.xsl.message.errorUnknown";
     private static final String PROPERTY_DEFAULT_CSV_SEPARATOR = "lutece.csvReader.defaultCSVSeparator";
@@ -402,8 +403,7 @@ public abstract class CSVReaderService
                     // the file comes from the user, who gets a message for this line
                     LOGGER.debug( "CSV file, line {} not read: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
 
-                    CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
-                            I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
+                    CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, getReadingStoppedMessage( nLineNumber, locale ) );
                     listMessages.add( error );
 
                     if ( bExitOnError )
@@ -478,8 +478,7 @@ public abstract class CSVReaderService
                     // the file comes from the user, who gets a message for this line
                     LOGGER.debug( "CSV import, line {} cannot be read: {}", nLineNumber, e.getClass( ).getSimpleName( ) );
 
-                    CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber,
-                            I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE, locale ) );
+                    CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, getReadingStoppedMessage( nLineNumber, locale ) );
                     listMessages.add( error );
 
                     if ( bExitOnError )
@@ -585,6 +584,20 @@ public abstract class CSVReaderService
         Collections.sort( listMessages );
 
         return listMessages;
+    }
+
+    /**
+     * Gives the message of a line that cannot be read: the reading stops there, the user must know that the next lines are not processed
+     *
+     * @param nLineNumber
+     *            the number of the line
+     * @param locale
+     *            the locale
+     * @return the message
+     */
+    private static String getReadingStoppedMessage( int nLineNumber, Locale locale )
+    {
+        return I18nService.getLocalizedString( MESSAGE_ERROR_READING_FILE_STOPPED, new Object [ ] { String.valueOf( nLineNumber ) }, locale );
     }
 
     /**

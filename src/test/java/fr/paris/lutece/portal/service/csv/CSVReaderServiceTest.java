@@ -224,6 +224,22 @@ public class CSVReaderServiceTest extends LuteceTestCase
     }
 
     /**
+     * The message gives the number of the line in the file, with its header, and tells that the next lines are not processed, whether the file is checked first
+     * or not
+     */
+    @Test
+    void testMessageOfTheEndOfTheReading( )
+    {
+        for ( boolean bCheckFirst : new boolean [ ] { true, false } )
+        {
+            List<CSVMessageDescriptor> listMessages = read( new RecordingCSVReaderService( ), new FailingCSVReader( lines( ), 2, 1 ), bCheckFirst, false, true );
+            assertUnreadableLine( 3, listMessages );
+            assertEquals( "Lecture arr\u00eat\u00e9e \u00e0 la ligne 3 : cette ligne et les suivantes ne sont pas trait\u00e9es.",
+                    listMessages.get( 0 ).getMessageContent( ) );
+        }
+    }
+
+    /**
      * No line can be read: one message for the header, one for the first line
      */
     @Test
