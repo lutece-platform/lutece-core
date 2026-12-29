@@ -41,8 +41,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -245,7 +247,7 @@ public final class IndexationService
             }
             catch( IOException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "The index of the site cannot be closed", e );
             }
 
             try
@@ -257,7 +259,7 @@ public final class IndexationService
             }
             catch( IOException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "The directory of the index of the site cannot be closed", e );
             }
         }
 
@@ -270,6 +272,10 @@ public final class IndexationService
     private static void processFullIndexing( )
     {
         _sbLogs.append( "\r\nIndexing all contents ...\r\n" );
+
+        // the actions of the changes made before the indexing : the ones created while it runs stay, their content may have been read before the change
+        Collection<IndexerAction> listActions = IndexerActionHome.getList( );
+        Set<String> setFailedIndexers = new HashSet<>( );
 
         for ( SearchIndexer indexer : getIndexerListSortedByName( ) )
         {
@@ -290,11 +296,18 @@ public final class IndexationService
             }
             catch( Exception e )
             {
+                setFailedIndexers.add( indexer.getName( ) );
                 error( indexer, e, StringUtils.EMPTY );
             }
         }
 
-        removeAllIndexerAction( );
+        for ( IndexerAction action : listActions )
+        {
+            if ( !setFailedIndexers.contains( action.getIndexerName( ) ) )
+            {
+                removeIndexerAction( action.getIdAction( ) );
+            }
+        }
     }
 
     /**
@@ -524,7 +537,7 @@ public final class IndexationService
 
         _sbLogs.append( "\r\n" );
 
-        LOGGER.error( "Indexing error : {}", e.getMessage( ), e );
+        LOGGER.error( "Indexing error", e );
     }
 
     /**
