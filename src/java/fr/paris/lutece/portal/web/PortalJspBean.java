@@ -103,6 +103,8 @@ public class PortalJspBean
     private static final String MARK_ERROR_CAUSE = "error_cause";
     private static final String MARK_THEME = "theme";
     private static final String PROPERTY_PAGE_TITLE_ERROR404 = "portal.util.error404.title";
+    private static final String PROPERTY_PAGE_TITLE_ERROR400 = "portal.util.error400.title";
+    private static final String TEMPLATE_PAGE_ERROR400 = "skin/site/page_error400.html";
     private static final String PROPERTY_PAGE_TITLE_ERROR405 = "portal.util.error405.title";
     private static final String TEMPLATE_PAGE_ERROR405 = "skin/site/page_error405.html";
     private static final String PROPERTY_PAGE_TITLE_ERROR403 = "portal.util.error403.title";
@@ -331,6 +333,25 @@ public class PortalJspBean
         model.put( Markers.PAGE_TITLE, I18nService.getLocalizedString( PROPERTY_PAGE_TITLE_ERROR404, request.getLocale( ) ) );
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_PAGE_ERROR404, request.getLocale( ), model );
+
+        return template.getHtml( );
+    }
+
+    /**
+     * Returns the 400 Error page, displayed when a request does not hold a value the page needs.
+     *
+     * @param request
+     *            The HTTP request
+     * @return The page
+     */
+    public String getError400Page( HttpServletRequest request )
+    {
+        HashMap<String, Object> model = new HashMap<>( );
+        fillPageModel( request, model );
+        model.put( Markers.PAGE_TITLE, I18nService.getLocalizedString( PROPERTY_PAGE_TITLE_ERROR400, request.getLocale( ) ) );
+        model.put( MARK_BACK_URL, getError405BackUrl( request ) );
+
+        HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_PAGE_ERROR400, request.getLocale( ), model );
 
         return template.getHtml( );
     }

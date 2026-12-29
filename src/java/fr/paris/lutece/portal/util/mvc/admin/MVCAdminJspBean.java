@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.util.mvc.admin;
 
+import fr.paris.lutece.portal.util.mvc.binding.MissingRequestValueException;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
@@ -229,6 +230,13 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
 
             throw new AppException( "MVC Error dispaching view and action ", e );
         }
+        catch( MissingRequestValueException e )
+        {
+            // thrown by the binding of the parameters, which has written it: the request is not complete, the server has no error
+            refuseIncompleteRequest( response );
+            MVCUtils.markResponseWritten( request );
+            return null;
+        }
         catch( IllegalAccessException e )
         {
             throw new AppException( "MVC Error dispaching view and action ", e );
@@ -309,6 +317,24 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
         catch( IOException e )
         {
             throw new AppException( "Error sending the 405 response", e );
+        }
+    }
+
+    /**
+     * Answers a 400 Bad Request to a request without a parameter that the controller requires.
+     *
+     * @param response
+     *            The response
+     */
+    private void refuseIncompleteRequest( HttpServletResponse response )
+    {
+        try
+        {
+            response.sendError( HttpServletResponse.SC_BAD_REQUEST );
+        }
+        catch( IOException e )
+        {
+            throw new AppException( "Error sending the 400 response", e );
         }
     }
 

@@ -37,6 +37,8 @@ import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
+import fr.paris.lutece.portal.util.mvc.commons.annotations.RequestParam;
+import fr.paris.lutece.portal.util.mvc.commons.annotations.ResponseBody;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.View;
 import fr.paris.lutece.portal.util.mvc.xpage.annotations.Controller;
 import fr.paris.lutece.portal.web.LocalVariables;
@@ -70,6 +72,25 @@ public class MVCApplicationAccessDeniedTest extends LuteceTestCase
         public XPage getRefusedView( HttpServletRequest request ) throws AccessDeniedException
         {
             throw new AccessDeniedException( "Object not allowed" );
+        }
+
+        @View( "required" )
+        public XPage getRequired( @RequestParam( "id_object" ) int nId )
+        {
+            return new XPage( );
+        }
+
+        @View( "requiredBody" )
+        @ResponseBody
+        public String getRequiredBody( @RequestParam( "id_object" ) int nId )
+        {
+            return "body";
+        }
+
+        @Action( "doRequired" )
+        public XPage doRequired( @RequestParam( "id_object" ) int nId )
+        {
+            return new XPage( );
         }
 
         @Action( "doDone" )
@@ -142,6 +163,17 @@ public class MVCApplicationAccessDeniedTest extends LuteceTestCase
     public void testRefusedViewAnswers403( ) throws Exception
     {
         assertEquals( 403, call( new RefusingXPage( ), null, null ).getError( ) );
+    }
+
+    /**
+     * A request without a required parameter is an error of the request (400), not of the server (500)
+     */
+    @Test
+    public void testMissingParameterAnswers400( ) throws Exception
+    {
+        assertEquals( 400, call( new RefusingXPage( ), "view", "required" ).getError( ) );
+        assertEquals( 400, call( new RefusingXPage( ), "view", "requiredBody" ).getError( ) );
+        assertEquals( 400, call( new RefusingXPage( ), "action", "doRequired" ).getError( ) );
     }
 
     /**

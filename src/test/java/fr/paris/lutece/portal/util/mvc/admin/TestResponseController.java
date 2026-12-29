@@ -36,6 +36,8 @@ public class TestResponseController extends MVCAdminJspBean
     public static final String VIEW_JSON_ACCENTS = "jsonaccents";
     public static final String VIEW_REDIRECT = "redir";
     public static final String VIEW_DOWNLOAD = "dl";
+    public static final String VIEW_REQUIRED = "required";
+    public static final String VIEW_REQUIRED_BODY = "requiredbody";
 
     public static final String PAGE_CONTENT = "PAGE-CONTENT";
     public static final String JSON_BODY = "JSON-BODY";
@@ -73,6 +75,19 @@ public class TestResponseController extends MVCAdminJspBean
     public String redir( HttpServletRequest request )
     {
         return redirect( request, "View.jsp?view=" + VIEW_NORMAL );
+    }
+
+    @View( VIEW_REQUIRED )
+    public String required( @fr.paris.lutece.portal.util.mvc.commons.annotations.RequestParam( "id_object" ) int nId )
+    {
+        return PAGE_CONTENT;
+    }
+
+    @View( VIEW_REQUIRED_BODY )
+    @ResponseBody
+    public String requiredBody( @fr.paris.lutece.portal.util.mvc.commons.annotations.RequestParam( "id_object" ) int nId )
+    {
+        return JSON_BODY;
     }
 
     @View( VIEW_DOWNLOAD )

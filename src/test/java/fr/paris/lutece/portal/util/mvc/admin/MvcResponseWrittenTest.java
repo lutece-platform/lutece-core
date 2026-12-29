@@ -46,6 +46,21 @@ public class MvcResponseWrittenTest extends LuteceTestCase
     private static final class LengthRecordingResponse extends MockHttpServletResponse
     {
         private long _lContentLength = -1;
+        private int _nError;
+
+        @Override
+        public void sendError( int nCode )
+        {
+            _nError = nCode;
+        }
+
+        /**
+         * @return the code given to sendError, 0 when it was not called
+         */
+        int getError( )
+        {
+            return _nError;
+        }
 
         @Override
         public void setContentLength( int nLength )
@@ -102,6 +117,22 @@ public class MvcResponseWrittenTest extends LuteceTestCase
         response.getWriter( ).print( "<html>CHROME</html>" );
         assertEquals( TestResponseController.JSON_BODY, response.getContentAsString( ),
                 "nothing must be appended after the @ResponseBody content" );
+    }
+
+    /**
+     * A request without a required parameter is an error of the request (400), not of the server (500)
+     */
+    @Test
+    public void testMissingParameterAnswers400( ) throws Exception
+    {
+        for ( String strView : new String [ ] { TestResponseController.VIEW_REQUIRED, TestResponseController.VIEW_REQUIRED_BODY } )
+        {
+            LengthRecordingResponse response = process( strView );
+
+            assertEquals( 400, response.getError( ) );
+            assertNull( _returned, "no page is given to the JSP" );
+            assertTrue( MVCUtils.isResponseWritten( _request ), "the JSP must write nothing after the error" );
+        }
     }
 
     @Test

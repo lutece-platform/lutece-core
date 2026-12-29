@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.util.mvc.xpage;
 
+import fr.paris.lutece.portal.util.mvc.binding.MissingRequestValueException;
 import org.apache.commons.lang3.StringUtils;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -258,6 +259,12 @@ public abstract class MVCApplication implements XPageApplication
 
             throw new AppException( "MVC Error dispaching view and action ", e );
         }
+        catch( MissingRequestValueException e )
+        {
+            // thrown by the binding of the parameters, which has written it: the request is not complete, the server has no error
+            refuseIncompleteRequest(  );
+            return getStandaloneXPage( );
+        }
         catch( IllegalAccessException e )
         {
             throw new AppException( "MVC Error dispaching view and action ", e );
@@ -371,6 +378,22 @@ public abstract class MVCApplication implements XPageApplication
         catch( IOException e )
         {
             throw new AppException( "Error sending the 405 response", e );
+        }
+    }
+
+    /**
+     * Answers a 400 Bad Request to a request without a parameter that the controller requires.
+     */
+    private void refuseIncompleteRequest(  )
+    {
+        HttpServletResponse response = LocalVariables.getResponse( );
+        try
+        {
+            response.sendError( HttpServletResponse.SC_BAD_REQUEST );
+        }
+        catch( IOException e )
+        {
+            throw new AppException( "Error sending the 400 response", e );
         }
     }
 

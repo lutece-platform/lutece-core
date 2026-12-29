@@ -295,6 +295,11 @@
     </error-page>
 
     <error-page>
+        <error-code>400</error-code>
+        <location>/jsp/site/Error400.jsp</location>
+    </error-page>
+
+    <error-page>
         <error-code>405</error-code>
         <location>/jsp/site/Error405.jsp</location>
     </error-page>
