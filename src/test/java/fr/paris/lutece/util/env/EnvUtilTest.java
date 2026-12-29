@@ -34,6 +34,8 @@
 package fr.paris.lutece.util.env;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.net.URISyntaxException;
@@ -42,7 +44,10 @@ import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
+
+import fr.paris.lutece.portal.service.init.LogCapture;
 
 /**
  * EnvUtilTest
@@ -101,6 +106,20 @@ public class EnvUtilTest
         result = EnvUtil.evaluate( PASSWORD );
         System.out.println( result );
         assertEquals( PASSWORD_EXPECTED, result );
+
+        // a file that cannot be read gives an empty value, never the text of the error
+        String strMissing = "/junit/missing-canary";
+        for ( String strPath : new String [ ] { strMissing, "canary\0path", null } )
+        {
+            mapEnv.put( ENV_LUTECE_DB_PWD_FILE_VAR, strPath );
+            try ( LogCapture log = new LogCapture( EnvUtil.class.getName( ) ) )
+            {
+                assertEquals( "", EnvUtil.evaluate( PASSWORD ) );
+                assertEquals( 1, log.messages( Level.ERROR ).size( ) );
+                assertTrue( log.messages( Level.ERROR ).get( 0 ).contains( ENV_LUTECE_DB_PWD_FILE_VAR ) );
+                assertFalse( log.messages( Level.ERROR ).get( 0 ).contains( "canary" ) );
+            }
+        }
 
         System.out.println( EnvUtil.evaluate( null ) );
         System.out.println( EnvUtil.evaluate( "${DUMMY}" ) );

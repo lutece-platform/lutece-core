@@ -35,16 +35,21 @@ package fr.paris.lutece.util.env;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Paths;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * EnvUtil
  */
 public final class EnvUtil
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String PREFIX_ENV = "env.";
     private static final String SUFFIX_FILE = "_FILE";
     private static final String PATTERN_MARKER = "\\$\\{(.+?)\\}";
@@ -93,7 +98,7 @@ public final class EnvUtil
             String strValue = _mapEnv.get( strEnvVariable );
             if ( strEnvVariable.endsWith( SUFFIX_FILE ) )
             {
-                strValue = getFileContent( strValue );
+                strValue = getFileContent( strEnvVariable, strValue );
             }
             strValue = strValue == null ? "" : strValue;
             strOutput = strOutput.substring( 0, matcher.start( ) + offset ) + strValue + strOutput.substring( matcher.end( ) + offset );
@@ -114,24 +119,31 @@ public final class EnvUtil
     }
 
     /**
-     * Gets the content of a file as a String
+     * Gets the content of the file named by an environment variable. The file usually holds a secret: when it cannot be read, the value is empty
+     * and the log gives the name of the variable, never its value: somebody may have put the secret there in place of the path.
      * 
+     * @param strEnvVariable
+     *            The name of the environment variable
      * @param strFilePath
-     *            The file path
-     * @return The file content or the error message while reading the message
+     *            The file path, null when the variable is not defined
+     * @return The file content, or an empty string when there is no readable file
      */
-    private static String getFileContent( String strFilePath )
+    private static String getFileContent( String strEnvVariable, String strFilePath )
     {
-        String strData;
+        if ( strFilePath == null )
+        {
+            LOGGER.error( "The environment variable {} is not defined: the value read from its file is empty", strEnvVariable );
+            return "";
+        }
         try
         {
-            strData = new String( Files.readAllBytes( Paths.get( strFilePath ) ) );
+            return new String( Files.readAllBytes( Paths.get( strFilePath ) ) );
         }
-        catch( IOException e )
+        catch( IOException | InvalidPathException e )
         {
-            return e.getMessage( );
+            LOGGER.error( "The file given by the environment variable {} cannot be read ({}): its value is empty", strEnvVariable, e.getClass( ).getName( ) );
+            return "";
         }
-        return strData;
     }
 
 }
