@@ -46,9 +46,21 @@ public class ConnectionPoolUrlTest
     public void testUrlWithoutParametersNorUser( )
     {
         assertEquals( "jdbc:mysql://db:3306/lutece", ConnectionPool.withoutParameters( "jdbc:mysql://db:3306/lutece?user=junit&password=canary" ) );
-        assertEquals( "jdbc:mysql://db:3306/lutece", ConnectionPool.withoutParameters( "jdbc:mysql://junit:canary@db:3306/lutece" ) );
-        assertEquals( "jdbc:oracle:thin:db:1521:lutece", ConnectionPool.withoutParameters( "jdbc:oracle:thin:junit/canary@db:1521:lutece" ) );
-        assertEquals( "jdbc:hsqldb:mem:lutece", ConnectionPool.withoutParameters( "jdbc:hsqldb:mem:lutece;user=junit" ) );
+        assertEquals( "jdbc:mysql://db:3306/lutece", ConnectionPool.withoutParameters( "jdbc:mysql://db:3306/lutece?user=junit&password=can@ry" ) );
+        assertEquals( "jdbc:postgresql://db/lutece", ConnectionPool.withoutParameters( "jdbc:postgresql://db/lutece" ) );
+        assertEquals( "jdbc:sqlserver://db:1433", ConnectionPool.withoutParameters( "jdbc:sqlserver://db:1433;password=canary" ) );
+    }
+
+    @Test
+    public void testOtherFormsGiveTheTypeOnly( )
+    {
+        assertEquals( "jdbc:mysql", ConnectionPool.withoutParameters( "jdbc:mysql://junit:canary@db:3306/lutece" ) );
+        assertEquals( "jdbc:mysql", ConnectionPool.withoutParameters( "jdbc:mysql://junit:can?ry@db:3306/lutece" ) );
+        assertEquals( "jdbc:mysql", ConnectionPool.withoutParameters( "jdbc:mysql://address=(host=db)(password=canary)/lutece" ) );
+        assertEquals( "jdbc:oracle", ConnectionPool.withoutParameters( "jdbc:oracle:thin:junit/can@ry@//db:1521/lutece" ) );
+        assertEquals( "jdbc:db2", ConnectionPool.withoutParameters( "jdbc:db2://db:50000/x:password=canary;user=junit;" ) );
+        assertEquals( "jdbc:hsqldb", ConnectionPool.withoutParameters( "jdbc:hsqldb:mem:lutece;user=junit" ) );
+        assertEquals( "", ConnectionPool.withoutParameters( "canary" ) );
         assertEquals( "", ConnectionPool.withoutParameters( null ) );
     }
 }

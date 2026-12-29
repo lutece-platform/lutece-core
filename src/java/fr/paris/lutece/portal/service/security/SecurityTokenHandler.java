@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.security;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
 import java.lang.reflect.Method;
 import java.text.MessageFormat;
 import java.util.Arrays;
@@ -102,7 +103,6 @@ public class SecurityTokenHandler
     public static final String METHOD_POST = "POST";
     public static final String HEADER_ALLOW = "Allow";
     private static final String HEADER_REFERER = "Referer";
-    private static final Pattern PATTERN_LOGGED_NAME = Pattern.compile( "[A-Za-z0-9._-]{1,100}" );
     private static final String SEPARATOR_ALLOWED = ":";
     private static final Logger _logger = LogManager.getLogger( "lutece.security" );
     private static final String ATTRIBUTE_GET_ACTION_REFUSED = SecurityTokenHandler.class.getName( ) + "_GET_ACTION_REFUSED";
@@ -345,7 +345,7 @@ public class SecurityTokenHandler
         GetActionPolicy policy = getGetActionPolicy( request );
         if ( GetActionPolicy.LOG.equals( policy ) || GetActionPolicy.REFUSE.equals( policy ) )
         {
-            _logger.warn( MESSAGE_GET_ACTION, request.getMethod( ), loggedName( MVCUtils.getAction( request ) ), loggedController( request ),
+            _logger.warn( MESSAGE_GET_ACTION, request.getMethod( ), LoggedName.of( MVCUtils.getAction( request ) ), loggedController( request ),
                     loggedReferer( request ), policy.name( ).toLowerCase( Locale.ROOT ) );
         }
         boolean bRefused = GetActionPolicy.REFUSE.equals( policy );
@@ -428,18 +428,8 @@ public class SecurityTokenHandler
      */
     public void logInvalidToken( HttpServletRequest request )
     {
-        _logger.warn( MESSAGE_INVALID_TOKEN, request.getMethod( ), loggedName( MVCUtils.getAction( request ) ), loggedController( request ),
+        _logger.warn( MESSAGE_INVALID_TOKEN, request.getMethod( ), LoggedName.of( MVCUtils.getAction( request ) ), loggedController( request ),
                 loggedReferer( request ) );
-    }
-
-    /**
-     * @param strName
-     *            a name that comes from the request
-     * @return the name when it can be the one of an action, a fixed text otherwise
-     */
-    static String loggedName( String strName )
-    {
-        return strName == null || PATTERN_LOGGED_NAME.matcher( strName ).matches( ) ? strName : "invalid name";
     }
 
     /**
@@ -450,13 +440,13 @@ public class SecurityTokenHandler
     private String loggedController( HttpServletRequest request )
     {
         String strController = getControllerName( request );
-        return strController != null && strController.equals( request.getParameter( PARAMETER_PAGE ) ) ? loggedName( strController ) : strController;
+        return strController != null && strController.equals( request.getParameter( PARAMETER_PAGE ) ) ? LoggedName.of( strController ) : strController;
     }
 
     /**
      * @param request
      *            the request
-     * @return the path of the referer, without its parameters, which may hold a key or what a user typed
+     * @return the path of the referer, without its parameters, which may hold a key or what a user typed; with its host when it is another site
      */
     static String loggedReferer( HttpServletRequest request )
     {
@@ -469,7 +459,9 @@ public class SecurityTokenHandler
 
         try
         {
-            return new URI( strReferer.replaceFirst( "[?#;].*$", "" ) ).getRawPath( );
+            URI referer = new URI( strReferer.replaceFirst( "[?#;].*$", "" ) );
+            String strHost = referer.getHost( );
+            return strHost == null || strHost.equalsIgnoreCase( request.getServerName( ) ) ? referer.getRawPath( ) : LoggedName.of( strHost ) + referer.getRawPath( );
         }
         catch( URISyntaxException e )
         {

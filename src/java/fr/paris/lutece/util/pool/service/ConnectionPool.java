@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.util.pool.service;
 
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
 import fr.paris.lutece.portal.service.util.AppException;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -59,6 +61,9 @@ import javax.sql.DataSource;
  */
 public class ConnectionPool implements DataSource
 {
+    /** jdbc:type://host[:port][/base], followed by its parameters or by nothing: they hold no @, which could end a password */
+    private static final Pattern PATTERN_USUAL_URL = Pattern.compile( "(jdbc:[a-z0-9]+://[A-Za-z0-9._-]+(?::[0-9]+)?(?:/[A-Za-z0-9._-]*)?)(?:[?;].*)?" );
+    private static final Pattern PATTERN_URL_TYPE = Pattern.compile( "jdbc:[a-z0-9]+" );
     private static final String DEFAULT_CHECK_VALID_CONNECTION_SQL = "SELECT 1";
     private String _strUrl;
     private String _strUser;
@@ -116,15 +121,22 @@ public class ConnectionPool implements DataSource
     }
 
     /**
-     * Removes from a JDBC URL its parameters and its user information
+     * Gives what can be written of the URL of a database: its type, its host and its base when the URL has the usual form, its type only otherwise.
+     * The other forms have too many places for a user and a password.
      *
      * @param strUrl
      *            the URL
-     * @return the URL without them
+     * @return the part that can be written
      */
     static String withoutParameters( String strUrl )
     {
-        return strUrl == null ? "" : strUrl.replaceFirst( "[^:/]+/[^@]*@|(?<=//).*@", "" ).replaceFirst( "[?;].*$", "" );
+        Matcher matcher = PATTERN_USUAL_URL.matcher( strUrl == null ? "" : strUrl );
+        if ( matcher.matches( ) )
+        {
+            return matcher.group( 1 );
+        }
+        matcher = PATTERN_URL_TYPE.matcher( strUrl == null ? "" : strUrl );
+        return matcher.lookingAt( ) ? matcher.group( ) : "";
     }
 
     /**

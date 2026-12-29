@@ -393,9 +393,9 @@ public abstract class AbstractParameterResolver implements ParameterResolver {
 	    protected  <T> T handleError(final Class<T> type, final Object value, final Throwable cause) {
 	    	if (_logger.isDebugEnabled()) {
 	            if (cause instanceof ConversionException) {
-	            	_logger.debug(" Conversion threw ConversionException: {}", cause.getMessage());
+	            	_logger.debug(" Conversion threw ConversionException");
 	            } else {
-	            	_logger.debug(" Conversion threw {}",  cause);
+	            	_logger.debug(" Conversion threw {}",  cause.getClass().getName());
 	            }
 	        }
 
@@ -408,14 +408,14 @@ public abstract class AbstractParameterResolver implements ParameterResolver {
 	        if (cause instanceof ConversionException) {
 	            cex = (ConversionException)cause;
 	            if (_logger.isDebugEnabled()) {
-	            	_logger.debug("    Re-throwing ConversionException: {}", cex.getMessage());
+	            	_logger.debug("    Re-throwing ConversionException");
 	            }
 	        } else {
 	            final String msg = "Error converting from '" + toString(value.getClass()) +
 	                    "' to '" + toString(type) + "' " + cause.getMessage();
 	            cex = new ConversionException(msg, cause);
 	            if (_logger.isDebugEnabled()) {
-	            	_logger.debug("    Throwing ConversionException: {}",  msg);
+	            	_logger.debug("    Throwing ConversionException for {}",  type.getName());
 	            	_logger.debug("    {}",  DEFAULT_CONFIG_MSG);
 	            }
 	        }

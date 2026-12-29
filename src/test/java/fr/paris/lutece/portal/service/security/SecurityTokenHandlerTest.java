@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.security;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
 import java.util.HashMap;
 
 import org.junit.jupiter.api.AfterEach;
@@ -555,8 +556,11 @@ public class SecurityTokenHandlerTest extends LuteceTestCase
         MockHttpServletRequest request = new MockHttpServletRequest( );
         assertNull( SecurityTokenHandler.loggedReferer( request ) );
         request.addHeader( "Referer", "https://junit.example.org/jsp/site/Portal.jsp?page=junit&key=canary#canary" );
-        assertEquals( "/jsp/site/Portal.jsp", SecurityTokenHandler.loggedReferer( request ) );
-        assertEquals( "doSave", SecurityTokenHandler.loggedName( "doSave" ) );
-        assertEquals( "invalid name", SecurityTokenHandler.loggedName( "canary\ncanary" ) );
+        assertEquals( "junit.example.org/jsp/site/Portal.jsp", SecurityTokenHandler.loggedReferer( request ), "the host of another site is written" );
+        MockHttpServletRequest requestSameSite = new MockHttpServletRequest( );
+        requestSameSite.addHeader( "Referer", "https://" + requestSameSite.getServerName( ) + "/jsp/site/Portal.jsp?page=junit&key=canary" );
+        assertEquals( "/jsp/site/Portal.jsp", SecurityTokenHandler.loggedReferer( requestSameSite ) );
+        assertEquals( "doSave", LoggedName.of( "doSave" ) );
+        assertEquals( "invalid name", LoggedName.of( "canary\ncanary" ) );
     }
 }
