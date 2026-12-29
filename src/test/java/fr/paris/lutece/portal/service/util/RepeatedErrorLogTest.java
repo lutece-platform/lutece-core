@@ -56,6 +56,24 @@ public class RepeatedErrorLogTest extends LuteceTestCase
     private static final String MESSAGE = "junit repeated error {}";
     private final AtomicLong _clock = new AtomicLong( );
 
+    /**
+     * The exception written in place of an error keeps the place of the failure and none of the messages
+     */
+    @Test
+    public void testWithoutMessages( )
+    {
+        Throwable error = new IllegalStateException( "canary", new IllegalArgumentException( "canary", new java.io.IOException( "canary" ) ) );
+        error.addSuppressed( new RuntimeException( "canary" ) );
+
+        for ( Throwable t : List.of( error, new IllegalStateException( "canary" ) ) )
+        {
+            String strStack = org.apache.commons.lang3.exception.ExceptionUtils.getStackTrace( RepeatedErrorLog.withoutMessages( t ) );
+            assertTrue( !strStack.contains( "canary" ), strStack );
+            assertTrue( strStack.contains( IllegalStateException.class.getName( ) ), strStack );
+            assertTrue( strStack.contains( "\tat " + RepeatedErrorLogTest.class.getName( ) + ".testWithoutMessages" ), strStack );
+        }
+    }
+
     @Test
     public void testFirstTenthHundredth( )
     {

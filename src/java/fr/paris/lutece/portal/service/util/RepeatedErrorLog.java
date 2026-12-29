@@ -149,6 +149,22 @@ public final class RepeatedErrorLog
         return t.getClass( ).getName( ) + ( bCause ? ", caused by " + root.getClass( ).getName( ) : "" ) + ( strPlace.isEmpty( ) ? place( t ) : strPlace );
     }
 
+    /**
+     * Gives an exception to write in the log in place of an error whose messages may quote what a user typed: the place of the failure is
+     * kept, the messages of the error and of its causes are not.
+     *
+     * @param t
+     *            the error
+     * @return an exception with the description of the error and the stack of its root cause, without a cause
+     */
+    public static Throwable withoutMessages( Throwable t )
+    {
+        Throwable root = ExceptionUtils.getRootCause( t );
+        RuntimeException result = new RuntimeException( describe( t ) );
+        result.setStackTrace( ( root == null ? t : root ).getStackTrace( ) );
+        return result;
+    }
+
     private static String place( Throwable t )
     {
         for ( StackTraceElement element : t.getStackTrace( ) )
