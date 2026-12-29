@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.user;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import fr.paris.lutece.portal.service.util.LoggedName;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.business.user.AdminUser;
@@ -105,6 +106,11 @@ public class AdminLoginJspBean implements Serializable
 {
     private static final Logger LOGGER = LogManager.getLogger( );
     private static final RepeatedErrorLog LOGIN_ERRORS = new RepeatedErrorLog( LOGGER );
+    private static final String REFUSED_TARGET_LOGIN = "AdminLogin";
+    private static final String REFUSED_TARGET_FORGOTTEN = "AdminForgotten";
+    private static final String REFUSED_TARGET_FORGOTTEN_PASSWORD = "AdminForgotPassword";
+    private static final String REFUSED_TARGET_FORGOTTEN_LOGIN = "AdminForgotLogin";
+    private static final String REFUSED_TARGET_CONTACT = "AdminFormContact";
     private static final RepeatedErrorLog UNTRUSTED_HOSTS = new RepeatedErrorLog( LOGGER );
 
     /**
@@ -468,10 +474,14 @@ public class AdminLoginJspBean implements Serializable
         catch( AccountLockedException ex )
         {
             // Too many failures: the attempt is refused without being counted as a new failure, so that the lock is not extended
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LOGIN_FAILED, SecurityRefusalLog.REASON_ACCOUNT_LOCKED, null, request, REFUSED_TARGET_LOGIN );
             return AdminMessageService.getMessageUrl( request, Messages.MESSAGE_AUTH_FAILURE, strLoginUrl, AdminMessage.TYPE_STOP );
         }
         catch( FailedLoginException ex )
         {
+            // the access code typed is not written (it may be a password), nor looked for: the time of the answer would tell whether it exists
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LOGIN_FAILED, SecurityRefusalLog.REASON_INVALID_CREDENTIALS, null, request, REFUSED_TARGET_LOGIN );
+
             if ( request.getAttribute( UserLog.ATTRIBUTE_FAILURE_LOGGED ) != null )
             {
                 // already logged by the authentication module, before the check of the password
@@ -569,6 +579,9 @@ public class AdminLoginJspBean implements Serializable
 
         if ( ( user == null ) || StringUtils.isEmpty( user.getEmail( ) ) )
         {
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_FORGOTTEN_REFUSED, SecurityRefusalLog.REASON_UNKNOWN_ACCOUNT, null, request,
+                    REFUSED_TARGET_FORGOTTEN_PASSWORD );
+
             return AdminMessageService.getMessageUrl( request, MESSAGE_FORGOT_PASSWORD_NOT_FOUND, JSP_URL_ADMIN_LOGIN, AdminMessage.TYPE_INFO );
         }
 
@@ -734,6 +747,9 @@ public class AdminLoginJspBean implements Serializable
 
         if ( StringUtils.isEmpty( strAccessCode ) )
         {
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_FORGOTTEN_REFUSED, SecurityRefusalLog.REASON_UNKNOWN_ACCOUNT, null, request,
+                    REFUSED_TARGET_FORGOTTEN_LOGIN );
+
             return AdminMessageService.getMessageUrlReturningTo( request, MESSAGE_FORGOT_LOGIN_SENDING_SUCCESS, AdminMessage.TYPE_INFO,
                     AppPathService.getBaseUrl( request ) + JSP_URL_ADMIN_LOGIN );
         }
@@ -796,6 +812,9 @@ public class AdminLoginJspBean implements Serializable
                 AppPropertiesService.getPropertyInt( PROPERTY_FORM_CONTACT_MAX_MESSAGES, 3 ),
                 AppPropertiesService.getPropertyInt( PROPERTY_FORM_CONTACT_INTERVAL_MINUTES, 60 ) ) )
         {
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LIMIT_REACHED, SecurityRefusalLog.REASON_TOO_MANY_REQUESTS, null, request,
+                    REFUSED_TARGET_CONTACT );
+
             return AdminMessageService.getMessageUrl( request, MESSAGE_FORM_CONTACT_TOO_MANY, AdminAuthenticationService.getInstance( ).getLoginPageUrl( ),
                     AdminMessage.TYPE_STOP );
         }
@@ -885,8 +904,17 @@ public class AdminLoginJspBean implements Serializable
      */
     private static boolean registerForgottenRequest( HttpServletRequest request )
     {
-        return registerLimitedRequest( LIMIT_FORGOTTEN + SecurityUtil.getRealIp( request ), AppPropertiesService.getPropertyInt( PROPERTY_FORGOTTEN_MAX_REQUESTS, 5 ),
+        boolean bAccepted = registerLimitedRequest( LIMIT_FORGOTTEN + SecurityUtil.getRealIp( request ),
+                AppPropertiesService.getPropertyInt( PROPERTY_FORGOTTEN_MAX_REQUESTS, 5 ),
                 AppPropertiesService.getPropertyInt( PROPERTY_FORGOTTEN_INTERVAL_MINUTES, 60 ) );
+
+        if ( !bAccepted )
+        {
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LIMIT_REACHED, SecurityRefusalLog.REASON_TOO_MANY_REQUESTS, null, request,
+                    REFUSED_TARGET_FORGOTTEN );
+        }
+
+        return bAccepted;
     }
 
     /**

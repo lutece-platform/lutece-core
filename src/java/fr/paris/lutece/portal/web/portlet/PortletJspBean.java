@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.portlet;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -450,9 +452,9 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
 
         if ( !bAllowed )
         {
-            LogManager.getLogger( "lutece.security" ).warn( "Portlet action refused: user {} may not {} a portlet of type {} on the pages {}",
-                    ( user != null ) ? user.getUserId( ) : null, strPermission, strPortletTypeId,
-                    java.util.Arrays.toString( pageIds ) );
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_ACCESS_DENIED, SecurityRefusalLog.REASON_NOT_ALLOWED, ( user != null ) ? user.getAccessCode( ) : null,
+                    request, "portlet:" + LoggedName.of( strPortletTypeId ) + ":" + strPermission + ":pages:"
+                            + java.util.Arrays.stream( pageIds ).mapToObj( String::valueOf ).collect( java.util.stream.Collectors.joining( "," ) ) );
 
             return AdminMessageService.getMessageUrl( request, Messages.USER_ACCESS_DENIED, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );
         }

@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.portal.web.download;
 
+import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
+import fr.paris.lutece.portal.business.user.AdminUser;
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import java.io.IOException;
 import java.io.OutputStream;
 
@@ -91,6 +94,34 @@ public abstract class AbstractDownloadServlet extends HttpServlet
             STORE_FAILURES.errorWithoutException( strProvider, "The file store provider " + strProvider + " could not give a file: "
                     + ( nCode == null ? "" : "response code " + nCode + ", " ) + RepeatedErrorLog.describe( e ), e );
         }
+    }
+
+    private static boolean isRefusal( Integer nCode )
+    {
+        return ( nCode != null ) && ( ( nCode == HttpServletResponse.SC_FORBIDDEN ) || ( nCode == HttpServletResponse.SC_UNAUTHORIZED ) );
+    }
+
+    /**
+     * Writes a file that is not allowed to the user, or whose link is expired
+     *
+     * @param request
+     *            the request
+     * @param strProvider
+     *            the registered name of the provider
+     * @param strReason
+     *            the reason
+     */
+    private void logRefusal( HttpServletRequest request, String strProvider, String strReason )
+    {
+        String strAccount = SecurityRefusalLog.frontOfficeAccount( request );
+
+        if ( isFromBo( ) )
+        {
+            AdminUser user = AdminAuthenticationService.getInstance( ).getRegisteredUser( request );
+            strAccount = ( user == null ) ? null : user.getAccessCode( );
+        }
+
+        SecurityRefusalLog.log( SecurityRefusalLog.EVENT_FILE_DENIED, strReason, strAccount, request, strProvider );
     }
 
     private static boolean isClientError( Integer nCode )
@@ -156,7 +187,8 @@ public abstract class AbstractDownloadServlet extends HttpServlet
                 }
                 catch( AccessDeniedException | ExpiredLinkException ex )
                 {
-                    LOGGER.debug( "The file store provider {} refused to give a file: {}", fileStoreServiceProvider.getName( ), ex.getClass( ).getName( ) );
+                    logRefusal( request, fileStoreServiceProvider.getName( ),
+                            ex instanceof ExpiredLinkException ? SecurityRefusalLog.REASON_EXPIRED_LINK : SecurityRefusalLog.REASON_NOT_ALLOWED );
                     SiteMessageService.setMessage( request, getMessageKey( ex ) );
                 }
                 catch( UserNotSignedException e )
@@ -166,7 +198,14 @@ public abstract class AbstractDownloadServlet extends HttpServlet
                 }
                 catch( FileServiceException e )
                 {
-                    logFailure( fileStoreServiceProvider.getName( ), e );
+                    if ( isRefusal( e.getResponseCode( ) ) )
+                    {
+                        logRefusal( request, fileStoreServiceProvider.getName( ), SecurityRefusalLog.REASON_NOT_ALLOWED );
+                    }
+                    else
+                    {
+                        logFailure( fileStoreServiceProvider.getName( ), e );
+                    }
                     SiteMessageService.setMessage( request, getMessageKey( e ) );
                 }
             }

@@ -45,7 +45,6 @@ import fr.paris.lutece.portal.service.init.LogCapture;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.test.mocks.MockHttpServletResponse;
-import fr.paris.lutece.util.http.SecurityUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletResponseWrapper;
 
@@ -147,7 +146,7 @@ public class DosGuardFilterTest extends LuteceTestCase
                 pass( upload( strIp, false ) );
             }
 
-            assertEquals( List.of( "DOS Guard: 1 large request(s) refused since the last message, the last one from " + SecurityUtil.logForgingProtect( strIp ) ), log.messages( Level.WARN ) );
+            assertEquals( List.of( "Request refused: event=limit.reached reason=too_many_requests account=- ip=" + strIp + " target=DosGuard" ), log.messages( Level.WARN ) );
         }
     }
 

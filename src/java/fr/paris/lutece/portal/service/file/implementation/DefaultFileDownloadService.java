@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.file.implementation;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import java.security.InvalidKeyException;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.file.ExpiredLinkException;
@@ -277,7 +279,8 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
         if ( ( fileData != null ) && Boolean.parseBoolean( fileData.get( PARAMETER_BO ) ) )
         {
             // a link issued for the back office, behind the authentication filter, replayed on the public download
-            LOGGER.debug( "File download: a back office link is refused by the front office download" );
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_FILE_DENIED, SecurityRefusalLog.REASON_BACK_OFFICE_LINK,
+                    SecurityRefusalLog.frontOfficeAccount( request ), request, LoggedName.of( fileData.get( FileService.PARAMETER_PROVIDER ) ) );
             return null;
         }
 

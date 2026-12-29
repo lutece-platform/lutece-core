@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.upload;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -151,7 +152,7 @@ public class DosGuardFilter implements Filter
         else
             if ( response instanceof HttpServletResponse )
             {
-                logRefusal( strRemoteAddr );
+                logRefusal( request );
                 ( (HttpServletResponse) response ).sendError( SC_TOO_MANY_REQUESTS );
             }
             else
@@ -161,20 +162,27 @@ public class DosGuardFilter implements Filter
     }
 
     /**
-     * Writes the refusals, at most one line per minute: a flood of requests must not fill the logs
+     * Writes the refusals, at most one per minute: a flood of requests is what this filter refuses, it must not fill the logs. The number of refusals that were
+     * not written is given with the next one.
      *
-     * @param strRemoteAddr
-     *            the address of the client
+     * @param request
+     *            the refused request
      */
-    private synchronized void logRefusal( String strRemoteAddr )
+    private synchronized void logRefusal( ServletRequest request )
     {
         _nRefused++;
         long lNow = System.nanoTime( );
 
         if ( ( _lastRefusalLog == null ) || ( lNow - _lastRefusalLog >= REFUSAL_LOG_INTERVAL_NANOS ) )
         {
-            SECURITY_LOGGER.warn( "DOS Guard: {} large request(s) refused since the last message, the last one from {}", _nRefused,
-                    SecurityUtil.logForgingProtect( strRemoteAddr ) );
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LIMIT_REACHED, SecurityRefusalLog.REASON_TOO_MANY_REQUESTS, null,
+                    ( request instanceof HttpServletRequest httpRequest ) ? httpRequest : null, "DosGuard" );
+
+            if ( _nRefused > 1 )
+            {
+                SECURITY_LOGGER.warn( "DOS Guard: {} other large request(s) refused since the last message", _nRefused - 1 );
+            }
+
             _nRefused = 0;
             _lastRefusalLog = lNow;
         }

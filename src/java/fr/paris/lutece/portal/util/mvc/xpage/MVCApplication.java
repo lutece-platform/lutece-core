@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.util.mvc.xpage;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import fr.paris.lutece.portal.util.mvc.binding.MissingRequestValueException;
 import org.apache.commons.lang3.StringUtils;
 import java.io.IOException;
@@ -89,7 +91,6 @@ import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 import fr.paris.lutece.portal.web.xpages.XPage;
 import fr.paris.lutece.portal.web.xpages.XPageApplication;
-import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.util.bean.BeanUtil;
 import fr.paris.lutece.util.beanvalidation.BeanValidationUtil;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -113,7 +114,6 @@ public abstract class MVCApplication implements XPageApplication
 
     // instance vars
     private static Logger _logger = MVCUtils.getLogger( );
-    private static final Logger _securityLogger = org.apache.logging.log4j.LogManager.getLogger( "lutece.security" );
     private MVCMessageBox _messageBox;
     private Controller _controller = getClass( ).getAnnotation( Controller.class );
     @Inject
@@ -350,9 +350,10 @@ public abstract class MVCApplication implements XPageApplication
      */
     private void refuseAccess( HttpServletRequest request, AccessDeniedException e )
     {
-        _securityLogger.warn( "{} on the XPage '{}' refused (403) : {}", request.getMethod( ),
-                SecurityUtil.logForgingProtect( String.valueOf( request.getParameter( MVCUtils.PARAMETER_PAGE ) ) ),
-                e.getMessage( ) );
+        boolean bToken = SecurityRefusalLog.isInvalidToken( e );
+        SecurityRefusalLog.log( bToken ? SecurityRefusalLog.EVENT_TOKEN_REFUSED : SecurityRefusalLog.EVENT_ACCESS_DENIED,
+                bToken ? SecurityRefusalLog.REASON_INVALID_TOKEN : SecurityRefusalLog.REASON_NOT_ALLOWED, SecurityRefusalLog.frontOfficeAccount( request ), request,
+                LoggedName.of( request.getParameter( MVCUtils.PARAMETER_PAGE ) ) );
         HttpServletResponse response = LocalVariables.getResponse( );
         try
         {

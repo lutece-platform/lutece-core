@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.security;
 
+import fr.paris.lutece.portal.business.user.AdminUser;
+import fr.paris.lutece.portal.service.admin.AdminAuthenticationService;
 import fr.paris.lutece.portal.service.util.LoggedName;
 import java.lang.reflect.Method;
 import java.text.MessageFormat;
@@ -107,7 +109,7 @@ public class SecurityTokenHandler
     private static final Logger _logger = LogManager.getLogger( "lutece.security" );
     private static final String ATTRIBUTE_GET_ACTION_REFUSED = SecurityTokenHandler.class.getName( ) + "_GET_ACTION_REFUSED";
     private static final String MESSAGE_GET_ACTION = "{} on @Action '{}' of {} (referer {}) : should be POST, policy {}";
-    private static final String MESSAGE_INVALID_TOKEN = "{} on @Action '{}' of {} (referer {}) : missing or invalid security token, refused (403)";
+    private static final String MESSAGE_INVALID_TOKEN = "{} on @Action '{}' of {} (referer {}) : missing or invalid security token";
 
     /**
      * What happens when an MVC {@code @Action} is requested with another method than POST (a link, a GET fetch, a HEAD request).
@@ -420,16 +422,21 @@ public class SecurityTokenHandler
      * @return The controller name
      */
     /**
-     * Writes in the log of lutece.security a request refused because its security token is missing or invalid, with the controller, the action
-     * and the referer, to find the forms and the links to fix.
+     * Writes in the log of lutece.security a request refused because its security token is missing or invalid, with the controller and the action. At
+     * debug, a second line gives the referer, to find the forms and the links to fix.
      *
      * @param request
      *            The HTTP request
      */
     public void logInvalidToken( HttpServletRequest request )
     {
-        _logger.warn( MESSAGE_INVALID_TOKEN, request.getMethod( ), LoggedName.of( MVCUtils.getAction( request ) ), loggedController( request ),
-                loggedReferer( request ) );
+        String strController = loggedController( request );
+        String strAction = LoggedName.of( MVCUtils.getAction( request ) );
+        AdminUser adminUser = AdminAuthenticationService.getInstance( ).getRegisteredUser( request );
+        SecurityRefusalLog.log( SecurityRefusalLog.EVENT_TOKEN_REFUSED, SecurityRefusalLog.REASON_INVALID_TOKEN,
+                request.getServletPath( ).startsWith( PATH_ADMIN ) && adminUser != null ? adminUser.getAccessCode( ) : SecurityRefusalLog.frontOfficeAccount( request ), request,
+                strController + "#" + strAction );
+        _logger.debug( MESSAGE_INVALID_TOKEN, ( ) -> request.getMethod( ), ( ) -> strAction, ( ) -> strController, ( ) -> loggedReferer( request ) );
     }
 
     /**

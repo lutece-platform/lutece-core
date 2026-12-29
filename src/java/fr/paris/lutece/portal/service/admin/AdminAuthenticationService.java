@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.admin;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.security.AccessLogService;
 import java.util.Collection;
@@ -388,8 +389,9 @@ public final class AdminAuthenticationService
 
         if ( ( current == null ) || ( ( strAtLogin != null ) && !strAtLogin.equals( current.account( ) ) ) || !current.covers( user ) )
         {
-            LogManager.getLogger( "lutece.security" ).warn( "Back office session ended: the account of the user {} was removed, its password, status or level changed, or a right, a role or a workgroup of the session was withdrawn after the login",
-                    user.getUserId( ) );
+            // the account was removed, its password, status or level changed, or a right, a role or a workgroup of the session was withdrawn after the login
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_SESSION_ENDED, SecurityRefusalLog.REASON_ACCOUNT_CHANGED, user.getAccessCode( ), request,
+                    "AdminSession" );
             unregisterUser( request );
             throw new UserNotSignedException( );
         }

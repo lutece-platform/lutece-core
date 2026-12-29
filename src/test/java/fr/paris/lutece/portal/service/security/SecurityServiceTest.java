@@ -66,6 +66,13 @@ public class SecurityServiceTest extends LuteceTestCase
             MokeLuteceAuthentication mockLuteceAuthentication = new MokeLuteceAuthentication( );
             ReflectionTestUtils.setField( securityService, "_authenticationService", mockLuteceAuthentication );
 
+            try ( fr.paris.lutece.portal.service.init.LogCapture log = new fr.paris.lutece.portal.service.init.LogCapture( "lutece.security" ) )
+            {
+                assertThrows( FailedLoginException.class, ( ) -> securityService.loginUser( request, strUserName, strPassword ) );
+                assertEquals( 1, log.messages( org.apache.logging.log4j.Level.WARN ).stream( )
+                        .filter( line -> line.startsWith( "Request refused: event=login.failed reason=invalid_credentials account=- " ) ).count( ) );
+            }
+
             securityService.loginUser( request, strUserName, strPassword );
 
             // FailedLoginException should be thrown before this assertion

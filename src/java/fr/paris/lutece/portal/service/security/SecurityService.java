@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.security;
 
+import javax.security.auth.login.FailedLoginException;
+import javax.security.auth.login.AccountLockedException;
 import fr.paris.lutece.portal.service.init.StartupLog;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.InvocationTargetException;
@@ -272,6 +274,21 @@ public final class SecurityService
     }
 
     /**
+     * @param e
+     *            the failure of a login
+     * @return the reason to write in the log of the refusals
+     */
+    private static String getRefusalReason( LoginException e )
+    {
+        if ( e instanceof AccountLockedException )
+        {
+            return SecurityRefusalLog.REASON_ACCOUNT_LOCKED;
+        }
+
+        return ( e instanceof FailedLoginException ) ? SecurityRefusalLog.REASON_INVALID_CREDENTIALS : SecurityRefusalLog.REASON_LOGIN_REFUSED;
+    }
+
+    /**
      * Checks user's login with the Authentication service.
      * 
      * @param request
@@ -287,7 +304,18 @@ public final class SecurityService
      */
     public void loginUser( HttpServletRequest request, final String strUserName, final String strPassword ) throws LoginException, LoginRedirectException
     {
-        LuteceUser user = _authenticationService.login( strUserName, strPassword, request );
+        LuteceUser user;
+
+        try
+        {
+            user = _authenticationService.login( strUserName, strPassword, request );
+        }
+        catch( LoginException e )
+        {
+            // neither the name typed nor the message of the module: they may hold a password or an address
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LOGIN_FAILED, getRefusalReason( e ), null, request, _authenticationService.getName( ) );
+            throw e;
+        }
 
         _authenticationService.updateDateLastLogin( user, request );
         AccessLogService accessLogService = CDI.current( ).select( AccessLogService.class ).get( );        

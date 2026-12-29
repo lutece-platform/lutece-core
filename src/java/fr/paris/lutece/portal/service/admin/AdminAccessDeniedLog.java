@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.admin;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -52,15 +53,16 @@ public final class AdminAccessDeniedLog
     public static final String MESSAGE_INVALID_TOKEN = "Invalid security token";
     static final String KIND_INVALID_TOKEN = "invalid security token";
     static final String KIND_ACCESS_DENIED = "access denied";
-    private static final String NO_USER = "-";
-    private static final Logger LOGGER = LogManager.getLogger( "lutece.security" );
+
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     private AdminAccessDeniedLog( )
     {
     }
 
     /**
-     * Logs a refused back office request, with the class and the place of the refusal. Its message is not written, it may hold what identifies a person.
+     * Logs a refused back office request in the form of {@link SecurityRefusalLog}; at debug, a second line gives the class and the place of the refusal. Its
+     * message is not written, it may hold what identifies a person.
      *
      * @param request
      *            the request (forwarded to the error page)
@@ -70,8 +72,11 @@ public final class AdminAccessDeniedLog
     public static void log( HttpServletRequest request, Throwable refusal )
     {
         AdminUser user = AdminAuthenticationService.getInstance( ).getRegisteredUser( request );
-        LOGGER.warn( "Back office request refused ({}) : user {}, {} {} : {}", kind( refusal ), ( user != null ) ? user.getAccessCode( ) : NO_USER,
-                request.getMethod( ), getRequestedPath( request ), ( refusal != null ) ? RepeatedErrorLog.describe( refusal ) : null );
+        boolean bToken = KIND_INVALID_TOKEN.equals( kind( refusal ) );
+        SecurityRefusalLog.log( bToken ? SecurityRefusalLog.EVENT_TOKEN_REFUSED : SecurityRefusalLog.EVENT_ACCESS_DENIED,
+                bToken ? SecurityRefusalLog.REASON_INVALID_TOKEN : SecurityRefusalLog.REASON_NOT_ALLOWED, ( user != null ) ? user.getAccessCode( ) : null, request,
+                getRequestedPath( request ) );
+        LOGGER.debug( "Back office {} request refused: {}", ( ) -> request.getMethod( ), ( ) -> ( refusal != null ) ? RepeatedErrorLog.describe( refusal ) : null );
     }
 
     /**

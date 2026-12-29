@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.user;
 
+import fr.paris.lutece.portal.service.init.LogCapture;
+import org.apache.logging.log4j.Level;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.util.Date;
@@ -185,6 +187,33 @@ public class AdminLoginJspBeanTest extends LuteceTestCase
             AdminUserService.updateSecurityParameter( AdminUserService.DSKEY_ACCES_FAILURES_INTERVAL, strInterval );
         }
     }
+    /**
+     * A failed login gives one line with the address of the client, and nothing of what was typed
+     */
+    @Test
+    public void testFailedLoginIsInTheSecurityLog( ) throws Exception
+    {
+        String strTyped = "typed" + System.nanoTime( );
+
+        try ( LogCapture log = new LogCapture( "lutece.security" ) )
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, "admin/admin_login.html" ) );
+            request.addParameter( Parameters.ACCESS_CODE, strTyped );
+            request.addParameter( Parameters.PASSWORD, strTyped );
+            bean.doLogin( request );
+
+            List<String> listLines = log.messages( Level.WARN );
+            assertEquals( 1, listLines.size( ), listLines.toString( ) );
+            assertEquals( "Request refused: event=login.failed reason=invalid_credentials account=- ip=" + fr.paris.lutece.util.http.SecurityUtil.getRealIp( request )
+                    + " target=AdminLogin", listLines.get( 0 ) );
+        }
+        finally
+        {
+            AdminUserTestUtils.removeConnectionLogs( strTyped );
+        }
+    }
+
     @Test
     public void testDoLoginNoCSRFToken( ) throws Exception
     {
