@@ -3269,6 +3269,41 @@ public class AdminUserJspBeanTest extends LuteceTestCase
      * The commit is refused by the database: the change is not told as saved, and no transaction stays open
      */
     @Test
+    public void testCommitRefusedByTheDatabase( ) throws Exception
+    {
+        java.lang.reflect.Field field = fr.paris.lutece.util.sql.Transaction.class.getDeclaredField( "_connection" );
+        field.setAccessible( true );
+        java.util.concurrent.atomic.AtomicBoolean refused = new java.util.concurrent.atomic.AtomicBoolean( );
+
+        assertFalse( AdminUserJspBean.saveInOneTransaction( -1, "test", ( ) -> {
+            try
+            {
+                Object transaction = fr.paris.lutece.util.sql.TransactionManager.getCurrentTransaction( null );
+                java.sql.Connection connection = (java.sql.Connection) field.get( transaction );
+                field.set( transaction, java.lang.reflect.Proxy.newProxyInstance( getClass( ).getClassLoader( ), new Class<?> [ ] {
+                        java.sql.Connection.class
+                }, ( proxy, method, args ) -> {
+                    // only this commit is refused: the connection goes back to the pool
+                    if ( "commit".equals( method.getName( ) ) && refused.compareAndSet( false, true ) )
+                    {
+                        throw new java.sql.SQLException( "refused by the test", "40001" );
+                    }
+                    return method.invoke( connection, args );
+                } ) );
+            }
+            catch( IllegalAccessException e )
+            {
+                throw new AssertionError( e );
+            }
+        } ) );
+        assertTrue( refused.get( ) );
+        assertNull( fr.paris.lutece.util.sql.TransactionManager.getCurrentTransaction( null ) );
+    }
+
+    /**
+     * The transaction is already closed at the commit: the change is not told as saved, and no transaction stays open
+     */
+    @Test
     public void testFailureOfTheCommitIsTold( ) throws Exception
     {
         java.lang.reflect.Field field = fr.paris.lutece.util.sql.Transaction.class.getDeclaredField( "_connection" );

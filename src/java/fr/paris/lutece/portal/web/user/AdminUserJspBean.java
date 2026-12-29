@@ -1956,14 +1956,9 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         try
         {
             change.run( );
+            // a commit refused by the database throws an exception, but the one of a transaction already closed is only written in the log
             TransactionManager.runAfterCommit( null, ( ) -> committed.set( true ) );
-            // a commit refused by the database does not throw anything: only the action above tells that it is done
             TransactionManager.commitTransaction( null );
-
-            if ( !committed.get( ) )
-            {
-                LOGGER.error( "The change of the admin user {} ({}) is refused by the database at the commit, nothing is changed", nUserId, strChange );
-            }
         }
         catch( RuntimeException e )
         {

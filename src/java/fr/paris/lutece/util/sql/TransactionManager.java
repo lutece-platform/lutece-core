@@ -177,10 +177,13 @@ public final class TransactionManager
     }
 
     /**
-     * Commit the transaction associated to the pool of a given plugin.
+     * Commit the transaction associated to the pool of a given plugin. When the database refuses the commit, the transaction is rolled back and ended, its
+     * after commit actions are dropped and an exception already written in the log is thrown. A {@link #rollBack(Plugin)} by the caller has then no effect.
      * 
      * @param plugin
      *            The plugin associated to the pool to commit the transaction of, or null to use the default pool.
+     * @throws fr.paris.lutece.portal.service.util.AppException
+     *             if the commit failed
      */
     public static void commitTransaction( Plugin plugin )
     {
@@ -201,8 +204,16 @@ public final class TransactionManager
                 // If the number of transactions opened is 1 or less, then we commit the transaction
                 if ( transaction.getNbTransactionsOpened( ) <= 1 )
                 {
-                    transaction.commit( );
-                    mapTransactions.remove( strPoolName );
+                    try
+                    {
+                        transaction.commit( );
+                    }
+                    finally
+                    {
+                        // also after a failed commit: the next transaction of the thread must not join this one, which is closed
+                        mapTransactions.remove( strPoolName );
+                    }
+
                     transaction.runAfterCommitActions( );
                 }
                 else

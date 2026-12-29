@@ -89,6 +89,9 @@ public class Transaction implements AutoCloseable
     private int _nStatus = OPENED;
     private boolean _bAutoCommit;
 
+    /** The exception thrown by a commit that failed, already written in the log */
+    private AppException _commitFailure;
+
     /**
      * Constructor
      */
@@ -215,24 +218,64 @@ public class Transaction implements AutoCloseable
     }
 
     /**
-     * Commit the transaction
+     * Commit the transaction. When the database refuses the commit, or when the connection is lost, the transaction is rolled back and closed, then the failure
+     * is written in the log and thrown: the caller must not tell that its changes are saved. They are not confirmed: a connection lost during the commit does
+     * not tell whether the database has kept them, so the commit is never tried again. The commit of a transaction already closed is only written in the log.
+     *
+     * @throws AppException
+     *             if the commit failed
      */
     public void commit( )
     {
+        if ( _connection == null )
+        {
+            rollback( new SQLException( MESSAGE_PLUGIN + _strPluginName + "' - Transaction has already been closed and can not be committed" ) );
+            return;
+        }
+
         try
         {
-            if ( _connection == null )
-            {
-                throw new SQLException( MESSAGE_PLUGIN + _strPluginName + "' - Transaction has already been closed and can not be committed" );
-            }
-
             _connection.commit( );
-            _logger.debug( "{} {}' - COMMIT TRANSACTION", MESSAGE_PLUGIN, _strPluginName );
-            closeTransaction( COMMITTED );
         }
-        catch( SQLException e )
+        catch( SQLException | RuntimeException e )
         {
-            rollback( e );
+            rollbackAfterFailedCommit( e );
+            _commitFailure = new AppException( "The transaction of the plugin " + _strPluginName + " could not be committed, its changes are not confirmed", e );
+            throw _commitFailure;
+        }
+
+        _logger.debug( "{} {}' - COMMIT TRANSACTION", MESSAGE_PLUGIN, _strPluginName );
+        closeTransaction( COMMITTED, null );
+    }
+
+    /**
+     * Rolls back and closes the transaction after a commit that failed. Nothing is written in the log: the other failures are added to the one of the commit.
+     *
+     * @param failure
+     *            The failure of the commit
+     */
+    private void rollbackAfterFailedCommit( Exception failure )
+    {
+        try
+        {
+            _connection.rollback( );
+        }
+        catch( SQLException | RuntimeException e )
+        {
+            addSuppressed( failure, e );
+        }
+        finally
+        {
+            closeTransaction( ROLLEDBACK, failure );
+        }
+    }
+
+    private static void addSuppressed( Exception failure, Exception e )
+    {
+        // a driver may throw the same exception again, which cannot be added to itself
+        if ( failure != e )
+        {
+            failure.addSuppressed( e );
         }
     }
 
@@ -248,11 +291,11 @@ public class Transaction implements AutoCloseable
      * Rollback the transaction
      * 
      * @param e
-     *            The exception that cause the rollback
+     *            The exception that cause the rollback. It is not written in the log when it comes from {@link #commit()}, which has already written it
      */
     public void rollback( Exception e )
     {
-        if ( e != null )
+        if ( e != null && e != _commitFailure )
         {
             _logger.error( "Transaction Error - Rollback in progress {}", e.getMessage( ), e.getCause( ) );
         }
@@ -275,7 +318,7 @@ public class Transaction implements AutoCloseable
         }
         finally
         {
-            closeTransaction( ROLLEDBACK );
+            closeTransaction( ROLLEDBACK, null );
         }
     }
 
@@ -345,8 +388,10 @@ public class Transaction implements AutoCloseable
      * 
      * @param nStatus
      *            The status of the transaction
+     * @param failure
+     *            The failure to which an error is added, or null to write the error in the log
      */
-    private void closeTransaction( int nStatus )
+    private void closeTransaction( int nStatus, Exception failure )
     {
         _nStatus = nStatus;
 
@@ -365,12 +410,24 @@ public class Transaction implements AutoCloseable
         }
         catch( SQLException ex )
         {
-            _logger.error( "Transaction Error - Unable to close transaction", ex );
+            if ( failure != null )
+            {
+                addSuppressed( failure, ex );
+            }
+            else
+            {
+                _logger.error( "Transaction Error - Unable to close transaction", ex );
+            }
         }
         finally
         {
-            _connectionService.freeConnection( _connection );
-            _connection = null;
+            // a transaction already closed, or without connection, has nothing to give back: the pool must not hold a null connection
+            if ( _connection != null )
+            {
+                Connection connection = _connection;
+                _connection = null;
+                _connectionService.freeConnection( connection );
+            }
         }
     }
 
@@ -384,7 +441,7 @@ public class Transaction implements AutoCloseable
         if ( _nStatus == OPENED )
         {
             _logger.error( "The transaction has not been commited" );
-            closeTransaction( OPENED );
+            closeTransaction( OPENED, null );
         }
 
         super.finalize( );
@@ -400,7 +457,7 @@ public class Transaction implements AutoCloseable
         if ( _nStatus == OPENED )
         {
             _logger.error( "The transaction has not been commited" );
-            closeTransaction( OPENED );
+            closeTransaction( OPENED, null );
         }
     }
 }
