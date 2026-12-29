@@ -36,12 +36,18 @@ package fr.paris.lutece.portal.service.csv;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+import com.opencsv.CSVReader;
 
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFileHome;
@@ -139,6 +145,135 @@ public class CSVReaderServiceTest extends LuteceTestCase
         physicalFile.setIdPhysicalFile( -1 );
 
         assertNoFileFound( read( service, physicalFile ) );
+        assertTrue( service._listReadLines.isEmpty( ) );
+    }
+
+    /**
+     * A reader that gives lines, then fails
+     */
+    private static class FailingCSVReader extends CSVReader
+    {
+        private final List<String [ ]> _listLines;
+        private final int _nFailures;
+        private int _nCalls;
+
+        /**
+         * @param listLines
+         *            the lines given before and after the failures
+         * @param nFailedCall
+         *            the number of the first call that fails, from 0
+         * @param nFailures
+         *            the number of calls that fail
+         */
+        FailingCSVReader( List<String [ ]> listLines, int nFailedCall, int nFailures )
+        {
+            super( Reader.nullReader( ) );
+            _listLines = new ArrayList<>( listLines );
+            _nCalls = -nFailedCall;
+            _nFailures = nFailures;
+        }
+
+        @Override
+        public String [ ] readNext( ) throws IOException
+        {
+            int nCall = _nCalls++;
+
+            if ( nCall >= 0 && nCall < _nFailures )
+            {
+                throw new IOException( "expected by the test" );
+            }
+
+            return _listLines.isEmpty( ) ? null : _listLines.remove( 0 );
+        }
+    }
+
+    private static List<String [ ]> lines( )
+    {
+        return List.of( new String [ ] { "a", "b" }, new String [ ] { "c", "d" }, new String [ ] { "e", "f" } );
+    }
+
+    private List<CSVMessageDescriptor> read( RecordingCSVReaderService service, CSVReader csvReader, boolean bCheckFirst, boolean bExitOnError, boolean bSkipFirstLine )
+    {
+        return service.readCSVFile( Reader.nullReader( ), csvReader, 2, bCheckFirst, bExitOnError, bSkipFirstLine, Locale.FRENCH, "" );
+    }
+
+    private void assertUnreadableLine( int nLine, List<CSVMessageDescriptor> listMessages )
+    {
+        assertEquals( 1, listMessages.size( ) );
+        assertEquals( CSVMessageLevel.ERROR, listMessages.get( 0 ).getMessageLevel( ) );
+        assertEquals( nLine, listMessages.get( 0 ).getLineNumber( ) );
+    }
+
+    /**
+     * A line that cannot be read ends the reading: the previous line is not processed twice, with or without the check of the whole file
+     */
+    @Test
+    @Timeout( 30 )
+    void testLineThatCannotBeRead( )
+    {
+        for ( boolean bCheckFirst : new boolean [ ] { true, false } )
+        {
+            for ( int nFailures : new int [ ] { 1, Integer.MAX_VALUE } )
+            {
+                RecordingCSVReaderService service = new RecordingCSVReaderService( );
+
+                assertUnreadableLine( 3, read( service, new FailingCSVReader( lines( ), 2, nFailures ), bCheckFirst, false, false ) );
+                assertEquals( List.of( "a,b", "c,d" ), service._listReadLines );
+            }
+        }
+    }
+
+    /**
+     * No line can be read: one message for the header, one for the first line
+     */
+    @Test
+    @Timeout( 30 )
+    void testNoLineCanBeRead( )
+    {
+        RecordingCSVReaderService service = new RecordingCSVReaderService( );
+
+        assertEquals( 2, read( service, new FailingCSVReader( lines( ), 0, Integer.MAX_VALUE ), true, false, true ).size( ) );
+        assertTrue( service._listReadLines.isEmpty( ) );
+    }
+
+    /**
+     * With the end on the first error, nothing is processed when the check of the whole file finds a line that cannot be read
+     */
+    @Test
+    void testLineThatCannotBeReadWithExitOnError( )
+    {
+        RecordingCSVReaderService service = new RecordingCSVReaderService( );
+
+        assertUnreadableLine( 3, read( service, new FailingCSVReader( lines( ), 2, 1 ), true, true, false ) );
+        assertTrue( service._listReadLines.isEmpty( ) );
+    }
+
+    /**
+     * A real file whose last line has a quote that is never closed
+     */
+    @Test
+    @Timeout( 30 )
+    void testQuoteNeverClosed( )
+    {
+        RecordingCSVReaderService service = new RecordingCSVReaderService( );
+        CSVReader csvReader = new CSVReader( new StringReader( "a,b\nc,d\ne,\"f\n" ) );
+
+        assertUnreadableLine( 3, read( service, csvReader, true, false, false ) );
+        assertEquals( List.of( "a,b", "c,d" ), service._listReadLines );
+    }
+
+    /**
+     * The errors of the check of the whole file are given in the order of the lines, with the line that cannot be read
+     */
+    @Test
+    void testErrorsOfTheCheckAreSorted( )
+    {
+        RecordingCSVReaderService service = new RecordingCSVReaderService( );
+        List<String [ ]> listLines = List.of( new String [ ] { "a", "b" }, new String [ ] { "c" }, new String [ ] { "e", "f" } );
+
+        List<CSVMessageDescriptor> listMessages = read( service, new FailingCSVReader( listLines, 3, 1 ), true, false, false );
+
+        assertEquals( List.of( 2, 4 ), listMessages.stream( ).map( CSVMessageDescriptor::getLineNumber ).toList( ) );
         assertTrue( service._listReadLines.isEmpty( ) );
     }
 }

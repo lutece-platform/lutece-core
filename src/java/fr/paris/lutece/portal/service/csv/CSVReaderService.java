@@ -396,6 +396,9 @@ public abstract class CSVReaderService
                 }
                 catch( IOException | CsvValidationException e )
                 {
+                    // Not the end of the file, but the reading stops: the reader fails again on the same line, or has nothing more to read. Without this,
+                    // the previous line would be added once more
+                    strLine = null;
                     // the file comes from the user, who gets a message for this line
                     LOGGER.debug( "CSV file, line {} not read: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
 
@@ -429,7 +432,7 @@ public abstract class CSVReaderService
                 StreamUtil.safeClose( csvReader );
                 StreamUtil.safeClose( reader );
 
-                Collections.sort( listMessages );
+                Collections.sort( listCheckErrors );
 
                 return listCheckErrors;
             }
