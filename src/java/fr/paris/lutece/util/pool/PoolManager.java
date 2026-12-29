@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.util.pool;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.InputStream;
 import java.sql.Connection;
 import java.util.Collection;
@@ -60,6 +61,7 @@ import fr.paris.lutece.util.pool.service.LuteceConnectionService;
  */
 public final class PoolManager
 {
+    private static final RepeatedErrorLog POOL_ERRORS = new RepeatedErrorLog( LogManager.getLogger( ) );
     private static final String LOGGER_NAME = "lutece.pool";
     private static PoolManager _instance;
     private Logger _logger;
@@ -236,6 +238,10 @@ public final class PoolManager
         if ( pool != null )
         {
             conn = pool.getConnection( );
+        }
+        else
+        {
+            POOL_ERRORS.errorWithoutException( strPoolName, "The connection pool " + strPoolName + " does not exist: check its name in db.properties and in the pool of the plugin" );
         }
 
         return conn;

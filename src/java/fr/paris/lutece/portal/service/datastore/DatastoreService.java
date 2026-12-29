@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.datastore;
 
+import org.apache.commons.lang3.StringUtils;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.business.datastore.DataEntity;
 import fr.paris.lutece.portal.business.datastore.DataEntityHome;
 import fr.paris.lutece.portal.service.cache.ILuteceCacheManager;
@@ -67,6 +69,8 @@ import javax.cache.configuration.MutableConfiguration;
 public final class DatastoreService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog IGNORED_WRITES = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_IGNORED_WRITES = "ignoredWrites";
     private static final String CACHE_SERVICE_NAME = "Datastore Cache Service";
     public static final String VALUE_TRUE = "true";
     public static final String VALUE_FALSE = "false";
@@ -306,6 +310,10 @@ public final class DatastoreService
                 {
                     DataEntityHome.update( p );
                 }
+            }
+            else
+            {
+                IGNORED_WRITES.warnWithoutException( KEY_IGNORED_WRITES, "The datastore is not usable: the value of a key " + StringUtils.substringBeforeLast( strKey, "." ) + ".* is not saved" );
             }
         }
         catch( NoDatabaseException e )

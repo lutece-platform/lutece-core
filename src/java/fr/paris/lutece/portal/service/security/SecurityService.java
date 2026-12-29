@@ -122,6 +122,11 @@ public final class SecurityService
             {
                 _bEnable = true;
             }
+            else
+            {
+                LOGGER.error( "The authentication of the site is enabled ({}) but neither {} nor {} is set: the site runs without authentication",
+                        PROPERTY_AUTHENTICATION_ENABLE, PROPERTY_AUTHENTICATION_BEAN_NAME, PROPERTY_AUTHENTICATION_CLASS );
+            }
         }
         else
         {

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.plugin;
 
+import java.util.TreeSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -66,6 +67,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
  */
 public final class PluginService
 {
+    private static final Set<String> SKIPPED_PLUGINS = new TreeSet<>( );
     private static final Logger LOGGER = LogManager.getLogger( );
     // Constantes
     private static final String PATH_CONF = "path.conf";
@@ -187,6 +189,10 @@ public final class PluginService
         	   loadPluginFromFile( pathFile, true );
            }
         }
+        if ( !SKIPPED_PLUGINS.isEmpty( ) )
+        {
+            StartupLog.MILESTONES.info( "Plugin(s) not loaded because of the properties {}* : {}", KEY_UNINSTALLED_PLUGIN, SKIPPED_PLUGINS );
+        }
     }
 
     /**
@@ -209,7 +215,7 @@ public final class PluginService
         Config config = ConfigProvider.getConfig( );
         if ( 1 == config.getOptionalValue( KEY_UNINSTALLED_PLUGIN + pluginFile.getName( ), Integer.class ).orElse( 0 ) )
         {
-            LOGGER.debug("Plugin uninstalled: {} ", pluginFile.getName( ));
+            SKIPPED_PLUGINS.add( pluginFile.getName( ) );
             return;
         }
         

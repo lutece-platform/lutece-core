@@ -202,6 +202,8 @@ public final class CryptoService
                 byte [ ] bytes = new byte [ CONSTANT_CRYPTOKEY_LENGTH_BYTES];
                 random.nextBytes( bytes );
                 strKey = byteToHex( bytes );
+                LOGGER.warn( "No cryptographic key found for this application: a new one is generated and saved in the datastore under the key {}. This is normal at the first start only",
+                        DSKEY_CRYPTO_KEY );
             }
             DatastoreService.setDataValue( DSKEY_CRYPTO_KEY, strKey );
         }

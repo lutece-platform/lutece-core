@@ -78,6 +78,27 @@ public abstract class SafeRequestFilter implements Filter
     }
 
     /**
+     * Tells at the start that only one of the two properties of the filter is set, which leaves it without effect
+     *
+     * @param strActivateProperty
+     *            the name of the property that enables the filter
+     * @param strActivate
+     *            its value, null if it is not set
+     * @param strCharactersProperty
+     *            the name of the property of the characters
+     * @param strCharacters
+     *            its value, null if it is not set
+     */
+    protected static void warnIfIncomplete( String strActivateProperty, String strActivate, String strCharactersProperty, String strCharacters )
+    {
+        if ( strActivate == null || ( Boolean.parseBoolean( strActivate ) && strCharacters == null ) )
+        {
+            LOGGER.warn( "The property {} is set without {}: the filter of the request parameters has no effect", strActivate == null ? strCharactersProperty : strActivateProperty,
+                    strActivate == null ? strActivateProperty : strCharactersProperty );
+        }
+    }
+
+    /**
      * init the filter from xml configuration
      *
      * @param config The FilterConfig

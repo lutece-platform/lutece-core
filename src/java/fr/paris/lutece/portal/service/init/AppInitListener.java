@@ -133,12 +133,12 @@ public class AppInitListener
     {
         logStopRequested( );
         // already done on @BeforeDestroyed: does nothing once the startup has ended
-        AppInit.stopStartup( getStopTimeoutMillis( ) );
-        MailService.shutdown( );
-        AppDaemonService.shutdown( );
-        ShutdownServiceManager.shutdown( );
-        CacheService.shutdown( );
-        AppConnectionService.releasePool( );
+        stopService( "startup", ( ) -> AppInit.stopStartup( getStopTimeoutMillis( ) ) );
+        stopService( "mails", MailService::shutdown );
+        stopService( "daemons", AppDaemonService::shutdown );
+        stopService( "services of the plugins", ShutdownServiceManager::shutdown );
+        stopService( "caches", CacheService::shutdown );
+        stopService( "connection pools", AppConnectionService::releasePool );
         StartupLog.MILESTONES.info( "Application stopped in {} ms", ( System.nanoTime( ) - _lStopRequested ) / 1_000_000 );
         LogManager.shutdown( );
         if ( AppInit.isLog4jConfigurationFileSet( ) )
@@ -146,6 +146,26 @@ public class AppInitListener
             System.clearProperty( AppInit.LOG4J_CONFIGURATION_FILE_PROPERTY );
         }
         UninstalledPluginExtension.clearSystemProperties( );
+    }
+
+    /**
+     * Stops a service. A failure is written and does not prevent the stop of the next ones, nor the last lines of the log.
+     *
+     * @param strName
+     *            what is stopped
+     * @param stop
+     *            the stop
+     */
+    private static void stopService( String strName, Runnable stop )
+    {
+        try
+        {
+            stop.run( );
+        }
+        catch( RuntimeException e )
+        {
+            LOGGER.error( "The stop of the {} failed, the stop of the application goes on", strName, e );
+        }
     }
 
     /**

@@ -69,6 +69,7 @@ public class SafeRequestFilterSite extends SafeRequestFilter
         }
         else
         {
+            warnIfIncomplete( PROPERTY_ACTIVATE_XSS_FILTER, xssFilter, PROPERTY_XSS_CHARACTERS, xssCharacters );
             initFilter( Boolean.parseBoolean( xssFilter ), xssCharacters );
         }
     }

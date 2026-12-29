@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.util.pool.service;
 
+import org.apache.logging.log4j.LogManager;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.sql.Connection;
 import java.sql.SQLException;
 
@@ -50,6 +52,7 @@ import org.apache.logging.log4j.Logger;
  */
 public class ManagedConnectionService implements ConnectionService
 {
+    private static final RepeatedErrorLog POOL_ERRORS = new RepeatedErrorLog( LogManager.getLogger( ) );
     private DataSource _ds;
     private String _strPoolName;
     private Logger _logger;
@@ -82,6 +85,10 @@ public class ManagedConnectionService implements ConnectionService
                 conn = _ds.getConnection( );
                 _logger.debug( "The connexion is get" );
 
+            }
+            else
+            {
+                POOL_ERRORS.errorWithoutException( getPoolName( ), "The pool " + getPoolName( ) + " has no data source: its lookup failed at the start of the application" );
             }
         }
         catch( Exception e )
