@@ -144,9 +144,11 @@ public class DaemonSchedulerTest extends LuteceTestCase
     public void testCoordinatorSurvivesARefusedRun( ) throws Exception
     {
         java.util.concurrent.atomic.AtomicBoolean bRefuse = new java.util.concurrent.atomic.AtomicBoolean( true );
+        java.util.concurrent.CountDownLatch refusal = new java.util.concurrent.CountDownLatch( 1 );
         ExecutorService executor = new ExecutorServiceForDaemonTests( ( ) -> new TestExecutorService( runnable -> {
             if ( bRefuse.getAndSet( false ) )
             {
+                refusal.countDown( );
                 throw new java.util.concurrent.RejectedExecutionException( "refused by the test" );
             }
             new Thread( runnable ).start( );
@@ -157,6 +159,9 @@ public class DaemonSchedulerTest extends LuteceTestCase
         {
             DaemonEntry refused = TestDaemon.makeDaemonEntry( "JUNIT-refused-run" );
             assertTrue( scheduler.enqueue( refused, 0L, TimeUnit.MILLISECONDS ) );
+
+            // wait for the refusal: runs queued together are started in any order, the other daemon could be the refused one
+            assertTrue( refusal.await( 10, TimeUnit.SECONDS ), "the run was not refused" );
 
             // the coordinator is still alive: another daemon runs
             DaemonEntry other = TestDaemon.makeDaemonEntry( "JUNIT-after-refused-run" );
