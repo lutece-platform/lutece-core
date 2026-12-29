@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.upload;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.IOException;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
@@ -51,6 +52,7 @@ import jakarta.servlet.http.HttpServletResponse;
 public abstract class AbstractMultipartServlet extends HttpServlet
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog REFUSED_FILES = new RepeatedErrorLog( LOGGER );
     private static final String PROPERTY_TITLE_FILE_SIZE_LIMIT_EXCEEDED = "portal.util.message.titleDefault";
     private static final String PROPERTY_MESSAGE_FILE_SIZE_LIMIT_EXCEEDED = "portal.util.message.fileSizeLimitExceeded";
     private static final int KILO_BYTE = 1024;
@@ -86,7 +88,7 @@ public abstract class AbstractMultipartServlet extends HttpServlet
         }
         catch( IllegalStateException e )
         {
-            LOGGER.error( "An uploaded file is refused, its size is probably over the limit", e );
+            REFUSED_FILES.warnWithoutException( "refused", "An uploaded file is refused, its size is probably over the limit: " + RepeatedErrorLog.describe( e ), e );
 
             Object [ ] args = {
                     getDisplaySize( )

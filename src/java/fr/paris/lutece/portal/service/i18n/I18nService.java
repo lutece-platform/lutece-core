@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.i18n;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import fr.paris.lutece.portal.service.util.LoggedName;
 import fr.paris.lutece.portal.service.cache.CacheConfigUtil;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -76,6 +78,7 @@ import org.apache.logging.log4j.Logger;
 public final class I18nService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog MISSING_KEYS = new RepeatedErrorLog( LOGGER );
     private static final String FORMAT_PACKAGE_PORTAL_RESOURCES_LOCATION = "fr.paris.lutece.portal.resources.{0}_messages";
     private static final String FORMAT_PACKAGE_PLUGIN_RESOURCES_LOCATION = "fr.paris.lutece.plugins.{0}.resources.{0}_messages";
     private static final String FORMAT_PACKAGE_MODULE_RESOURCES_LOCATION = "fr.paris.lutece.plugins.{0}.modules.{1}.resources.{1}_messages";
@@ -203,6 +206,8 @@ public final class I18nService
         Locale locale = theLocale;
         String strReturn = "";
 
+        String strFoundBundle = "unknown";
+
         try
         {
             int nPos = strKey.indexOf( '.' );
@@ -254,14 +259,16 @@ public final class I18nService
                 }
 
                 ResourceBundle rbLabels = getResourceBundle( locale, strBundle );
+                strFoundBundle = strBundle;
                 strReturn = rbLabels.getString( strStringKey );
             }
         }
         catch( Exception e )
         {
-            LOGGER.warn( "Error localizing key : {} ", strKey );
-            LOGGER.debug( "Error localizing key : {} ", strKey, e );
-
+            // the key may come from a text of a visitor: the errors are counted by bundle that exists, all the others together
+            String strLogged = LoggedName.of( strKey );
+            LOGGER.debug( "Error localizing key : {} ({})", strLogged, e.getClass( ).getName( ) );
+            MISSING_KEYS.warnWithoutException( strFoundBundle, "Error localizing key : " + strLogged );
         }
 
         return strReturn;

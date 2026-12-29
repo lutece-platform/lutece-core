@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.image;
 
+import java.io.FileNotFoundException;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -59,6 +61,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 public class ImageServlet extends HttpServlet
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog DEFAULT_IMAGE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final long serialVersionUID = -5713203328367191908L;
     private static final String ERROR_MSG = "ImageServlet error : {}";
     public static final String PARAMETER_RESOURCE_TYPE = "resource_type";
@@ -112,8 +115,8 @@ public class ImageServlet extends HttpServlet
                     }
                     catch( IOException ex )
                     {
-                        LOGGER.error( "ImageServlet error", ex );
-                        throw new AppException( ERROR_MSG, ex );
+                        // the browser closed the connection
+                        LOGGER.debug( "The image could not be sent: {}", ex.getClass( ).getName( ) );
                     }
                 }
                 else
@@ -124,8 +127,8 @@ public class ImageServlet extends HttpServlet
 					try {
 						strImageUrl = AppPathService.getAbsolutePathFromRelativePath( relativePath);
 					} catch (PathNotFoundException e) {
-						LOGGER.error("Image not found in path: {}.", relativePath, e);
-						throw new AppException("Image not found at path: " + relativePath, e);
+						DEFAULT_IMAGE_ERRORS.error( "path", "The default image is not found in path: " + relativePath, e );
+						throw new AppException( "Image not found at path: " + relativePath, e, false );
 					} 
                     response.setContentType( sc.getMimeType( strImageUrl ) );
 
@@ -144,10 +147,15 @@ public class ImageServlet extends HttpServlet
                         }
 
                     }
+                    catch( FileNotFoundException ex )
+                    {
+                        DEFAULT_IMAGE_ERRORS.error( "file", "The default image cannot be read: " + relativePath, ex );
+                        throw new AppException( ERROR_MSG, ex, false );
+                    }
                     catch( IOException ex )
                     {
-                        LOGGER.error( "ImageServlet error", ex );
-                        throw new AppException( ERROR_MSG, ex );
+                        // the browser closed the connection
+                        LOGGER.debug( "The default image could not be sent: {}", ex.getClass( ).getName( ) );
                     }
                 }
             }

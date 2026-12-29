@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.util.mvc.utils;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.View;
@@ -73,6 +74,7 @@ public final class MVCUtils
     private static final String PREFIX_VIEW = "view_";
     private static final String PREFIX_ACTION = "action_";
     private static Logger _logger = LogManager.getLogger( "lutece.mvc" );
+    private static final RepeatedErrorLog UNKNOWN_NAMES = new RepeatedErrorLog( _logger );
     private static final RepeatedErrorLog REPEATED_ERRORS = new RepeatedErrorLog( _logger );
     
     /**
@@ -209,7 +211,7 @@ public final class MVCUtils
                 }
             }
 
-            _logger.warn( "MVC controller - No method found to process view : '{}'", strView );
+            logUnknown( "view", strView, methods );
         }
 
         return null;
@@ -240,10 +242,28 @@ public final class MVCUtils
                 }
             }
 
-            _logger.warn( "MVC controller - No method found to process action : '{}'", strAction );
+            logUnknown( "action", strAction, methods );
         }
 
         return null;
+    }
+
+    /**
+     * Logs a view or an action that the controller does not have: the visitor can cause it at will, or a page has a broken link
+     *
+     * @param strKind
+     *            view or action
+     * @param strName
+     *            the name received
+     * @param methods
+     *            the methods of the controller
+     */
+    private static void logUnknown( String strKind, String strName, Method [ ] methods )
+    {
+        String strController = methods.length == 0 ? "unknown" : methods [0].getDeclaringClass( ).getName( );
+        _logger.debug( "MVC controller {} - No method found to process the {} : '{}'", strController, strKind, LoggedName.of( strName ) );
+        UNKNOWN_NAMES.warnWithoutException( strController + "." + strKind, "MVC controller " + strController + " - No method found to process a requested "
+                + strKind + ": a page has a wrong link, or the request is forged" );
     }
 
     /**

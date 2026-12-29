@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.upload;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,6 +59,7 @@ import jakarta.servlet.http.HttpServletResponse;
 public class UploadServlet extends AbstractSiteMultipartServlet
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog UNKNOWN_HANDLERS = new RepeatedErrorLog( LOGGER );
     private static final long serialVersionUID = 1L;
     private static final String JSON_FILE_SIZE = "fileSize";
     private static final String JSON_FILE_NAME = "fileName";
@@ -110,7 +112,7 @@ public class UploadServlet extends AbstractSiteMultipartServlet
         }
         else
         {
-            LOGGER.error( "No handler found, removing temporary files" );
+            UNKNOWN_HANDLERS.warnWithoutException( "handler", "Asynchronous upload: no handler takes the files of a request, they are removed" );
 
             for ( var fileItem : listFileItems )
             {

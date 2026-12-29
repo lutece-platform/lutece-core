@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.file.implementation;
 
+import java.security.InvalidKeyException;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.file.ExpiredLinkException;
 import fr.paris.lutece.portal.service.file.IFileDownloadUrlService;
 import fr.paris.lutece.portal.service.security.RsaService;
@@ -71,6 +73,7 @@ import fr.paris.lutece.util.url.UrlItem;
 public class DefaultFileDownloadService implements IFileDownloadUrlService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog KEY_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final long serialVersionUID = 1L;
 
     // parameters
@@ -303,6 +306,11 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
             String unescapedUrlParam = StringEscapeUtils.unescapeHtml4( strEncryptedDataParam );
             String strDecryptedData = RsaService.decryptRsa( unescapedUrlParam );
             return getDecryptedData( strDecryptedData );
+        }
+        catch( InvalidKeyException e )
+        {
+            KEY_ERRORS.errorWithoutMessages( "key", "The private RSA key of the site cannot be used: no file can be downloaded by its link", e );
+            return null;
         }
         catch( GeneralSecurityException | IllegalArgumentException | IndexOutOfBoundsException e )
         {

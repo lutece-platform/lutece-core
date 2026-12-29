@@ -54,7 +54,7 @@ public class RequestBodyResolver extends AbstractParameterResolver {
         // Validate the body content
         if (isEmptyBody(requestBody)) {
             if (annotation.required()) {
-                _logger.error("Required request body is empty for parameter '{}'", paramName);
+                _logger.debug("Required request body is empty for parameter '{}'", paramName);
                 throw new MissingRequestValueException(
                     String.format("Request body is empty but required for parameter '%s'", paramName), 
                     paramName, 
@@ -80,7 +80,8 @@ public class RequestBodyResolver extends AbstractParameterResolver {
         try (BufferedReader reader = request.getReader()) {
             return reader.lines().collect(Collectors.joining(System.lineSeparator()));
         } catch (IOException e) {
-            _logger.error("Error reading request body", e );
+            // the client closed the connection
+            _logger.debug("Error reading request body: {}", e.getClass().getName());
             throw new IllegalArgumentException("Error reading request body", e);
         }
     }

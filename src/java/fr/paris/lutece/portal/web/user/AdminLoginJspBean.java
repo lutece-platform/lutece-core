@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.user;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
@@ -104,6 +105,7 @@ public class AdminLoginJspBean implements Serializable
 {
     private static final Logger LOGGER = LogManager.getLogger( );
     private static final RepeatedErrorLog LOGIN_ERRORS = new RepeatedErrorLog( LOGGER );
+    private static final RepeatedErrorLog UNTRUSTED_HOSTS = new RepeatedErrorLog( LOGGER );
 
     /**
      * Serial version UID
@@ -763,8 +765,8 @@ public class AdminLoginJspBean implements Serializable
      */
     private static void logUntrustedHost( HttpServletRequest request )
     {
-        LOGGER.error( "Mail not sent: set lutece.base.url, or list the host {} in lutece.security.allowedHosts, to build the links of the mails",
-                SecurityUtil.logForgingProtect( request.getServerName( ) ) );
+        UNTRUSTED_HOSTS.warnWithoutException( "host", "Mail not sent: set lutece.base.url, or list the host " + LoggedName.of( request.getServerName( ) )
+                + " in lutece.security.allowedHosts, to build the links of the mails" );
     }
 
     /**
@@ -908,7 +910,11 @@ public class AdminLoginJspBean implements Serializable
 
         String strLoginUrl = AdminAuthenticationService.getInstance( ).getLoginPageUrl( );
 
-        _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_CONNECT, CONSTANT_ACTION_DOLOGOUT, user, null, CONSTANT_BO );
+        // a request without a connected user logs nobody out
+        if ( user != null )
+        {
+            _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_CONNECT, CONSTANT_ACTION_DOLOGOUT, user, null, CONSTANT_BO );
+        }
 
         // The logout Clear-Site-Data header wipes the browser localStorage. Carry the non-sensitive UI preferences
         // (theme mode, read direction) through the redirect so the landing page can re-seed them. Values are

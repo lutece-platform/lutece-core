@@ -1,5 +1,6 @@
 package fr.paris.lutece.portal.util.mvc.binding;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.Logger;
 
 import fr.paris.lutece.portal.util.mvc.utils.MVCUtils;
@@ -18,6 +19,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public class BindingResultManager {
 
     private static final Logger _logger = MVCUtils.getLogger( );
+    private static final RepeatedErrorLog UNCONSUMED_ERRORS = new RepeatedErrorLog( _logger );
 
     @Inject
     private HttpServletRequest request;
@@ -33,11 +35,12 @@ public class BindingResultManager {
 
         if (bindingResult.hasUnconsumedErrors()) {
 
-        	_logger.warn(
-                "The request [{}] produced binding or validation errors but BindingResult was not consumed. " +
-                    "This usually means that you forgot to check BindingResult for errors.",
-                new Object[]{request.getRequestURI()}
-            );
+            // the repeated ones are counted by method: a visitor can cause them at will
+            Object failed = request.getAttribute( ServletParameterBinder.ATTRIBUTE_FAILED_BINDING );
+            String strMethod = failed == null ? "validation of the parameters" : failed.toString( );
+            _logger.debug( "The request [{}] produced binding or validation errors but BindingResult was not consumed.", request.getRequestURI( ) );
+            UNCONSUMED_ERRORS.warnWithoutException( strMethod, "A request produced binding or validation errors but BindingResult was not consumed (" + strMethod
+                    + "): the method has run with default values. This usually means that you forgot to check BindingResult for errors." );
 
         }
 

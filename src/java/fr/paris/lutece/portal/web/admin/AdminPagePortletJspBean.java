@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.admin;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,10 +80,10 @@ import fr.paris.lutece.util.url.UrlItem;
 public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog PORTLET_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final long serialVersionUID = -7578155683931873195L;
     // Right
     public static final String RIGHT_MANAGE_ADMIN_SITE = "CORE_ADMIN_SITE";
-    private static final String MSG_ERROR_PORTLET = "Error looking for portlet with id {}";
     private static final String PROPERTY_MESSAGE_WARNING_PORTLET_ALIAS = "portal.site.message.warningPortletAlias";
     private static final String PROPERTY_MESSAGE_CONFIRM_REMOVE_PORTLET = "portal.site.message.confirmRemovePortlet";
     private static final String MESSAGE_CANNOT_REMOVE_PORTLET = "portal.site.message.cannotRemovePortlet";
@@ -206,7 +207,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
+            PORTLET_ERRORS.warnWithoutException( "portlet", "The portlet " + nPortletId + " cannot be read: " + RepeatedErrorLog.describe( e ), e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {
@@ -276,7 +277,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
+            PORTLET_ERRORS.warnWithoutException( "portlet", "The portlet " + nPortletId + " cannot be read: " + RepeatedErrorLog.describe( e ), e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {
@@ -337,7 +338,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
+            PORTLET_ERRORS.warnWithoutException( "portlet", "The portlet " + nPortletId + " cannot be read: " + RepeatedErrorLog.describe( e ), e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {
@@ -399,7 +400,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
+            PORTLET_ERRORS.warnWithoutException( "portlet", "The portlet " + nPortletId + " cannot be read: " + RepeatedErrorLog.describe( e ), e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {
@@ -471,7 +472,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NullPointerException e )
         {
-            LOGGER.error( MSG_ERROR_PORTLET, nPortletId, e );
+            PORTLET_ERRORS.warnWithoutException( "portlet", "The portlet " + nPortletId + " cannot be read: " + RepeatedErrorLog.describe( e ), e );
         }
         if ( portlet == null || portlet.getId( ) != nPortletId )
         {

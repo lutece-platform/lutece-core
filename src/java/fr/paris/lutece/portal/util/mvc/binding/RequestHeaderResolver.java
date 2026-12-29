@@ -83,7 +83,7 @@ private static final String ERROR_REQUIRED_HEADER = "The header '%s' is required
 
             // Check if header is required
             if (annotation.required() && annotation.defaultValue().equals(MVCUtils.DEFAULT_NONE)) {
-                _logger.error(LOG_REQUIRED_MISSING, headerName, targetType.getName());
+                _logger.debug(LOG_REQUIRED_MISSING, headerName, targetType.getName());
                 throw new MissingRequestValueException(String.format(ERROR_REQUIRED_HEADER, headerName), headerName, targetType.getName());
             }
             // Use default value if specified
