@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.user;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUser;
@@ -102,6 +103,7 @@ import jakarta.servlet.http.HttpSession;
 public class AdminLoginJspBean implements Serializable
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog LOGIN_ERRORS = new RepeatedErrorLog( LOGGER );
 
     /**
      * Serial version UID
@@ -486,7 +488,8 @@ public class AdminLoginJspBean implements Serializable
         }
         catch( LoginException ex )
         {
-            LOGGER.error( "Error during connection for user access code :{}", SecurityUtil.logForgingProtect( strAccessCode ), ex );
+            // what is typed in the field of the login is not written: it may be a password or an address
+            LOGIN_ERRORS.errorWithoutMessages( "login", "A back office login could not be done", ex );
 
             return AdminMessageService.getMessageUrl( request, Messages.MESSAGE_AUTH_FAILURE, strLoginUrl, AdminMessage.TYPE_STOP );
         }

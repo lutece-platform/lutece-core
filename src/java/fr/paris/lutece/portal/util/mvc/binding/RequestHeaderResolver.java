@@ -95,7 +95,7 @@ private static final String ERROR_REQUIRED_HEADER = "The header '%s' is required
             return null;
         }
 
-        _logger.debug(LOG_FOUND_VALUES, rawValues.length, headerName, String.join(", ", rawValues));
+        _logger.debug(LOG_FOUND_VALUES, rawValues.length, headerName);
         return rawValues;
     }
     

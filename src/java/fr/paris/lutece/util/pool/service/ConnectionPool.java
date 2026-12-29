@@ -109,9 +109,22 @@ public class ConnectionPool implements DataSource
                 : DEFAULT_CHECK_VALID_CONNECTION_SQL;
 
         String lf = System.getProperty( "line.separator" );
-        _logger.debug( "{} url={}{} user= {}{} initconns= {}{} maxConns={}{} logintimeout={}", lf, strUrl, lf, _strUser, lf,
+        // neither the user nor the parameters of the URL, which may hold a password
+        _logger.debug( "{} url={}{} initconns= {}{} maxConns={}{} logintimeout={}", lf, withoutParameters( strUrl ), lf,
                 nInitConns, lf, _nMaxConns, lf, _nTimeOut );
         _logger.debug( ( ) -> getStats( ) );
+    }
+
+    /**
+     * Removes from a JDBC URL its parameters and its user information
+     *
+     * @param strUrl
+     *            the URL
+     * @return the URL without them
+     */
+    static String withoutParameters( String strUrl )
+    {
+        return strUrl == null ? "" : strUrl.replaceFirst( "[^:/]+/[^@]*@|(?<=//).*@", "" ).replaceFirst( "[?;].*$", "" );
     }
 
     /**
@@ -133,7 +146,7 @@ public class ConnectionPool implements DataSource
             {
                 // the database may not be reachable yet: the pool is created anyway, the connections are opened on demand. The startup
                 // waits for the database (AppInit) and logs the failure.
-                _logger.warn( "The initial connections of the pool could not be opened: {}", e.getMessage( ) );
+                _logger.warn( "The initial connections of the pool could not be opened: {}, SQLState {}, code {}", e.getClass( ).getName( ), e.getSQLState( ), e.getErrorCode( ) );
                 return;
             }
         }

@@ -39,6 +39,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -100,6 +102,7 @@ public class SecurityTokenHandler
     public static final String METHOD_POST = "POST";
     public static final String HEADER_ALLOW = "Allow";
     private static final String HEADER_REFERER = "Referer";
+    private static final Pattern PATTERN_LOGGED_NAME = Pattern.compile( "[A-Za-z0-9._-]{1,100}" );
     private static final String SEPARATOR_ALLOWED = ":";
     private static final Logger _logger = LogManager.getLogger( "lutece.security" );
     private static final String ATTRIBUTE_GET_ACTION_REFUSED = SecurityTokenHandler.class.getName( ) + "_GET_ACTION_REFUSED";
@@ -342,8 +345,8 @@ public class SecurityTokenHandler
         GetActionPolicy policy = getGetActionPolicy( request );
         if ( GetActionPolicy.LOG.equals( policy ) || GetActionPolicy.REFUSE.equals( policy ) )
         {
-            _logger.warn( MESSAGE_GET_ACTION, request.getMethod( ), MVCUtils.getAction( request ), getControllerName( request ),
-                    request.getHeader( HEADER_REFERER ), policy.name( ).toLowerCase( Locale.ROOT ) );
+            _logger.warn( MESSAGE_GET_ACTION, request.getMethod( ), loggedName( MVCUtils.getAction( request ) ), loggedController( request ),
+                    loggedReferer( request ), policy.name( ).toLowerCase( Locale.ROOT ) );
         }
         boolean bRefused = GetActionPolicy.REFUSE.equals( policy );
         request.setAttribute( ATTRIBUTE_GET_ACTION_REFUSED, bRefused );
@@ -425,8 +428,53 @@ public class SecurityTokenHandler
      */
     public void logInvalidToken( HttpServletRequest request )
     {
-        _logger.warn( MESSAGE_INVALID_TOKEN, request.getMethod( ), MVCUtils.getAction( request ), getControllerName( request ),
-                request.getHeader( HEADER_REFERER ) );
+        _logger.warn( MESSAGE_INVALID_TOKEN, request.getMethod( ), loggedName( MVCUtils.getAction( request ) ), loggedController( request ),
+                loggedReferer( request ) );
+    }
+
+    /**
+     * @param strName
+     *            a name that comes from the request
+     * @return the name when it can be the one of an action, a fixed text otherwise
+     */
+    static String loggedName( String strName )
+    {
+        return strName == null || PATTERN_LOGGED_NAME.matcher( strName ).matches( ) ? strName : "invalid name";
+    }
+
+    /**
+     * @param request
+     *            the request
+     * @return the controller to write in the log: the page name of an XPage comes from the request
+     */
+    private String loggedController( HttpServletRequest request )
+    {
+        String strController = getControllerName( request );
+        return strController != null && strController.equals( request.getParameter( PARAMETER_PAGE ) ) ? loggedName( strController ) : strController;
+    }
+
+    /**
+     * @param request
+     *            the request
+     * @return the path of the referer, without its parameters, which may hold a key or what a user typed
+     */
+    static String loggedReferer( HttpServletRequest request )
+    {
+        String strReferer = request.getHeader( HEADER_REFERER );
+
+        if ( strReferer == null )
+        {
+            return null;
+        }
+
+        try
+        {
+            return new URI( strReferer.replaceFirst( "[?#;].*$", "" ) ).getRawPath( );
+        }
+        catch( URISyntaxException e )
+        {
+            return "invalid";
+        }
     }
 
     private String getControllerName( HttpServletRequest request )

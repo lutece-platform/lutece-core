@@ -930,7 +930,7 @@ public final class AdminUserService
     public static void updateLargeSecurityParameter( String strParameterKey, String strValue )
     {
         DatastoreService.setDataValue( PluginService.getCore( ).getName( ) + CONSTANT_UNDERSCORE + strParameterKey, strValue );
-        LOGGER.debug( "Large security parameter {} set to {}", strParameterKey, strValue );
+        LOGGER.debug( "Large security parameter {} set, {} character(s)", strParameterKey, StringUtils.length( strValue ) );
     }
 
     /**

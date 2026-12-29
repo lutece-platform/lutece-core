@@ -1,5 +1,6 @@
 package fr.paris.lutece.portal.util.mvc.binding;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -102,7 +103,7 @@ public class RequestParamResolver extends AbstractParameterResolver {
 
             return null;
         }
-        _logger.debug(LOG_FOUND_VALUES, rawValues.length, paramName, String.join(", ", rawValues));
+        _logger.debug(LOG_FOUND_VALUES, rawValues.length, paramName);
         return rawValues;
     }
     /**
@@ -164,23 +165,21 @@ public class RequestParamResolver extends AbstractParameterResolver {
 
         if (values != null && values.length > 0) {
             try {
-                _logger.debug("Converting map entry key '{}' to type '{}'", key, keyValueTypes[0].getName());
+                _logger.debug("Converting a map entry key to type '{}'", keyValueTypes[0].getName());
                 ResolverResult<?>  convertedKey = convertValue(key, keyValueTypes[0], key);
 
-                _logger.debug("Converting map entry value '{}' to type '{}'",
-                           values[0], keyValueTypes[1].getName());
+                _logger.debug("Converting a map entry value to type '{}'", keyValueTypes[1].getName());
                 ResolverResult<?>  convertedValue = convertValue(values[0], keyValueTypes[1], key);
                 if (convertedKey.getErrors() == null && convertedValue.getErrors() == null) {
                     result.put(convertedKey.getValue(), convertedValue.getValue( ));
-                	_logger.debug(LOG_CONVERT_SUCCESS, convertedKey.getValue());
-	                _logger.debug(LOG_CONVERT_SUCCESS, convertedValue.getValue());
+                	_logger.debug(LOG_CONVERT_SUCCESS);
 	            }else {
-	                _logger.warn("Failed to convert map entry key '{}' with value '{}'", key, values[0]);
+	                _logger.debug("Failed to convert an entry of the map parameter with the prefix '{}'", actualPrefix);
 	                errors.addAll(convertedKey.getErrors());
 					errors.addAll(convertedValue.getErrors());
 				} 
             } catch (Exception e) {
-                _logger.error("Failed to convert map entry key '{}' with value '{}'", key, values[0], e);
+                _logger.error("Failed to convert an entry of the map parameter with the prefix '{}'", actualPrefix, RepeatedErrorLog.withoutMessages(e));
             }
         }
     }

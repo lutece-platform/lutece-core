@@ -41,6 +41,7 @@ import org.junit.jupiter.api.Test;
 import fr.paris.lutece.test.LuteceTestCase;
 import jakarta.mail.MessagingException;
 import jakarta.mail.SendFailedException;
+import jakarta.mail.internet.AddressException;
 
 /**
  * The logs name a mail without its addresses nor its subject
@@ -66,5 +67,12 @@ public class MailLogTest extends LuteceTestCase
         String strFailure = MailLog.describe( new SendFailedException( "Invalid Addresses", cause ) );
         assertEquals( "SendFailedException : Invalid Addresses / MessagingException : 550 5.1.1 <[address]>: Recipient address rejected", strFailure );
         assertFalse( strFailure.contains( "example.org" ) );
+    }
+
+    @Test
+    public void testAnAddressThatCannotBeReadIsNotWritten( )
+    {
+        String strFailure = MailLog.describe( new AddressException( "Missing final '@domain'", "Junit Canary canary.example.org", 4 ) );
+        assertEquals( "AddressException : at the position 4 of the address", strFailure );
     }
 }

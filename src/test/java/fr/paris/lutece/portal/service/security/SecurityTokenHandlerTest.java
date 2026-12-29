@@ -548,4 +548,15 @@ public class SecurityTokenHandlerTest extends LuteceTestCase
             return null;
         }
     }
+
+    @Test
+    public void testTheLogHoldsNoTextOfTheRequest( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        assertNull( SecurityTokenHandler.loggedReferer( request ) );
+        request.addHeader( "Referer", "https://junit.example.org/jsp/site/Portal.jsp?page=junit&key=canary#canary" );
+        assertEquals( "/jsp/site/Portal.jsp", SecurityTokenHandler.loggedReferer( request ) );
+        assertEquals( "doSave", SecurityTokenHandler.loggedName( "doSave" ) );
+        assertEquals( "invalid name", SecurityTokenHandler.loggedName( "canary\ncanary" ) );
+    }
 }

@@ -58,7 +58,7 @@ public class ModelAttributeResolver implements ParameterResolver {
 	                        try {
 	                        	BeanUtil.getEnhancedBean(LocalVariables.getLocale( )).setProperty(instance, propertyName, values);
 	                        } catch (Exception e) {
-	                        	_logger.debug("Error assigning property '{}' with values '{}'", propertyName, values, e);
+	                        	_logger.debug("Error assigning a property of the type {}: {}", type.getName(), e.getClass().getName());
 	                        	errors.add( new BindingErrorImpl(propertyName, e.getMessage(), Arrays.toString(values)));
 	                        }
 	                    }

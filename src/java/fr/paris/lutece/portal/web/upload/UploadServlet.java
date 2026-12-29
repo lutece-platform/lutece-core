@@ -119,7 +119,7 @@ public class UploadServlet extends AbstractSiteMultipartServlet
         }
 
         String strResultJson = objectMapper.writeValueAsString( mapJson );
-        LOGGER.debug( "Aysnchronous upload : {}", strResultJson );
+        LOGGER.debug( "Asynchronous upload: {} file(s) received, answer of {} character(s)", listFileItems.size( ), strResultJson.length( ) );
 
         response.setContentType( JSON_UTF8_CONTENT_TYPE );
         response.getWriter( ).print( strResultJson );

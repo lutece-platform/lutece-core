@@ -300,7 +300,7 @@ public class XPageAppService extends ContentService
         {
             application = getApplicationInstance( entry );
             session.setAttribute( strAttribute, application );
-            LOGGER.debug( "New XPage instance of {} created and attached to session {}", entry.getClassName( ), session );
+            LOGGER.debug( "New XPage instance of {} created and attached to the session", entry.getClassName( ) );
         }
 
         return application;

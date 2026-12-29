@@ -62,15 +62,15 @@ public abstract class AbstractParameterResolver implements ParameterResolver {
     protected static final String LOG_REQUIRED_MISSING = "Required parameter '{}' of type '{}' is missing";
     protected static final String LOG_DEFAULT_VALUE = "Using default value '{}' for parameter '{}'";
     protected static final String LOG_TYPE_DEFAULT = "Returning type default value for parameter '{}': {}";
-    protected static final String LOG_FOUND_VALUES = "Found {} values for parameter '{}': {}";
+    protected static final String LOG_FOUND_VALUES = "Found {} values for parameter '{}'";
     protected static final String LOG_ARRAY_PARAM = "Resolving array parameter '{}' with component type '{}'";
     protected static final String LOG_COLLECTION_PARAM = "Resolving collection parameter '{}' of type '{}'";
     protected static final String LOG_MAP_PARAM = "Resolving map parameter '{}' of type '{}'";
     protected static final String LOG_SINGLE_VALUE = "Converting single value for parameter '{}'";
-    protected static final String LOG_CONVERT_FAIL = "Failed to convert '{}' to '{}' for {}";
+    protected static final String LOG_CONVERT_FAIL = "Failed to convert a value to '{}' for {}";
     protected static final String LOG_INSTANTIATION_FAIL = "Could not instantiate {} type '{}', falling back to default implementation";
-    protected static final String LOG_CONVERT_VALUE = "Converting value [{}] '{}' to type '{}'";
-    protected static final String LOG_CONVERT_SUCCESS = "Successfully converted to: {}";
+    protected static final String LOG_CONVERT_VALUE = "Converting value [{}] to type '{}'";
+    protected static final String LOG_CONVERT_SUCCESS = "Successfully converted";
     protected static final String LOG_DEFAULT_INSTEAD = "Using default value instead: {}";
     
     /**
@@ -87,7 +87,7 @@ public abstract class AbstractParameterResolver implements ParameterResolver {
     		T result= (T) convertUtils.convert(rawValue, targetType);
         	return ResolverResult.success(result);
     	}catch(ConversionException e) {
-			_logger.debug("Error converting value '{}' to type '{}': {}", rawValue, targetType.getName(), e.getMessage(), e);
+			_logger.debug("Error converting a value to type '{}': {}", targetType.getName(), e.getClass().getName());
             T defaultValue = handleError(targetType, rawValue, e);
 			return ResolverResult.failed(defaultValue, new BindingErrorImpl(paramName, e.getMessage(), rawValue));
 		}
@@ -110,13 +110,13 @@ public abstract class AbstractParameterResolver implements ParameterResolver {
 	    for (int i = 0; i < rawValues.length; i++) {
 	        String rawValue = rawValues[i];
 	        
-	            _logger.debug(LOG_CONVERT_VALUE, i, rawValue, componentType.getName());
+	            _logger.debug(LOG_CONVERT_VALUE, i, componentType.getName());
 	            ResolverResult<?> result  = convertValue(rawValue, componentType, paramName);
 	            if (result.getErrors() == null) {
 		            convertedValues.add(result.getValue());
-	                _logger.debug(LOG_CONVERT_SUCCESS, result.getValue());
+	                _logger.debug(LOG_CONVERT_SUCCESS);
 	            }else {
-	                _logger.warn(LOG_CONVERT_FAIL, rawValue, componentType.getName(), "array parameter '" + paramName + "'");
+	                _logger.debug(LOG_CONVERT_FAIL, componentType.getName(), "array parameter '" + paramName + "'");
 					errors.addAll(result.getErrors());
 				} 
 	        
@@ -166,13 +166,13 @@ public abstract class AbstractParameterResolver implements ParameterResolver {
 
         for (int i = 0; i < rawValues.length; i++) {
             String rawValue = rawValues[i];
-                _logger.debug(LOG_CONVERT_VALUE, i, rawValue, elementType.getName());
+                _logger.debug(LOG_CONVERT_VALUE, i, elementType.getName());
                 ResolverResult<?> result = convertValue(rawValue, elementType, paramName);
                 if (result.getErrors() == null) {
                     collection.add(result.getValue());
-                    _logger.debug(LOG_CONVERT_SUCCESS, result.getValue());
+                    _logger.debug(LOG_CONVERT_SUCCESS);
                 } else {
-                    _logger.warn(LOG_CONVERT_FAIL, rawValue, elementType.getName(), "collection");
+                    _logger.debug(LOG_CONVERT_FAIL, elementType.getName(), "collection parameter '" + paramName + "'");
 					errors.addAll(result.getErrors());
                 }    
         }

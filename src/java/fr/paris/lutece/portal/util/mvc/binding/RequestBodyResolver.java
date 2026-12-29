@@ -143,8 +143,9 @@ public class RequestBodyResolver extends AbstractParameterResolver {
             return convertValue(requestBody, targetType, paramName);
 
         } catch (Exception e) {
-            _logger.error("Error deserializing request body to type '{}' for parameter '{}': {}", 
-                        targetType.getName(), paramName, e.getMessage(), e);
+            // the message of the parser may quote the content: it is only given to the caller, in the BindingResult
+            _logger.debug("Error deserializing request body to type '{}' for parameter '{}': {}",
+                        targetType.getName(), paramName, e.getClass().getName());
             
             String errorMessage = String.format("Error deserializing request body to type '%s'", targetType.getName());
             T defaultValue = handleError(targetType, requestBody, e);

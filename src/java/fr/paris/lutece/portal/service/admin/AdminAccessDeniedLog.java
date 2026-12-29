@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.admin;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -59,7 +60,7 @@ public final class AdminAccessDeniedLog
     }
 
     /**
-     * Logs a refused back office request
+     * Logs a refused back office request, with the class and the place of the refusal. Its message is not written, it may hold what identifies a person.
      *
      * @param request
      *            the request (forwarded to the error page)
@@ -70,7 +71,7 @@ public final class AdminAccessDeniedLog
     {
         AdminUser user = AdminAuthenticationService.getInstance( ).getRegisteredUser( request );
         LOGGER.warn( "Back office request refused ({}) : user {}, {} {} : {}", kind( refusal ), ( user != null ) ? user.getAccessCode( ) : NO_USER,
-                request.getMethod( ), getRequestedPath( request ), ( refusal != null ) ? refusal.getMessage( ) : null );
+                request.getMethod( ), getRequestedPath( request ), ( refusal != null ) ? RepeatedErrorLog.describe( refusal ) : null );
     }
 
     /**

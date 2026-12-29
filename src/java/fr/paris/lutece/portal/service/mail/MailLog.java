@@ -38,6 +38,7 @@ import java.util.regex.Pattern;
 import org.apache.commons.lang3.StringUtils;
 
 import jakarta.mail.MessagingException;
+import jakarta.mail.internet.AddressException;
 
 /**
  * What the logs and the daemons screen of the back office say of a mail: neither its addresses nor its subject
@@ -65,7 +66,8 @@ final class MailLog
     }
 
     /**
-     * Describes a failure: the class and the message of the exception and of its causes, the addresses being masked
+     * Describes a failure: the class and the message of the exception and of its causes, the addresses being masked. The message of an
+     * address that cannot be read is not written: it may hold the name of the recipient or an address without its @.
      *
      * @param e
      *            the exception
@@ -78,8 +80,9 @@ final class MailLog
 
         for ( int i = 0; t != null && i < MAX_CAUSES; i++ )
         {
-            sb.append( i == 0 ? "" : " / " ).append( t.getClass( ).getSimpleName( ) ).append( " : " )
-                    .append( PATTERN_ADDRESS.matcher( String.valueOf( t.getMessage( ) ) ).replaceAll( "[address]" ).trim( ) );
+            sb.append( i == 0 ? "" : " / " ).append( t.getClass( ).getSimpleName( ) ).append( " : " ).append( t instanceof AddressException
+                    ? "at the position " + ( (AddressException) t ).getPos( ) + " of the address"
+                    : PATTERN_ADDRESS.matcher( String.valueOf( t.getMessage( ) ) ).replaceAll( "[address]" ).trim( ) );
             t = t instanceof MessagingException ? ( (MessagingException) t ).getNextException( ) : t.getCause( );
         }
 
