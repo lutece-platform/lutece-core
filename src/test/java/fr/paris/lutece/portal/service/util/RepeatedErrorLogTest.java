@@ -170,6 +170,16 @@ public class RepeatedErrorLogTest extends LuteceTestCase
             assertEquals( 0, errors.end( "oneMore0" ) );
             errors.error( KEY + 0, MESSAGE, new IllegalStateException( ) );
             assertTrue( errors.end( KEY + 0 ) == 2, "a known key is still counted" );
+
+            for ( int i = 1; i < 100; i++ )
+            {
+                errors.end( KEY + i );
+            }
+            for ( int i = 0; i < 101; i++ )
+            {
+                errors.error( KEY + i, MESSAGE, new IllegalStateException( ) );
+            }
+            assertEquals( 2, log.messages( Level.WARN ).stream( ).filter( s -> s.contains( "repeated errors are followed" ) ).count( ), "a second saturation is told" );
         }
     }
 

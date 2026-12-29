@@ -50,11 +50,13 @@ import org.apache.logging.log4j.Logger;
  * written at the DEBUG level, without the stack.
  * <p>
  * The key names the condition. It is a constant of the code or the identifier of a component: never a value received in a request. The number of keys is
- * bounded, beyond it every error is written. Not to be used for the security rejections, which may come from different sources.
+ * bounded, beyond it the errors are counted together by level and cause. Not to be used for the security rejections, which may come from different sources.
  */
 public final class RepeatedErrorLog
 {
     private static final int MAX_KEYS = 100;
+    /** The number of free keys that ends a saturation, so that a number of keys around the limit does not tell it each time */
+    private static final int FREE_KEYS = 10;
     /** The errors that come when MAX_KEYS keys are already followed are counted together under this key */
     private static final String KEY_OTHERS = RepeatedErrorLog.class.getName( ) + ".others";
     private static final String LUTECE_PACKAGE = "fr.paris.lutece.";
@@ -230,7 +232,7 @@ public final class RepeatedErrorLog
         Throwable root = ExceptionUtils.getRootCause( t );
         String strCause = t == null ? "" : ( root == null ? t : root ).getClass( ).getName( );
         Condition [ ] occurrence = new Condition [ 1];
-        _mapConditions.compute( bOwnKey ? strKey : KEY_OTHERS, ( key, previous ) -> {
+        _mapConditions.compute( bOwnKey ? strKey : KEY_OTHERS + level, ( key, previous ) -> {
             Map<String, Condition> mapCauses = previous == null ? new HashMap<>( ) : previous;
             occurrence [0] = mapCauses.compute( strCause, ( cause, last ) -> last == null ? new Condition( 1, lNow, true ) : last.next( lNow ) );
             return mapCauses;
@@ -272,6 +274,12 @@ public final class RepeatedErrorLog
     public long end( String strKey )
     {
         Map<String, Condition> mapCauses = _mapConditions.remove( strKey );
+        if ( _bSaturated.get( ) && _mapConditions.keySet( ).stream( ).filter( key -> !key.startsWith( KEY_OTHERS ) ).count( ) < MAX_KEYS - FREE_KEYS )
+        {
+            // there is room again: a next saturation is told, and counted from the start
+            _mapConditions.keySet( ).removeIf( key -> key.startsWith( KEY_OTHERS ) );
+            _bSaturated.set( false );
+        }
         return mapCauses == null ? 0 : mapCauses.values( ).stream( ).mapToLong( condition -> condition._nCount ).sum( );
     }
 
