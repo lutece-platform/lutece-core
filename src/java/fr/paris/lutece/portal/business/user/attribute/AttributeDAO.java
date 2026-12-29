@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.business.user.attribute;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import org.apache.logging.log4j.LogManager;
@@ -55,6 +56,7 @@ import java.util.Locale;
 public class AttributeDAO implements IAttributeDAO
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog TYPE_ERRORS = new RepeatedErrorLog( LOGGER );
     // NEW POSITION
     private static final String SQL_QUERY_NEW_POSITION = "SELECT MAX(attribute_position)" + " FROM core_attribute ";
 
@@ -131,7 +133,7 @@ public class AttributeDAO implements IAttributeDAO
                 }
                 catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    LOGGER.error( "The type of the attribute {} of the admin users cannot be created", nIdAttribute, e );
+                    TYPE_ERRORS.error( String.valueOf( nIdAttribute ), "The type of the attribute " + nIdAttribute + " of the admin users cannot be created", e );
                 }
 
                 if ( attribute != null )
@@ -253,7 +255,7 @@ public class AttributeDAO implements IAttributeDAO
                 }
                 catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    LOGGER.error( "The type of an attribute of the admin users cannot be created", e );
+                    TYPE_ERRORS.error( "type", "The type of an attribute of the admin users cannot be created", e );
                 }
 
                 if ( attribute != null )
@@ -311,7 +313,7 @@ public class AttributeDAO implements IAttributeDAO
                 }
                 catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    LOGGER.error( "The type of an attribute of the plugin {} cannot be created", strPluginName, e );
+                    TYPE_ERRORS.error( "plugin " + strPluginName, "The type of an attribute of the plugin " + strPluginName + " cannot be created", e );
                 }
 
                 if ( attribute != null )
@@ -363,7 +365,7 @@ public class AttributeDAO implements IAttributeDAO
                 }
                 catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    LOGGER.error( "The type of an attribute of the admin users cannot be created", e );
+                    TYPE_ERRORS.error( "type", "The type of an attribute of the admin users cannot be created", e );
                 }
 
                 if ( attribute != null )

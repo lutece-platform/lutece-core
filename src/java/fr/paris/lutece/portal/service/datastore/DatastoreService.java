@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.datastore;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
 import org.apache.commons.lang3.StringUtils;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.business.datastore.DataEntity;
@@ -69,6 +70,7 @@ import javax.cache.configuration.MutableConfiguration;
 public final class DatastoreService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog TEMPLATE_KEYS = new RepeatedErrorLog( LOGGER );
     private static final RepeatedErrorLog IGNORED_WRITES = new RepeatedErrorLog( LOGGER );
     private static final String KEY_IGNORED_WRITES = "ignoredWrites";
     private static final String CACHE_SERVICE_NAME = "Datastore Cache Service";
@@ -536,7 +538,8 @@ public final class DatastoreService
 
                         if ( VALUE_MISSING.equals( strValue ) )
                         {
-                            LOGGER.warn( "Datastore Key missing : {} - Please fix to avoid performance issues.", strKey );
+                            // read at each rendering of the template: written once, then counted
+                            TEMPLATE_KEYS.warnWithoutException( "missing " + LoggedName.of( strKey ), "Datastore Key missing : " + LoggedName.of( strKey ) + " - Please fix to avoid performance issues." );
                         }
                     }
                     else
@@ -644,7 +647,8 @@ public final class DatastoreService
             strLogged = strLogged.substring( 0, LOGGED_KEY_MAX_LENGTH ) + "...";
         }
 
-        LOGGER.warn( "Datastore key not readable from a template, left unresolved : {}", strLogged );
+        // the key may come from the content of a page: all of them are counted together
+        TEMPLATE_KEYS.warnWithoutException( "not allowed", "Datastore key not readable from a template, left unresolved : " + strLogged );
     }
 
     /**

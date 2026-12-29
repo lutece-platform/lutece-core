@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.portal.service.portal;
 
+import jakarta.enterprise.inject.ResolutionException;
+import fr.paris.lutece.portal.service.util.LoggedName;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.business.style.Theme;
 import fr.paris.lutece.portal.service.content.PageData;
 import fr.paris.lutece.portal.service.database.AppConnectionService;
@@ -63,6 +66,7 @@ import jakarta.servlet.http.HttpServletResponse;
 public final class ThemesService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog THEME_ERRORS = new RepeatedErrorLog( LOGGER );
     public static final String GLOBAL_THEME = "default";
     private static final String BEAN_THEME_SERVICE = "themeService";
     private static final String COOKIE_NAME = "theme";
@@ -274,7 +278,7 @@ public final class ThemesService
         }
         catch( ThemeNotAvailableException e )
         {
-            LOGGER.warn( MESSAGE_THEME_NOT_AVAILABLE );
+            LOGGER.error( "The theme of the site is not changed to {}: there is no theme service", LoggedName.of( strGlobalTheme ) );
         }
     }
 
@@ -322,9 +326,10 @@ public final class ThemesService
         	            .select(IThemeService.class, NamedLiteral.of(BEAN_THEME_SERVICE))
         	            .get();
         }
-        catch( IllegalArgumentException | IllegalStateException e )
+        catch( IllegalArgumentException | IllegalStateException | ResolutionException e )
         {
-        	LOGGER.error("IThemeService Provider not found", e);
+        	// asked at each page: written once, then counted. The default theme is used
+        	THEME_ERRORS.error( "service", "There is no theme service, the default theme is used", e );
         	throw new ThemeNotAvailableException( );
         }
 

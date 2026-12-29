@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.page;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Enumeration;
@@ -99,6 +101,7 @@ import fr.paris.lutece.util.url.UrlItem;
 public class PageService implements IPageService, ImageResourceProvider
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog PAGE_ERRORS = new RepeatedErrorLog( LOGGER );
     // //////////////////////////////////////////////////////////////////////////
     // Variables
 
@@ -234,7 +237,8 @@ public class PageService implements IPageService, ImageResourceProvider
         }
         catch( NumberFormatException nfe )
         {
-            LOGGER.error( "PageService.getPage() : {}", nfe.getLocalizedMessage( ), nfe );
+            // the page id is checked before: the number comes from a portlet or an include. Its message may hold a value of the request
+            PAGE_ERRORS.errorWithoutMessages( "build", "The page " + LoggedName.of( strIdPage ) + " is answered as not found: one of its portlets or includes reads a wrong number", nfe );
 
             throw new PageNotFoundException( );
         }
@@ -252,7 +256,7 @@ public class PageService implements IPageService, ImageResourceProvider
             }
             catch( IOException e )
             {
-                LOGGER.error( "Error on sendRedirect for {}", strPage );
+                PAGE_ERRORS.warnWithoutException( "redirect", "The redirection of a page could not be sent: " + RepeatedErrorLog.describe( e ), e );
             }
         }
 

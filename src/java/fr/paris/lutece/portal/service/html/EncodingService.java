@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.html;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -47,6 +48,7 @@ import java.net.URLEncoder;
 public final class EncodingService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog ENCODING_ERRORS = new RepeatedErrorLog( LOGGER );
     /**
      * <b>lutece.encoding.url</b>
      */
@@ -111,7 +113,7 @@ public final class EncodingService
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( "Unknown encoding {} in the property {}, the URL is replaced by an empty text", strEncoding, strProperty, e );
+            ENCODING_ERRORS.errorWithoutException( strProperty, "Unknown encoding " + strEncoding + " in the property " + strProperty + ", the URL is replaced by an empty text", e );
         }
 
         return strEncoded;

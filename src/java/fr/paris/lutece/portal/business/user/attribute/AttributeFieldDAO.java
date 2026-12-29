@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.business.user.attribute;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.sql.DAOUtil;
@@ -52,6 +53,7 @@ import java.util.List;
 public class AttributeFieldDAO implements IAttributeFieldDAO
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog TYPE_ERRORS = new RepeatedErrorLog( LOGGER );
 
     // NEW POSITION
     private static final String SQL_QUERY_NEW_POSITION = "SELECT MAX(field_position)" + " FROM core_attribute_field ";
@@ -162,7 +164,7 @@ public class AttributeFieldDAO implements IAttributeFieldDAO
                 }
                 catch( IllegalAccessException | InstantiationException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    LOGGER.error( "The type of the attribute of the field {} cannot be created", nIdField, e );
+                    TYPE_ERRORS.error( "field", "The type of the attribute of the field " + nIdField + " cannot be created", e );
                 }
                 if ( attribute != null )
                 {

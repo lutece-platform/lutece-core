@@ -453,8 +453,7 @@ public abstract class MVCApplication implements XPageApplication
             out.print(strBody);
 
         } catch (IOException e) {
-            LOGGER.error("Error writing @ResponseBody content to response", e);
-            throw new AppException( "Error writing @ResponseBody content to response", e );
+            throw MVCUtils.responseNotWritten( getClass( ), e );
         }
     }
     /**
@@ -1102,8 +1101,7 @@ public abstract class MVCApplication implements XPageApplication
         }
         catch( IOException e )
         {
-            LOGGER.error( "An error occured while writing the downloaded data", e );
-            throw new AppException( "An error occured while writing the downloaded data", e );
+            throw MVCUtils.responseNotWritten( getClass( ), e );
         }
 
         XPage xPage = new XPage( );
@@ -1130,8 +1128,7 @@ public abstract class MVCApplication implements XPageApplication
         }
         catch( IOException e )
         {
-            LOGGER.error( "An error occured while writing the JSON response", e );
-            throw new AppException( "An error occured while writing the JSON response", e );
+            throw MVCUtils.responseNotWritten( getClass( ), e );
         }
 
         XPage xPage = new XPage( );
@@ -1158,8 +1155,7 @@ public abstract class MVCApplication implements XPageApplication
         }
         catch( IOException e )
         {
-            LOGGER.error( "An error occured while writing the XML response", e );
-            throw new AppException( "An error occured while writing the XML response", e );
+            throw MVCUtils.responseNotWritten( getClass( ), e );
         }
 
         XPage xPage = new XPage( );

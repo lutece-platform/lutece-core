@@ -86,6 +86,7 @@ import fr.paris.lutece.util.date.DateUtil;
 public class LuceneSearchEngine implements SearchEngine
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog DATE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final RepeatedErrorLog SEARCH_FAILURES = new RepeatedErrorLog( LOGGER );
     private static final String KEY_SEARCH = "search";
     private static final String KEY_NO_INDEX = "noIndex";
@@ -419,7 +420,8 @@ public class LuceneSearchEngine implements SearchEngine
                 }
                 catch( ParseException e )
                 {
-                    LOGGER.error( "Bad Date Format for indexed item \"{}\" : {}", item.getTitle( ), e.getMessage( ), e );
+                    // the title is not written: it may name a person
+                    DATE_ERRORS.warnWithoutException( String.valueOf( item.getType( ) ), "A document of the type " + item.getType( ) + " has a wrong date in the index, it is shown without its date", e );
                 }
             }
 

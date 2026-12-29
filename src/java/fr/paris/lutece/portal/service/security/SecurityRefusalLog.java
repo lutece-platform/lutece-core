@@ -84,6 +84,7 @@ public final class SecurityRefusalLog
 
     public static final String REASON_INVALID_CREDENTIALS = "invalid_credentials";
     public static final String REASON_ACCOUNT_LOCKED = "account_locked";
+    public static final String REASON_ACCOUNT_NOT_ACTIVE = "account_not_active";
     public static final String REASON_ACCOUNT_CHANGED = "account_changed";
     public static final String REASON_LOGIN_REFUSED = "login_refused";
     public static final String REASON_UNKNOWN_ACCOUNT = "unknown_account";

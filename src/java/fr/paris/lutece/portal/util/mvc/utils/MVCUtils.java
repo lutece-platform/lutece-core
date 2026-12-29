@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.util.mvc.utils;
 
+import java.io.IOException;
 import fr.paris.lutece.portal.service.util.LoggedName;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
@@ -76,6 +77,23 @@ public final class MVCUtils
     private static Logger _logger = LogManager.getLogger( "lutece.mvc" );
     private static final RepeatedErrorLog UNKNOWN_NAMES = new RepeatedErrorLog( _logger );
     private static final RepeatedErrorLog REPEATED_ERRORS = new RepeatedErrorLog( _logger );
+
+    /**
+     * Counts an answer that could not be written, and gives the exception to throw. The visitor who closes the page is not an error of the site
+     *
+     * @param controller
+     *            the class of the controller
+     * @param e
+     *            the cause
+     * @return the exception to throw
+     */
+    public static ResponseNotWrittenException responseNotWritten( Class<?> controller, IOException e )
+    {
+        REPEATED_ERRORS.warnWithoutException( "response " + controller.getName( ), "The answer of " + controller.getSimpleName( ) + " could not be written, the visitor probably closed the page: "
+                + RepeatedErrorLog.describe( e ), e );
+
+        return new ResponseNotWrittenException( "The answer could not be written", e );
+    }
     
     /**
 	 * Constant defining a value for no default - as a replacement for {@code null} which

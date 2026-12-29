@@ -405,8 +405,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
              out.close( );
 
          } catch (IOException e) {
-             LOGGER.error("Error writing @ResponseBody content to response", e);
-             throw new AppException( "Error writing @ResponseBody content to response", e );
+             throw MVCUtils.responseNotWritten( getClass( ), e );
          }
      }
     // //////////////////////////////////////////////////////////////////////////
@@ -870,8 +869,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
         }
         catch( IOException e )
         {
-            LOGGER.error( "An error occured while writing the downloaded data", e );
-            throw new AppException( "An error occured while writing the downloaded data", e );
+            throw MVCUtils.responseNotWritten( getClass( ), e );
         }
     }
 
@@ -902,8 +900,7 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
         }
         catch( IOException e )
         {
-            LOGGER.error( "An error occured while writing the downloaded data", e );
-            throw new AppException( "An error occured while writing the downloaded data", e );
+            throw MVCUtils.responseNotWritten( getClass( ), e );
         }
     }
 

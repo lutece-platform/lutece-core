@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.mailinglist;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
+import fr.paris.lutece.portal.service.util.LoggedName;
 import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -285,7 +287,7 @@ public class MailingListJspBean extends AdminFeaturesPageJspBean
 
         if ( !StringUtils.isNumeric( strMailingListId ) )
         {
-            LOGGER.error( " {} is not a valid mailing list id.", ( ) -> SecurityUtil.logForgingProtect( strMailingListId ) );
+            LOGGER.debug( "The mailing list id {} is not a number", ( ) -> LoggedName.of( strMailingListId ) );
 
             return getManageMailinglists( request );
         }
@@ -295,7 +297,14 @@ public class MailingListJspBean extends AdminFeaturesPageJspBean
 
         if ( ( mailinglist == null ) || !isMailingListAuthorized( mailinglist ) )
         {
-            LOGGER.error( "{} is not a valid mailing list id.", ( ) -> SecurityUtil.logForgingProtect( strMailingListId ) );
+            if ( mailinglist == null )
+            {
+                LOGGER.debug( "The mailing list {} does not exist", nMailingListId );
+            }
+            else
+            {
+                SecurityRefusalLog.log( SecurityRefusalLog.EVENT_ACCESS_DENIED, SecurityRefusalLog.REASON_NOT_ALLOWED, getUser( ).getAccessCode( ), request, "mailinglist:" + nMailingListId );
+            }
 
             return getManageMailinglists( request );
         }

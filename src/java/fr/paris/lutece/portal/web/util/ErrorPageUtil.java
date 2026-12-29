@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.util;
 
+import fr.paris.lutece.portal.util.mvc.utils.ResponseNotWrittenException;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
@@ -128,10 +129,14 @@ public final class ErrorPageUtil
             LOGGER.error( "Error 500 : No exception provided, status {}, message {}, uri {}", status,
                     SecurityUtil.logForgingProtect( String.valueOf( message ) ), getRequestUri( request ) );
         }
+        else if ( exception instanceof ResponseNotWrittenException )
+        {
+            LOGGER.debug( "The answer of the uri {} could not be written", getRequestUri( request ) );
+        }
         else if ( exception instanceof AppException )
         {
-            // AppException logs itself with its stack trace in its constructor
-            LOGGER.error( "Error 500 : Caused by previous Critical AppException" );
+            // AppException logs itself with its stack trace in its constructor: this line gives the address
+            LOGGER.error( "Error 500 : {}, uri {} (see the critical AppException above)", describe( exception ), getRequestUri( request ) );
         }
         else if ( !hasStackTraces( exception ) )
         {

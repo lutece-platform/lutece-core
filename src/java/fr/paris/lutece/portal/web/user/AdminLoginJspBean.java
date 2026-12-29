@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.user;
 
+import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import fr.paris.lutece.portal.service.util.LoggedName;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
@@ -500,8 +501,16 @@ public class AdminLoginJspBean implements Serializable
         }
         catch( LoginException ex )
         {
-            // what is typed in the field of the login is not written: it may be a password or an address
-            LOGIN_ERRORS.errorWithoutMessages( "login", "A back office login could not be done", ex );
+            if ( ex.getCause( ) instanceof AccessDeniedException || ex.getCause( ) instanceof UserNotSignedException )
+            {
+                // the password is right: what is typed is the access code of this account
+                SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LOGIN_FAILED, SecurityRefusalLog.REASON_ACCOUNT_NOT_ACTIVE, strAccessCode, request, REFUSED_TARGET_LOGIN );
+            }
+            else
+            {
+                // what is typed in the field of the login is not written: it may be a password or an address
+                LOGIN_ERRORS.errorWithoutMessages( "login", "A back office login could not be done", ex );
+            }
 
             return AdminMessageService.getMessageUrl( request, Messages.MESSAGE_AUTH_FAILURE, strLoginUrl, AdminMessage.TYPE_STOP );
         }

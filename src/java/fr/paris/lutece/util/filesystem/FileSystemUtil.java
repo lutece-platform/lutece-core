@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.util.filesystem;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
@@ -57,6 +58,7 @@ import org.apache.commons.lang3.ArrayUtils;
 public final class FileSystemUtil
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog MIME_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String DEFAULT_MIME_TYPE = "application/octet-stream";
     private static final String FILE_SEPARATOR = File.separator;
     private static final String FILE_MIME_TYPE = "WEB-INF" + FILE_SEPARATOR + "conf" + FILE_SEPARATOR + "mime.types";
@@ -177,7 +179,7 @@ public final class FileSystemUtil
         }
         catch( IOException | PathNotFoundException e )
         {
-            LOGGER.error( "The file of the MIME types cannot be read, the default type is used", e );
+            MIME_ERRORS.error( "mimetypes", "The file of the MIME types " + FILE_MIME_TYPE + " cannot be read, the default type is used", e );
             return DEFAULT_MIME_TYPE;
         }
     }

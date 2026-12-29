@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.util.sort;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -52,6 +54,7 @@ import org.apache.commons.lang3.StringUtils;
 public class AttributeComparator implements Comparator<Object>, Serializable
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog COMPARE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final long serialVersionUID = 8552197766086300259L;
     private String _strSortedAttribute;
     private boolean _bIsASC;
@@ -112,7 +115,9 @@ public class AttributeComparator implements Comparator<Object>, Serializable
         }
         catch( IllegalArgumentException | IllegalAccessException | InvocationTargetException e )
         {
-            LOGGER.error( "Two items cannot be compared on the attribute {}", _strSortedAttribute, e );
+            // called for each pair of items of a list: written once for each class, then counted
+            COMPARE_ERRORS.errorWithoutMessages( o1.getClass( ).getName( ), "The items of the class " + o1.getClass( ).getName( ) + " cannot be compared on the attribute "
+                    + LoggedName.of( _strSortedAttribute ), e );
         }
 
         if ( !_bIsASC )

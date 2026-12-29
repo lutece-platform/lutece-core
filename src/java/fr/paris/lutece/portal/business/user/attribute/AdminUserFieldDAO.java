@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.business.user.attribute;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.business.file.File;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import org.apache.logging.log4j.LogManager;
@@ -58,6 +59,7 @@ import org.apache.commons.lang3.StringUtils;
 public class AdminUserFieldDAO implements IAdminUserFieldDAO
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog TYPE_ERRORS = new RepeatedErrorLog( LOGGER );
     // CONSTANTS
     private static final String CONSTANT_PERCENT = "%";
     private static final String CONSTANT_OPEN_BRACKET = "(";
@@ -297,7 +299,7 @@ public class AdminUserFieldDAO implements IAdminUserFieldDAO
                 }
                 catch( IllegalAccessException | InstantiationException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
                 {
-                    LOGGER.error( "The type of the attribute {} of the admin users cannot be created", nIdAttribute, e );
+                    TYPE_ERRORS.error( String.valueOf( nIdAttribute ), "The type of the attribute " + nIdAttribute + " of the admin users cannot be created", e );
                 }
 
                 if ( attribute != null )
@@ -532,7 +534,7 @@ public class AdminUserFieldDAO implements IAdminUserFieldDAO
         }
         catch( ClassNotFoundException | InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( "The type of an attribute of the admin users cannot be created", e );
+            TYPE_ERRORS.error( "type", "The type of an attribute of the admin users cannot be created", e );
         }
 
         if ( attribute != null )

@@ -69,7 +69,7 @@ public class ModelAttributeResolver implements ParameterResolver {
 			    		ResolverResult.success(instance) : 
 			    			ResolverResult.failed(instance, errors); 
 	        } catch (Exception e) {
-	        	_logger.error("Error creating or populating object of type {}", type.getName(), e);
+	        	_logger.debug("Error creating or populating object of type {}: {}", type.getName(), e.getClass().getName());
 	            throw new IllegalArgumentException("Error creating or populating object of type " + type.getName(), e);
 	        }
 	        

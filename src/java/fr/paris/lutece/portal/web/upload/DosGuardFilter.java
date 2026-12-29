@@ -213,7 +213,7 @@ public class DosGuardFilter implements Filter
      */
     private synchronized boolean isAllowed( String strRemoteAddr, long iContentLength )
     {
-        LOGGER.debug( "DosGuard : isAllowed({}, {})", strRemoteAddr, iContentLength );
+        LOGGER.debug( "DosGuard : content length {}", iContentLength );
 
         // Ignore requests if minInterval is negative (e.g. -1)
         if ( _nMinInterval < 0 )
@@ -308,7 +308,7 @@ public class DosGuardFilter implements Filter
                     _mapLastRequestTimes.remove( lastEntry.getRemoteAddr( ) );
                     _listOrderedRequests.removeLast( );
 
-                    LOGGER.debug( "Removing [{}, {}]", lastEntry.getRemoteAddr( ), lastEntry.getRequestTime( ) );
+                    LOGGER.debug( "Removing an address, last request at {}", lastEntry.getRequestTime( ) );
                 }
                 else
                 {

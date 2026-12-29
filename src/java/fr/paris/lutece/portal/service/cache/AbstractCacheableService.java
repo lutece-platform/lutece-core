@@ -272,8 +272,10 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
     private void providerError(String strOperation, RuntimeException e) {
         _lLastProviderError = System.nanoTime() | 1L;
         _setFailedOperations.add(strOperation);
-        _providerErrors.warnWithoutException(strOperation, "Cache " + getName() + ": " + strOperation
-                + " failed, the cache is bypassed: " + RepeatedErrorLog.describe(e), e);
+        String strEffect = strOperation.startsWith("remove") || "resetCache".equals(strOperation)
+                ? " failed, the former value may still be served, also by the other instances: "
+                : " failed, the cache is bypassed: ";
+        _providerErrors.warnWithoutException(strOperation, "Cache " + getName() + ": " + strOperation + strEffect + RepeatedErrorLog.describe(e), e);
         logger.debug("Cache provider error", RepeatedErrorLog.withoutMessages(e));
     }
 

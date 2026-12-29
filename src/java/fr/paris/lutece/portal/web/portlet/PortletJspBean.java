@@ -271,7 +271,7 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
             Plugin xmltransformerPlugin = PluginService.getPlugin( PLUGIN_XMLTRANSFORMER ); 
             if (null == xmltransformerPlugin || !xmltransformerPlugin.isInstalled( ))
             {
-                LOGGER.warn( "XSL rendering not available. Please consider installing the XML transformer plugin (xmltransformer)." );
+                LOGGER.warn( "The portlet type {} needs a style, and the plugin xmltransformer that gives the styles is not installed", portlet.getPortletTypeId( ) );
             }
             return AdminMessageService.getMessageUrl( request, Messages.MANDATORY_FIELDS, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );
         }
@@ -291,7 +291,7 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NumberFormatException e )
         {
-            LOGGER.error( "The page id of a portlet is not a number", e );
+            LOGGER.debug( "The page id of a portlet is not a number" );
 
             return AdminMessageService.getMessageUrl( request, MESSAGE_INVALID_PAGE_ID, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );
         }

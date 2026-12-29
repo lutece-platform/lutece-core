@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.util.pool.service;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
 import fr.paris.lutece.portal.service.util.AppException;
@@ -71,6 +72,8 @@ public class ConnectionPool implements DataSource
     private int _nMaxConns;
     private int _nTimeOut;
     private Logger _logger;
+    private RepeatedErrorLog _poolErrors;
+    private String _strPoolName;
     private int _nCheckedOut;
     private List<Connection> _freeConnections = new ArrayList<>( );
     private String _strCheckValidConnectionSql; // Added in v1.4
@@ -107,6 +110,8 @@ public class ConnectionPool implements DataSource
         _nMaxConns = nMaxConns;
         _nTimeOut = ( nTimeOut > 0 ) ? nTimeOut : 5;
         _logger = logger;
+        _poolErrors = new RepeatedErrorLog( logger );
+        _strPoolName = strName;
         initPool( nInitConns );
         _logger.info( "New pool created : {}", strName );
 
@@ -244,7 +249,8 @@ public class ConnectionPool implements DataSource
         if ( !isConnectionOK( conn ) )
         {
             // It was bad. Try again with the remaining timeout
-            _logger.error( "Removed selected bad connection from pool" );
+            // the database restarted or closed an idle connection: a new one is opened
+            _poolErrors.warnWithoutException( "closed", "A connection of the pool " + _strPoolName + " was closed by the database or by the network, it is replaced" );
 
             return getConnection( remaining );
         }
@@ -295,7 +301,7 @@ public class ConnectionPool implements DataSource
                 }
             }
 
-            _logger.error( "Pooled Connection was not okay", e );
+            _logger.debug( "A connection of the pool is no longer usable: {}, SQLState {}", e.getClass( ).getName( ), e.getSQLState( ) );
 
             return false;
         }

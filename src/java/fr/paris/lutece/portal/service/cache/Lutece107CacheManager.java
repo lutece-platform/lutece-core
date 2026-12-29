@@ -105,6 +105,8 @@ public class Lutece107CacheManager implements ILutece107CacheManager
    
     private static final Logger logger = LogManager.getLogger(CacheConfigUtil.CACHE_LOGGER_NAME);
     private static final RepeatedErrorLog REFRESH_ERRORS = new RepeatedErrorLog( logger );
+    /** True once the stop of the site, or a component, asked to close the manager */
+    private volatile boolean _bStopped;
 
     private static final String EHCACHE_PACKAGE = "org.ehcache.";
     private static final String PROPERTY_STATUS_REFRESH = "lutece.cache.status.refreshSeconds";
@@ -204,6 +206,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
     private synchronized void shutdown( String strOrigin )
     {
+        _bStopped = true;
         ScheduledExecutorService statusRefresh = _statusRefresh;
         if ( statusRefresh != null && !statusRefresh.isShutdown( ) )
         {
@@ -242,6 +245,11 @@ public class Lutece107CacheManager implements ILutece107CacheManager
         if ( manager == null || manager.isClosed( ) )
         {
             logger.debug( "Cache manager closed: {} ignored", strOperation );
+            if ( manager == null || !_bStopped )
+            {
+                // not the stop of the site: the caches do nothing any more
+                REFRESH_ERRORS.warnWithoutException( "closed", "The cache manager is " + ( manager == null ? "not started" : "closed" ) + ", the site works without its caches" );
+            }
             return true;
         }
         return false;

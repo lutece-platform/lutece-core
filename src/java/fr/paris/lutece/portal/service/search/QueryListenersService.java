@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.search;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.init.StartupLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -53,6 +54,7 @@ import java.util.List;
 public class QueryListenersService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog LISTENER_ERRORS = new RepeatedErrorLog( LOGGER );
     private static List<QueryEventListener> _listListeners = new ArrayList<>( );
 
     QueryListenersService( )
@@ -113,7 +115,8 @@ public class QueryListenersService
             catch( Exception e )
             {
                 // Catch any exception in order to stay in the loop to notify all listeners
-                LOGGER.error( "Error while processing query event", e );
+                // the message may hold the words of the search
+                LISTENER_ERRORS.errorWithoutMessages( listener.getClass( ).getName( ), "The listener " + listener.getClass( ).getName( ) + " of the searches failed", e );
             }
         }
     }

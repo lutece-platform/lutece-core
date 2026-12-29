@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.template;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -80,6 +82,7 @@ import freemarker.template.TemplateScalarModel;
 public class HtmlAttributesMethod implements TemplateMethodModelEx
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog REFUSED_ATTRIBUTES = new RepeatedErrorLog( LOGGER );
     private static final String ATTRIBUTE_CLASS = "class";
     private static final Pattern NAME_SYNTAX = Pattern.compile( "[A-Za-z_][-A-Za-z0-9_.]*" );
     private static final Pattern NAME_ARIA = Pattern.compile( "aria-[a-z]+" );
@@ -422,7 +425,9 @@ public class HtmlAttributesMethod implements TemplateMethodModelEx
         {
             throw new TemplateModelException( "htmlAttributes: the attribute '" + strName + "' " + strReason + templateSuffix( ) );
         }
-        LOGGER.warn( "htmlAttributes: the attribute '{}' {}{}", strName, strReason, templateSuffix( ) );
+        // written once for each attribute of a template, then counted: the template is rendered at each display of the page
+        String strMessage = "htmlAttributes: the attribute '" + LoggedName.of( strName ) + "' " + strReason + templateSuffix( );
+        REFUSED_ATTRIBUTES.warnWithoutException( strMessage, strMessage );
     }
 
     /**

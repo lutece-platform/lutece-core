@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.search;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import fr.paris.lutece.portal.business.search.SearchParameterHome;
 import fr.paris.lutece.portal.service.html.EncodingService;
@@ -91,6 +92,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public class SearchApp implements XPageApplication
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog ENCODING_ERRORS = new RepeatedErrorLog( LOGGER );
     /**
      * Serial version UID
      */
@@ -190,7 +192,7 @@ public class SearchApp implements XPageApplication
             }
             catch( UnsupportedEncodingException e )
             {
-                LOGGER.error( "Unknown encoding {} of the search request", strEncoding, e );
+                ENCODING_ERRORS.errorWithoutException( "encoding", "Unknown encoding " + strEncoding + " of the search requests, see the properties of the site", e );
             }
         }
 

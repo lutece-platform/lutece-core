@@ -226,7 +226,7 @@
             <AppenderRef ref="Mail"/>
             <AppenderRef ref="STDOUT"/>
         </Logger>        
-        <Logger name="lutece.pool" level="error">
+        <Logger name="lutece.pool" level="warn">
             <AppenderRef ref="Pool"/>
         </Logger>        
         <Logger name="lutece.security" level="warn">

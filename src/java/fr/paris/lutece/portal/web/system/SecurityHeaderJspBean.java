@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.system;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -438,7 +439,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
 
         if ( !StringUtils.isNumeric( strSecurityHeaderId ) )
         {
-            LOGGER.error( " {} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
+            LOGGER.debug( "The security header id {} is not a number", ( ) -> LoggedName.of( strSecurityHeaderId ) );
 
             return getManageSecurityHeaders( request );
         }
@@ -446,7 +447,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
         SecurityHeader securityHeader = getSecurityHeaderToConfigure( strSecurityHeaderId );
         if ( securityHeader == null )
         {
-            LOGGER.error( "{} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
+            LOGGER.debug( "The security header {} does not exist", ( ) -> LoggedName.of( strSecurityHeaderId ) );
 
             return getManageSecurityHeaders( request );
         }
@@ -489,7 +490,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
 
         if ( !StringUtils.isNumeric( strSecurityHeaderId ) )
         {
-            LOGGER.error( " {} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
+            LOGGER.debug( "The security header id {} is not a number", ( ) -> LoggedName.of( strSecurityHeaderId ) );
 
             return getManageSecurityHeaders( request );
         }
@@ -497,7 +498,7 @@ public class SecurityHeaderJspBean extends MVCAdminJspBean
         SecurityHeader securityHeader = getSecurityHeaderForModification( strSecurityHeaderId );
         if ( securityHeader == null )
         {
-            LOGGER.error( "{} is not a valid security header id.", ( ) -> SecurityUtil.logForgingProtect( strSecurityHeaderId ) );
+            LOGGER.debug( "The security header {} does not exist", ( ) -> LoggedName.of( strSecurityHeaderId ) );
 
             return getManageSecurityHeaders( request );
         }

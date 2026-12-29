@@ -67,6 +67,7 @@ import fr.paris.lutece.util.html.HtmlTemplate;
 public class AccountLifeTimeDaemon extends Daemon
 {
     private static final Logger CLASS_LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog ALERT_ERRORS = new RepeatedErrorLog( CLASS_LOGGER );
     private static final Logger LOGGER = LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + "accountLifeTimeDaemon" );
     private static final String MESSAGE_DAEMON_NAME = "AccountLifeTimeDaemon - ";
     private static final String MESSAGE_LOG_DAEMON_NAME = "AccountLifeTimeDaemon - {}";
@@ -252,7 +253,6 @@ public class AccountLifeTimeDaemon extends Daemon
 
             if ( CollectionUtils.isNotEmpty( userIdListToSendFirstAlert ) )
             {
-                int nbFirstAlertSent = userIdListToSendFirstAlert.size( );
                 String strBody = DatabaseTemplateService.getTemplateFromKey( PARAMETER_CORE_FIRST_ALERT_MAIL );
 
                 String defaultUserParameter = DefaultUserParameterHome.findByKey( PARAMETER_FIRST_ALERT_MAIL_SENDER );
@@ -262,7 +262,7 @@ public class AccountLifeTimeDaemon extends Daemon
 
                 String strSubject = ( defaultUserParameter == null ) ? StringUtils.EMPTY : defaultUserParameter;
 
-                sendMailAlerts( userIdListToSendFirstAlert, "first", strBody, strSender, strSubject );
+                int nbFirstAlertSent = sendMailAlerts( userIdListToSendFirstAlert, "first", strBody, strSender, strSubject );
 
                 StringBuilder sbLogs = new StringBuilder( );
                 sbLogs.append( MESSAGE_DAEMON_NAME );
@@ -302,7 +302,6 @@ public class AccountLifeTimeDaemon extends Daemon
 
             if ( CollectionUtils.isNotEmpty( userIdListToSendNextAlert ) )
             {
-                int nbOtherAlertSent = userIdListToSendNextAlert.size( );
                 String strBody = DatabaseTemplateService.getTemplateFromKey( PARAMETER_CORE_OTHER_ALERT_MAIL );
 
                 String defaultUserParameter = DefaultUserParameterHome.findByKey( PARAMETER_OTHER_ALERT_MAIL_SENDER );
@@ -312,7 +311,7 @@ public class AccountLifeTimeDaemon extends Daemon
 
                 String strSubject = ( defaultUserParameter == null ) ? StringUtils.EMPTY : defaultUserParameter;
 
-                sendMailAlerts( userIdListToSendNextAlert, "next", strBody, strSender, strSubject );
+                int nbOtherAlertSent = sendMailAlerts( userIdListToSendNextAlert, "next", strBody, strSender, strSubject );
 
                 StringBuilder sbLogs = new StringBuilder( );
                 sbLogs.append( MESSAGE_DAEMON_NAME );
@@ -371,8 +370,11 @@ public class AccountLifeTimeDaemon extends Daemon
         }
     }
 
-    private void sendMailAlerts( List<Integer> userIdList, String type, String strBody, String strSender, String strSubject )
+    private int sendMailAlerts( List<Integer> userIdList, String type, String strBody, String strSender, String strSubject )
     {
+        int nSent = 0;
+        int nFailed = 0;
+
         for ( Integer nIdUser : userIdList )
         {
             try
@@ -387,14 +389,24 @@ public class AccountLifeTimeDaemon extends Daemon
 
                     HtmlTemplate template = AppTemplateService.getTemplateFromStringFtl( strBody, user.getLocale( ), model );
                     MailService.sendMailHtml( strUserMail, strSender, strSender, strSubject, template.getHtml( ) );
+                    nSent++;
                 }
             }
             catch( Exception e )
             {
+                nFailed++;
                 countFailed( );
-                CLASS_LOGGER.error( "AccountLifeTimeDaemon - Error sending {} alert to admin user {} : {}", type, nIdUser, RepeatedErrorLog.describe( e ) );
+                // a wrong template or a mail server that is down fails for all the users
+                ALERT_ERRORS.errorWithoutMessages( type, "The " + type + " alert of the admin user " + nIdUser + " could not be sent: " + RepeatedErrorLog.describe( e ), e );
             }
         }
+
+        if ( nFailed == 0 && nSent > 0 )
+        {
+            ALERT_ERRORS.end( type );
+        }
+
+        return nSent;
     }
 
     /**

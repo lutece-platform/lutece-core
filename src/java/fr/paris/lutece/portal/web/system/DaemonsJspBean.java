@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.system;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.daemon.AppDaemonService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
@@ -205,7 +206,7 @@ public class DaemonsJspBean extends AdminFeaturesPageJspBean
                 logDaemonAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyDaemonInterval", strDaemonKey );
                 break;
             default:
-                LOGGER.error( "Unknown daemon action : {}", strAction );
+                LOGGER.debug( "Unknown action {} on the daemon {}", LoggedName.of( strAction ), LoggedName.of( strDaemonKey ) );
         }
 
         return getHomeUrl( request );

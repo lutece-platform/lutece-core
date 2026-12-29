@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.system;
 
+import fr.paris.lutece.portal.service.util.LoggedName;
 import java.util.Collection;
 import java.util.Map;
 
@@ -341,7 +342,7 @@ public class SecurityHeaderConfigJspBean extends MVCAdminJspBean
 		
 		if ( !StringUtils.isNumeric( securityHeaderConfigItemId ) )
         {
-            LOGGER.error( " {} is not a valid security header config item id.", ( ) -> SecurityUtil.logForgingProtect( securityHeaderConfigItemId ) );
+            LOGGER.debug( "The item {} of the configuration of a security header does not exist", ( ) -> LoggedName.of( securityHeaderConfigItemId ) );
 
             return getManageSecurityHeaders( request );
         }		
@@ -350,7 +351,7 @@ public class SecurityHeaderConfigJspBean extends MVCAdminJspBean
 		
 		if ( securityHeaderConfigItem == null )
         {
-            LOGGER.error( " {} is not a valid security header config item id.", ( ) -> SecurityUtil.logForgingProtect( securityHeaderConfigItemId ) );
+            LOGGER.debug( "The item {} of the configuration of a security header does not exist", ( ) -> LoggedName.of( securityHeaderConfigItemId ) );
         
             return getManageSecurityHeaders( request );
         }

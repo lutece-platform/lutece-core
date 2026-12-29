@@ -238,7 +238,9 @@ public final class AdminAuthenticationService
         }
         catch( UserNotSignedException | AccessDeniedException e )
         {
-            throw new LoginException( );
+            LoginException refusal = new LoginException( );
+            refusal.initCause( e );
+            throw refusal;
         }
 
         AdminUserService.updateDateLastLogin( user.getUserId( ) );
