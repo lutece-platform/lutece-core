@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.fileimage;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.business.file.File;
 import fr.paris.lutece.portal.service.cache.Lutece107Cache;
 import fr.paris.lutece.portal.service.cache.LuteceCache;
@@ -59,6 +60,7 @@ import jakarta.servlet.ServletContext;
 public class FileImagePublicService implements ImageResourceProvider 
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog STORE_ERRORS = new RepeatedErrorLog( LOGGER );
 	@Inject
 	@LuteceCache(cacheName = IMAGE_RESOURCE_TYPE_ID, keyType = String.class, valueType = ImageResource.class, enable = false)
 	private Lutece107Cache<String, ImageResource> _cacheFileImage;
@@ -151,7 +153,7 @@ public class FileImagePublicService implements ImageResourceProvider
 			}
 	        catch ( FileServiceException e )
 			{
-				LOGGER.error( "The public image {} cannot be read", nIdResource, e );
+				STORE_ERRORS.error( "read " + _fileStoreService.getName( ), "The public image " + nIdResource + " cannot be read in the file store " + _fileStoreService.getName( ), e );
 			}
 		}
 
@@ -173,7 +175,7 @@ public class FileImagePublicService implements ImageResourceProvider
 		}
 		catch ( FileServiceException e )
 		{
-			LOGGER.error( "An uploaded public image cannot be stored", e );
+			STORE_ERRORS.error( "store " + _fileStoreService.getName( ), "An uploaded public image cannot be stored in the file store " + _fileStoreService.getName( ), e );
 			return null;
 		}
     }

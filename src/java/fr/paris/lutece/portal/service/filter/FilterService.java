@@ -108,7 +108,8 @@ public class FilterService
         }
         catch( ClassNotFoundException | IllegalAccessException | InstantiationException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( "Error registering a filter", e );
+            LOGGER.error( "The filter {} ({}) of the plugin {} is not registered, the site starts without it", entry.getName( ), entry.getFilterClass( ),
+                    plugin == null ? "core" : plugin.getName( ), e );
         }
     }
 

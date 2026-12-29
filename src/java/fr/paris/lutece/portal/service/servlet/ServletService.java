@@ -106,7 +106,8 @@ public class ServletService
         }
         catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( "Error registering a servlet", e );
+            LOGGER.error( "The servlet {} ({}) of the plugin {} is not registered, the site starts without it", entry.getName( ), entry.getServletClass( ),
+                    plugin == null ? "core" : plugin.getName( ), e );
         }
     }
 

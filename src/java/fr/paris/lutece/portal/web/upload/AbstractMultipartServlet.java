@@ -35,8 +35,6 @@ package fr.paris.lutece.portal.web.upload;
 
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.IOException;
-import java.text.DecimalFormat;
-import java.text.NumberFormat;
 
 import fr.paris.lutece.portal.service.upload.MultipartHandler;
 import fr.paris.lutece.portal.service.upload.MultipartUploadHandler;
@@ -54,8 +52,7 @@ public abstract class AbstractMultipartServlet extends HttpServlet
     private static final Logger LOGGER = LogManager.getLogger( );
     private static final RepeatedErrorLog REFUSED_FILES = new RepeatedErrorLog( LOGGER );
     private static final String PROPERTY_TITLE_FILE_SIZE_LIMIT_EXCEEDED = "portal.util.message.titleDefault";
-    private static final String PROPERTY_MESSAGE_FILE_SIZE_LIMIT_EXCEEDED = "portal.util.message.fileSizeLimitExceeded";
-    private static final int KILO_BYTE = 1024;
+    private static final String PROPERTY_MESSAGE_FILE_NOT_RECEIVED = "portal.util.message.fileNotReceived";
     private static final String ACTIVATE_NORMALIZE_FILE_NAME = "activateNormalizeFileName";
     private boolean _bActivateNormalizeFileName;
 
@@ -88,13 +85,11 @@ public abstract class AbstractMultipartServlet extends HttpServlet
         }
         catch( IllegalStateException e )
         {
-            REFUSED_FILES.warnWithoutException( "refused", "An uploaded file is refused, its size is probably over the limit: " + RepeatedErrorLog.describe( e ), e );
+            REFUSED_FILES.warnWithoutException( "refused", "An uploaded file is refused by the server: " + RepeatedErrorLog.describe( e ), e );
 
-            Object [ ] args = {
-                    getDisplaySize( )
-            };
+            // the limit of the server is not known here
             ( (HttpServletResponse) response )
-                    .sendRedirect( getMessageRelativeUrl( request, PROPERTY_MESSAGE_FILE_SIZE_LIMIT_EXCEEDED, args, PROPERTY_TITLE_FILE_SIZE_LIMIT_EXCEEDED ) );
+                    .sendRedirect( getMessageRelativeUrl( request, PROPERTY_MESSAGE_FILE_NOT_RECEIVED, null, PROPERTY_TITLE_FILE_SIZE_LIMIT_EXCEEDED ) );
 
         }
         return null;
@@ -115,17 +110,5 @@ public abstract class AbstractMultipartServlet extends HttpServlet
      */
     protected abstract String getMessageRelativeUrl( HttpServletRequest request, String strMessageKey, Object [ ] messageArgs, String strTitleKey );
 
-    /**
-     *
-     * @return the size of the request to display in the error message
-     */
-    private String getDisplaySize( )
-    {
-        long lSizeMax = 1024;
-        DecimalFormat decimalFormat = (DecimalFormat) NumberFormat.getInstance( );
-        decimalFormat.applyPattern( "#" );
-
-        return ( lSizeMax >= KILO_BYTE ) ? ( String.valueOf( lSizeMax / KILO_BYTE ) ) : ( decimalFormat.format( lSizeMax / KILO_BYTE ) );
-    }
 
 }

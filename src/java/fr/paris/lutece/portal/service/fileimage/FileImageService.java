@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.fileimage;
 
+import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
@@ -64,6 +66,7 @@ import fr.paris.lutece.util.file.FileUtil;
 public class FileImageService implements ImageResourceProvider
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog STORE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String IMAGE_RESOURCE_TYPE_ID = "core_attribute_img";
     @Inject
     private FileService _fileService;
@@ -171,13 +174,16 @@ public class FileImageService implements ImageResourceProvider
      */
     public String addImageResource( MultipartItem fileItem )
 	{
+    	IFileStoreServiceProvider provider = null;
     	try 
     	{
-    		return _fileService.getFileStoreServiceProvider( ).storeFileItem( fileItem );
+    		provider = _fileService.getFileStoreServiceProvider( );
+    		return provider.storeFileItem( fileItem );
     	}
 		catch (FileServiceException e )
     	{
-			LOGGER.error( "An uploaded image cannot be stored", e );
+			String strProvider = ( provider == null ) ? "by default" : provider.getName( );
+			STORE_ERRORS.error( strProvider, "An uploaded image cannot be stored in the file store " + strProvider, e );
 			return null;
     	}
 	}

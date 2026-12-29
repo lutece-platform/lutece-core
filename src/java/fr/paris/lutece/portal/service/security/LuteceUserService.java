@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.security;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
@@ -44,6 +45,7 @@ import jakarta.enterprise.inject.spi.CDI;
 public final class LuteceUserService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog COPY_ERRORS = new RepeatedErrorLog( LOGGER );
 	private static LuteceUserCacheService _luteceUserCacheService= CDI.current( ).select( LuteceUserCacheService.class ).get( );
 
     /**
@@ -74,7 +76,7 @@ public final class LuteceUserService
             }
             catch( CloneNotSupportedException e )
             {
-                LOGGER.error( "A user of the cache cannot be copied", e );
+                COPY_ERRORS.error( "read " + user.getClass( ).getName( ), "A user of the class " + user.getClass( ).getName( ) + " cannot be copied from the cache, it is read again at each request", e );
             }
         }
 
@@ -92,7 +94,7 @@ public final class LuteceUserService
                     }
                     catch( CloneNotSupportedException e )
                     {
-                        LOGGER.error( "A user cannot be copied to the cache", e );
+                        COPY_ERRORS.error( "put " + user.getClass( ).getName( ), "A user of the class " + user.getClass( ).getName( ) + " cannot be copied to the cache, it is read again at each request", e );
                     }
                 }
 
