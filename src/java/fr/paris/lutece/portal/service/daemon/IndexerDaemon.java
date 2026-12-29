@@ -51,5 +51,10 @@ public final class IndexerDaemon extends Daemon
     {
         // Launching of the incremental indexing.
         setLastRunLogs( IndexationService.processIndexing( TOTAL_INDEXING ) );
+        countHandled( "document(s) indexed", IndexationService.getLastDocumentCount( ) );
+        for ( int i = IndexationService.getLastErrorCount( ); i > 0; i-- )
+        {
+            countFailed( );
+        }
     }
 }

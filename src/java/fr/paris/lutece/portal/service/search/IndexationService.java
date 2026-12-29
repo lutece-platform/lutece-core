@@ -71,6 +71,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 
 /**
  * This class provides management methods for indexing
@@ -91,6 +92,16 @@ public final class IndexationService
     private static Map<String, SearchIndexer> _mapIndexers = new ConcurrentHashMap<>( );
     private static IndexWriter _writer;
     private static StringBuilder _sbLogs;
+    private static final RepeatedErrorLog INDEXING_ERRORS = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_RUN = "run";
+    private static final String KEY_NO_INDEXER = "no indexer ";
+    /** What failed during this run and the previous one: a key that is no longer here starts a new count */
+    private static Set<String> _setFailedKeys = new HashSet<>( );
+    private static Set<String> _setPreviousFailedKeys = new HashSet<>( );
+    private static int _nDocuments;
+    private static int _nErrors;
+    private static final int MAX_FAILED_DOCUMENTS = 20;
+    private static List<String> _listFailedDocuments = new ArrayList<>( );
     private static SearchIndexerComparator _comparator = new SearchIndexerComparator( );
 
     /**
@@ -188,6 +199,11 @@ public final class IndexationService
     public static synchronized String processIndexing( boolean bCreate )
     {
         _sbLogs = new StringBuilder( );
+        _nDocuments = 0;
+        _nErrors = 0;
+        _listFailedDocuments = new ArrayList<>( );
+        _setPreviousFailedKeys = _setFailedKeys;
+        _setFailedKeys = new HashSet<>( );
 
         _writer = null;
 
@@ -234,7 +250,7 @@ public final class IndexationService
         }
         catch( Exception e )
         {
-            error( "Indexing error ", e, "" );
+            error( KEY_RUN, "Indexing error ", e, "" );
         }
         finally
         {
@@ -263,7 +279,31 @@ public final class IndexationService
             }
         }
 
+        _setPreviousFailedKeys.removeAll( _setFailedKeys );
+        _setPreviousFailedKeys.forEach( INDEXING_ERRORS::end );
+        if ( !_listFailedDocuments.isEmpty( ) )
+        {
+            // the errors are counted by indexer: this line names the documents, their actions stay in the queue
+            LOGGER.warn( "{} error(s) during the indexing of the site, first documents not indexed: {}", _nErrors, _listFailedDocuments );
+        }
+
         return _sbLogs.toString( );
+    }
+
+    /**
+     * @return the number of documents written in the index by the last indexing
+     */
+    public static synchronized int getLastDocumentCount( )
+    {
+        return _nDocuments;
+    }
+
+    /**
+     * @return the number of errors of the last indexing
+     */
+    public static synchronized int getLastErrorCount( )
+    {
+        return _nErrors;
     }
 
     /**
@@ -357,6 +397,16 @@ public final class IndexationService
         }
         else
         {
+            if ( indexer == null )
+            {
+                // the plugin of the indexer is removed or disabled: the action waits for it
+                String strKey = KEY_NO_INDEXER + action.getIndexerName( );
+                _setFailedKeys.add( strKey );
+                INDEXING_ERRORS.warnWithoutException( strKey, "Indexing actions wait in the queue for the indexer " + action.getIndexerName( )
+                        + ", which is not registered: its plugin is removed or disabled" );
+                return;
+            }
+
             List<Document> luceneDocuments = indexer.getDocuments( action.getIdDocument( ) );
 
             if ( CollectionUtils.isNotEmpty( luceneDocuments ) )
@@ -464,6 +514,7 @@ public final class IndexationService
      */
     private static void logDoc( String strAction, Document doc )
     {
+        _nDocuments++;
         _sbLogs.append( strAction );
         _sbLogs.append( doc.get( SearchItem.FIELD_TYPE ) );
         _sbLogs.append( " #" );
@@ -486,7 +537,7 @@ public final class IndexationService
     public static void error( SearchIndexer indexer, Exception e, String strMessage )
     {
         String strTitle = "Indexer : " + indexer.getName( );
-        error( strTitle, e, strMessage );
+        error( indexer.getName( ), strTitle, e, strMessage );
     }
 
     /**
@@ -503,12 +554,18 @@ public final class IndexationService
     {
         String strTitle = "Action from indexer : " + action.getIndexerName( );
         strTitle += ( " Action ID : " + action.getIdAction( ) + " - Document ID : " + action.getIdDocument( ) );
-        error( strTitle, e, strMessage );
+        if ( _listFailedDocuments.size( ) < MAX_FAILED_DOCUMENTS )
+        {
+            _listFailedDocuments.add( action.getIndexerName( ) + " " + action.getIdDocument( ) );
+        }
+        error( action.getIndexerName( ), strTitle, e, strMessage );
     }
 
     /**
      * Log an exception
      * 
+     * @param strKey
+     *            The key of the count of this error: the name of the indexer
      * @param strTitle
      *            The title of the error
      * @param e
@@ -516,7 +573,7 @@ public final class IndexationService
      * @param strMessage
      *            The message
      */
-    private static void error( String strTitle, Exception e, String strMessage )
+    private static void error( String strKey, String strTitle, Exception e, String strMessage )
     {
         _sbLogs.append( "\r\n" );
         _sbLogs.append( strTitle );
@@ -537,7 +594,9 @@ public final class IndexationService
 
         _sbLogs.append( "\r\n" );
 
-        LOGGER.error( "Indexing error", e );
+        _nErrors++;
+        _setFailedKeys.add( strKey );
+        INDEXING_ERRORS.error( strKey, "Indexing error - " + strTitle + ( StringUtils.isBlank( strMessage ) ? "" : " - " + strMessage ), e );
     }
 
     /**
