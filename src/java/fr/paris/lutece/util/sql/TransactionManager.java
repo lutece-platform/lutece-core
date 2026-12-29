@@ -114,7 +114,7 @@ public final class TransactionManager
             }
             catch( SQLException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "The isolation level {} of a transaction cannot be set, the one of the pool is used", nTransactionIsolation, e );
             }
 
             mapTransactions.put( getPluginPool( plugin ), transaction );

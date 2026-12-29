@@ -190,7 +190,7 @@ public class LuteceConnectionService implements ConnectionService
         }
         catch( SQLException e )
         {
-            _logger.error( e.getMessage( ), e );
+            _logger.error( "No connection from the pool {}", _strPoolName, e );
 
             return null;
         }

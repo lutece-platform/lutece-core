@@ -666,7 +666,7 @@ public final class AppInit
 			sbBaseUrl.append(InetAddress.getLocalHost().getCanonicalHostName( ))
 					.append(":").append(AppPropertiesService.getProperty("http.port","port"));
 		} catch (UnknownHostException e) {
-			LOGGER.error(e.getMessage(),e);
+			LOGGER.error( "The name of the host cannot be resolved, the start message shows no base URL", e );
 		}
         if ( context != null )
         {

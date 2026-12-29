@@ -162,7 +162,7 @@ public class AttributeFieldDAO implements IAttributeFieldDAO
                 }
                 catch( IllegalAccessException | InstantiationException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e  )
                 {
-                    LOGGER.error( e.getMessage( ), e );
+                    LOGGER.error( "The type of the attribute of the field {} cannot be created", nIdField, e );
                 }
                 if ( attribute != null )
                 {

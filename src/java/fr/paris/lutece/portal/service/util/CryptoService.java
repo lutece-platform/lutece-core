@@ -125,7 +125,7 @@ public final class CryptoService
         }
         catch( NoSuchAlgorithmException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "Unknown digest algorithm {}", strAlgorithm, e );
         }
 
         if ( md != null )
@@ -136,7 +136,7 @@ public final class CryptoService
             }
             catch( UnsupportedEncodingException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "Unknown encoding in the property {}", PROPERTY_ENCODING, e );
             }
         }
         return hash;

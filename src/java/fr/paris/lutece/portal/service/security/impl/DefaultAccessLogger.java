@@ -43,6 +43,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.paris.lutece.api.user.User;
 import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import jakarta.enterprise.context.ApplicationScoped;
 import fr.paris.lutece.portal.service.security.IAccessLogger;
 
@@ -67,6 +68,7 @@ import org.apache.logging.log4j.Logger;
 public final class DefaultAccessLogger implements IAccessLogger
 {
 
+    private static final RepeatedErrorLog REPEATED_ERRORS = new RepeatedErrorLog( LogManager.getLogger( ) );
     private static final Charset CONSTANT_HASH_ENCODING = StandardCharsets.UTF_8;
     private static final String CONSTANT_HASH_DIGEST = "SHA-256";
     // Amount of characters in the hashed value
@@ -186,6 +188,8 @@ public final class DefaultAccessLogger implements IAccessLogger
             catch( JsonProcessingException e )
             {
                 jsonData = ERROR_MSG;
+                REPEATED_ERRORS.warnWithoutException( "accesslog.data." + strAppEventCode,
+                        "The data of the audit event '" + strAppEventCode + "' cannot be written, its line has no data (" + RepeatedErrorLog.describe( e ) + ")", e );
             }
         }
 
@@ -246,6 +250,8 @@ public final class DefaultAccessLogger implements IAccessLogger
         }
         catch( NoSuchAlgorithmException e )
         {
+            REPEATED_ERRORS.errorWithoutException( "accesslog.hash",
+                    "The hash of the audit lines cannot be computed, they cannot be verified (" + RepeatedErrorLog.describe( e ) + ")", e );
             return "Hash ERROR : " + e.getLocalizedMessage( );
         }
 

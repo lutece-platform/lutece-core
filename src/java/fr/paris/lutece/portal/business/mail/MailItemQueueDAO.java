@@ -134,7 +134,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
         }
         catch( Exception e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "A mail cannot be put in the queue, it will not be sent", e );
         }
     }
 
@@ -156,7 +156,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
         catch( Exception e )
         {
             TransactionManager.rollBack( null );
-            LOGGER.error( e );
+            LOGGER.error( "A mail cannot be put in the queue, it will not be sent", e );
         }
     }
 
@@ -192,7 +192,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
                 }
                 catch( ClassNotFoundException | IOException e )
                 {
-                    LOGGER.error( e.getMessage( ), e );
+                    LOGGER.error( "The mail {} of the queue cannot be read", nIdMailItemQueue, e );
                 }
                 finally
                 {
@@ -202,7 +202,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
                     }
                     catch( IOException e )
                     {
-                        LOGGER.error( e.getMessage( ), e );
+                        LOGGER.error( "The stream of the mail {} of the queue cannot be closed", nIdMailItemQueue, e );
                     }
                 }
 
@@ -239,7 +239,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
             catch( Exception e )
             {
                 transaction.rollback( e );
-                LOGGER.error( e );
+                LOGGER.error( "The mail {} cannot be removed from the queue", nIdMailItemQueue, e );
             }
         }
     }

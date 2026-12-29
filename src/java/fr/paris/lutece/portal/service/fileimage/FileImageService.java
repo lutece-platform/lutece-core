@@ -177,7 +177,7 @@ public class FileImageService implements ImageResourceProvider
     	}
 		catch (FileServiceException e )
     	{
-			LOGGER.error(e);
+			LOGGER.error( "An uploaded image cannot be stored", e );
 			return null;
     	}
 	}

@@ -167,7 +167,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         }
         catch( Exception e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "A plugin cannot be installed", e );
 
             return AdminMessageService.getMessageUrl( request, PROPERTY_PLUGIN_INSTALL_ERROR, JSP_PATH+JSP_MANAGE_PLUGINS, AdminMessage.TYPE_STOP );
         }
@@ -201,7 +201,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         }
         catch( Exception e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "A plugin cannot be uninstalled", e );
         }
 
         return getHomeUrl( request );
@@ -272,7 +272,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         }
         catch( Exception e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The connection pool of a plugin cannot be modified", e );
         }
 
         return getHomeUrl( request );

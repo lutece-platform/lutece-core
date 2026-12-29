@@ -86,7 +86,7 @@ public abstract class AbstractMultipartServlet extends HttpServlet
         }
         catch( IllegalStateException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "An uploaded file is refused, its size is probably over the limit", e );
 
             Object [ ] args = {
                     getDisplaySize( )

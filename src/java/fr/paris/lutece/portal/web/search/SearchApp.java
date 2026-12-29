@@ -190,7 +190,7 @@ public class SearchApp implements XPageApplication
             }
             catch( UnsupportedEncodingException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "Unknown encoding {} of the search request", strEncoding, e );
             }
         }
 

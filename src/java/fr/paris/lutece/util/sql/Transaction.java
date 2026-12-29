@@ -271,7 +271,7 @@ public class Transaction implements AutoCloseable
         }
         catch( SQLException ex )
         {
-            _logger.error( "Transaction Error - Rollback error : {}", ex.getMessage( ), ex );
+            _logger.error( "Transaction Error - Rollback error", ex );
         }
         finally
         {
@@ -365,7 +365,7 @@ public class Transaction implements AutoCloseable
         }
         catch( SQLException ex )
         {
-            _logger.error( "Transaction Error - Unable to close transaction {}", ex.getMessage( ), ex );
+            _logger.error( "Transaction Error - Unable to close transaction", ex );
         }
         finally
         {

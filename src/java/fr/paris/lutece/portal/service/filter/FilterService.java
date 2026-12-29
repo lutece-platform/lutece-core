@@ -108,7 +108,7 @@ public class FilterService
         }
         catch( ClassNotFoundException | IllegalAccessException | InstantiationException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( "Error registering a filter : {}", e.getMessage( ), e );
+            LOGGER.error( "Error registering a filter", e );
         }
     }
 

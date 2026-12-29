@@ -1935,7 +1935,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             }
             catch( AccessDeniedException | UserNotSignedException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "The session of the admin user {} cannot be updated with the new rights", user.getUserId( ), e );
             }
         }
 

@@ -151,7 +151,7 @@ public class FileImagePublicService implements ImageResourceProvider
 			}
 	        catch ( FileServiceException e )
 			{
-				LOGGER.error(e);
+				LOGGER.error( "The public image {} cannot be read", nIdResource, e );
 			}
 		}
 
@@ -173,7 +173,7 @@ public class FileImagePublicService implements ImageResourceProvider
 		}
 		catch ( FileServiceException e )
 		{
-			LOGGER.error(e);
+			LOGGER.error( "An uploaded public image cannot be stored", e );
 			return null;
 		}
     }

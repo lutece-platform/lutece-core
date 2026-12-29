@@ -280,7 +280,7 @@ public final class AppPathService
 					file = new File (_resourceManager.getResource(resourcePath).getURL().getPath());			
 					listFiles.add(file);  
 				} catch (IOException e) {
-					LOGGER.error(e.getMessage(), e);
+					LOGGER.error( "The path of the resource {} cannot be read", resourcePath, e );
 					throw new AppException( e.getMessage(), e );
 				}         		         
               }
@@ -1066,7 +1066,7 @@ public final class AppPathService
     	try {
 			return _resourceManager.getResource(relativePath).getURL().getPath();
 		} catch (IOException e) {			
-			LOGGER.error(e.getMessage(), e);
+			LOGGER.error( "The path of the resource {} cannot be read", relativePath, e );
 			throw new PathNotFoundException("Get url exception form relativePath: "+relativePath,e);
 		}
     }

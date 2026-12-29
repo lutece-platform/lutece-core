@@ -201,7 +201,7 @@ public class DashboardService
         }
         catch( ClassNotFoundException | IllegalAccessException | InstantiationException | InvocationTargetException | NoSuchMethodException e  )
         {
-            LOGGER.error( "Error registering a DashboardComponent : {}", e.getMessage( ), e );
+            LOGGER.error( "Error registering a DashboardComponent", e );
         }
     }
 

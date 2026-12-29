@@ -139,7 +139,7 @@ public final class ErrorPageUtil
         }
         else
         {
-            LOGGER.error( "Error 500 : {}", exception.getMessage( ), exception );
+            LOGGER.error( "Error 500", exception );
         }
 
         return exception;

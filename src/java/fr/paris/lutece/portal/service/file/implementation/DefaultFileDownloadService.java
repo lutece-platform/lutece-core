@@ -206,7 +206,7 @@ public class DefaultFileDownloadService implements IFileDownloadUrlService
         }
         catch( GeneralSecurityException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The download URL of a file cannot be encrypted (provider {})", strFileStorageServiceProviderName, e );
             return null;
         }
     }

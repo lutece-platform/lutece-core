@@ -74,7 +74,7 @@ public class JsonUtil
         }
         catch( JsonProcessingException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "A JSON response cannot be written", e );
         }
 
         return strJsonResponse;

@@ -289,7 +289,7 @@ public abstract class PortletJspBean extends AdminFeaturesPageJspBean
         }
         catch( NumberFormatException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The page id of a portlet is not a number", e );
 
             return AdminMessageService.getMessageUrl( request, MESSAGE_INVALID_PAGE_ID, JSP_ADMIN_SITE_WITH_PATH, AdminMessage.TYPE_STOP );
         }

@@ -161,7 +161,7 @@ public class MailSenderDaemon extends Daemon
         catch( NoSuchProviderException e )
         {
             // a configuration error, not a connection error: no retry
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "No SMTP provider for the session, the mails of the queue are not sent", e );
             return;
         }
 

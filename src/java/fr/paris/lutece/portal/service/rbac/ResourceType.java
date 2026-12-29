@@ -191,7 +191,7 @@ public class ResourceType implements Localizable
         }
         catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The service {} of a type of RBAC resource cannot be created", getResourceIdServiceClass( ), e );
         }
 
         return null;

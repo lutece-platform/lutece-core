@@ -78,7 +78,7 @@ public final class HttpSessionListenerService
         }
         catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( "Error registering the listener {} : {}", strListenerClass, e.getMessage( ), e );
+            LOGGER.error( "Error registering the listener {}", strListenerClass, e );
         }
     }
 

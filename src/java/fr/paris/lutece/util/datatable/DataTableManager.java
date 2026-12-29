@@ -330,7 +330,7 @@ public class DataTableManager<T> implements Serializable
                         }
                         catch( Exception e )
                         {
-                            LOGGER.error( e.getMessage( ), e );
+                            LOGGER.error( "An item cannot be compared with the filter {}, it is left out of the list", filter.getParameterName( ), e );
                         }
                     }
                 }
@@ -670,7 +670,7 @@ public class DataTableManager<T> implements Serializable
         }
         catch( InvocationTargetException | IllegalAccessException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The filter of a list cannot be filled from the request", e );
 
             return null;
         }

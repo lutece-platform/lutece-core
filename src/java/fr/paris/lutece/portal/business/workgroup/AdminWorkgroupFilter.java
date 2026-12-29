@@ -176,7 +176,7 @@ public class AdminWorkgroupFilter
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The filter of the workgroups cannot be put in the URL", e );
         }
     }
 
@@ -199,7 +199,7 @@ public class AdminWorkgroupFilter
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The filter of the workgroups cannot be put in the URL", e );
         }
 
         return sbUrlAttributes.toString( );

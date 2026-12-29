@@ -111,7 +111,7 @@ public final class EncodingService
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "Unknown encoding {} in the property {}, the URL is replaced by an empty text", strEncoding, strProperty, e );
         }
 
         return strEncoded;

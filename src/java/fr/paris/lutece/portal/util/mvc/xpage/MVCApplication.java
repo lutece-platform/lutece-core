@@ -88,6 +88,7 @@ import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.web.l10n.LocaleService;
 import fr.paris.lutece.portal.web.xpages.XPage;
 import fr.paris.lutece.portal.web.xpages.XPageApplication;
+import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.util.bean.BeanUtil;
 import fr.paris.lutece.util.beanvalidation.BeanValidationUtil;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -341,7 +342,8 @@ public abstract class MVCApplication implements XPageApplication
      */
     private void refuseAccess( HttpServletRequest request, AccessDeniedException e )
     {
-        _securityLogger.warn( "{} on the XPage '{}' refused (403) : {}", request.getMethod( ), request.getParameter( MVCUtils.PARAMETER_PAGE ),
+        _securityLogger.warn( "{} on the XPage '{}' refused (403) : {}", request.getMethod( ),
+                SecurityUtil.logForgingProtect( String.valueOf( request.getParameter( MVCUtils.PARAMETER_PAGE ) ) ),
                 e.getMessage( ) );
         HttpServletResponse response = LocalVariables.getResponse( );
         try

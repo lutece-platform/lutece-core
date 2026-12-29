@@ -177,7 +177,7 @@ public final class FileSystemUtil
         }
         catch( IOException | PathNotFoundException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The file of the MIME types cannot be read, the default type is used", e );
             return DEFAULT_MIME_TYPE;
         }
     }

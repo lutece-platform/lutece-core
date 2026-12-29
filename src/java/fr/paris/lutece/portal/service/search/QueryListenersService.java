@@ -113,7 +113,7 @@ public class QueryListenersService
             catch( Exception e )
             {
                 // Catch any exception in order to stay in the loop to notify all listeners
-                LOGGER.error( "Error while processing query event : {}", e.getMessage( ), e );
+                LOGGER.error( "Error while processing query event", e );
             }
         }
     }

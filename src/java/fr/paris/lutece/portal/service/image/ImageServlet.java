@@ -112,7 +112,7 @@ public class ImageServlet extends HttpServlet
                     }
                     catch( IOException ex )
                     {
-                        LOGGER.error( ERROR_MSG, ex.getMessage( ), ex );
+                        LOGGER.error( "ImageServlet error", ex );
                         throw new AppException( ERROR_MSG, ex );
                     }
                 }
@@ -146,7 +146,7 @@ public class ImageServlet extends HttpServlet
                     }
                     catch( IOException ex )
                     {
-                        LOGGER.error( ERROR_MSG, ex.getMessage( ), ex );
+                        LOGGER.error( "ImageServlet error", ex );
                         throw new AppException( ERROR_MSG, ex );
                     }
                 }

@@ -179,7 +179,7 @@ public abstract class CSVReaderService
             }
             catch( IOException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "An uploaded CSV file cannot be read", e );
             }
 
             if ( inputStreamReader != null )
@@ -236,7 +236,7 @@ public abstract class CSVReaderService
         }
         catch( IOException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The CSV file {} cannot be read", strPath, e );
         }
 
         List<CSVMessageDescriptor> listErrors = new ArrayList<>( );

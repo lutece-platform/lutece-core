@@ -106,7 +106,7 @@ public class ServletService
         }
         catch( InstantiationException | IllegalAccessException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( "Error registering a servlet : {}", e.getMessage( ), e );
+            LOGGER.error( "Error registering a servlet", e );
         }
     }
 

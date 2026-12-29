@@ -77,7 +77,7 @@ public class RunnableQueueItem implements Runnable
         }
         catch( Exception e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "A task run in the background failed (key {}, plugin {})", _strKey, _plugin == null ? "core" : _plugin.getName( ), e );
         }
     }
 

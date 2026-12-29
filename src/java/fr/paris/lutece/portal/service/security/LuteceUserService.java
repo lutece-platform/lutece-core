@@ -74,7 +74,7 @@ public final class LuteceUserService
             }
             catch( CloneNotSupportedException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "A user of the cache cannot be copied", e );
             }
         }
 
@@ -92,7 +92,7 @@ public final class LuteceUserService
                     }
                     catch( CloneNotSupportedException e )
                     {
-                        LOGGER.error( e.getMessage( ), e );
+                        LOGGER.error( "A user cannot be copied to the cache", e );
                     }
                 }
 

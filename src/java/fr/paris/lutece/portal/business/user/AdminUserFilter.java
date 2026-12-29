@@ -292,7 +292,7 @@ public class AdminUserFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The filter of the admin users cannot be put in the URL", e );
         }
     }
 
@@ -321,7 +321,7 @@ public class AdminUserFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The filter of the admin users cannot be put in the URL", e );
         }
 
         return sbUrlAttributes.toString( );

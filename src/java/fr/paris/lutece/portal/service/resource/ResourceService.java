@@ -167,7 +167,7 @@ public abstract class ResourceService extends AbstractCacheableService<String, R
         }
         catch( IllegalAccessException | InstantiationException | ClassNotFoundException | IllegalArgumentException | InvocationTargetException | NoSuchMethodException | SecurityException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The resource loader {} cannot be created", strLoaderClassName, e );
         }
     }
 

@@ -297,7 +297,7 @@ public class AdminUserFieldDAO implements IAdminUserFieldDAO
                 }
                 catch( IllegalAccessException | InstantiationException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
                 {
-                    LOGGER.error( e );
+                    LOGGER.error( "The type of the attribute {} of the admin users cannot be created", nIdAttribute, e );
                 }
 
                 if ( attribute != null )
@@ -532,7 +532,7 @@ public class AdminUserFieldDAO implements IAdminUserFieldDAO
         }
         catch( ClassNotFoundException | InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "The type of an attribute of the admin users cannot be created", e );
         }
 
         if ( attribute != null )

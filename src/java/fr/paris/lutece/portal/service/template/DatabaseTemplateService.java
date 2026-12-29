@@ -85,7 +85,7 @@ public final class DatabaseTemplateService
             }
             catch( RichTextParsingException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "The rich text of the template {} cannot be converted, it is used as it is", strKey, e );
             }
         }
         return strTemplate;

@@ -112,7 +112,7 @@ public class AttributeComparator implements Comparator<Object>, Serializable
         }
         catch( IllegalArgumentException | IllegalAccessException | InvocationTargetException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "Two items cannot be compared on the attribute {}", _strSortedAttribute, e );
         }
 
         if ( !_bIsASC )

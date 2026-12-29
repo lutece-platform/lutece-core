@@ -138,7 +138,7 @@ public class AttributeJspBean extends AdminFeaturesPageJspBean
         }
         catch( IllegalAccessException | InstantiationException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The type of attribute {} cannot be created", strAttributeTypeClassName, e );
         }
 
         return null;

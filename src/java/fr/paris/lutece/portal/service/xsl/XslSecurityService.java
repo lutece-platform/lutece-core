@@ -128,12 +128,12 @@ public final class XslSecurityService
             {
                 listViolations.add( "XML parsing error: " + e.getClass( ).getSimpleName( ) );
             }
-            LOGGER.error( "XSL security validation error: {}", e.getMessage( ), e );
+            LOGGER.error( "XSL security validation error", e );
         }
         catch( Exception e )
         {
             listViolations.add( "XML parsing error: " + e.getClass( ).getSimpleName( ) );
-            LOGGER.error( "XSL security validation error: {}", e.getMessage( ), e );
+            LOGGER.error( "XSL security validation error", e );
         }
 
         return listViolations;

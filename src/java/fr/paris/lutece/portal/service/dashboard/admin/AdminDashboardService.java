@@ -162,7 +162,7 @@ public class AdminDashboardService
         }
         catch( ClassNotFoundException | InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( "Error registering an Admin DashboardComponent : {}", e.getMessage( ), e );
+            LOGGER.error( "Error registering an Admin DashboardComponent", e );
         }
     }
 

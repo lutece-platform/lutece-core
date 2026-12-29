@@ -531,7 +531,7 @@ public class PortalJspBean
             }
             catch( UnsupportedEncodingException ex )
             {
-                LOGGER.error( "Redirection error while encoding URL : {}", ex.getMessage( ), ex );
+                LOGGER.error( "Redirection error while encoding URL", ex );
             }
         }
 

@@ -123,7 +123,7 @@ public final class I18nService
             }
             catch( MalformedURLException e )
             {
-                LOGGER.error( "Error initializing message overriding: {}", e.getMessage( ), e );
+                LOGGER.error( "Error initializing message overriding", e );
             }
         }
 

@@ -172,7 +172,7 @@ public final class ThemeSitePropertiesFilter
         }
         catch( IOException e )
         {
-            LOGGER.error( "Unable to read the theme configuration file {} : {}", file.getPath( ), e.getMessage( ), e );
+            LOGGER.error( "Unable to read the theme configuration file {}", file.getPath( ), e );
 
             return null;
         }

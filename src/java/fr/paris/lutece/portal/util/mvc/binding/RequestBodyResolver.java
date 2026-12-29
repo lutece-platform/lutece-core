@@ -80,7 +80,7 @@ public class RequestBodyResolver extends AbstractParameterResolver {
         try (BufferedReader reader = request.getReader()) {
             return reader.lines().collect(Collectors.joining(System.lineSeparator()));
         } catch (IOException e) {
-            _logger.error("Error reading request body: {}", e.getMessage(), e);
+            _logger.error("Error reading request body", e );
             throw new IllegalArgumentException("Error reading request body", e);
         }
     }

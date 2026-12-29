@@ -240,7 +240,7 @@ public class AdminUserFieldFilter
             }
             catch( UnsupportedEncodingException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "The filter on the attributes of the admin users cannot be put in the URL", e );
             }
         }
     }
@@ -263,7 +263,7 @@ public class AdminUserFieldFilter
             }
             catch( UnsupportedEncodingException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.error( "The filter on the attributes of the admin users cannot be put in the URL", e );
             }
         }
 

@@ -65,7 +65,7 @@ public class StreamUtil
             }
             catch( IOException ex )
             {
-                LOGGER.error( "Error closing the stream : {}", ex.getMessage( ), ex );
+                LOGGER.error( "Error closing the stream", ex );
             }
         }
     }

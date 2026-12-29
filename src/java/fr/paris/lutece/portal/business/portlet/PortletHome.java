@@ -89,7 +89,7 @@ public abstract class PortletHome implements PortletHomeInterface
         }
         catch( IllegalAccessException | InstantiationException | ClassNotFoundException | InvocationTargetException | NoSuchMethodException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "The portlet {} cannot be loaded", nKey, e );
         }
 
         return p;
