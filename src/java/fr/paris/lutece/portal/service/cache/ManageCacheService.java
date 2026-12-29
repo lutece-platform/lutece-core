@@ -1,5 +1,6 @@
 package fr.paris.lutece.portal.service.cache;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -15,6 +16,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 public class ManageCacheService {
 
 	private static final Logger logger = LogManager.getLogger( CacheConfigUtil.CACHE_LOGGER_NAME );
+	private static final RepeatedErrorLog STATUS_ERRORS = new RepeatedErrorLog( logger );
+	private static final String KEY_STATUS = "status";
 	
 	/**
      * A concurrent map storing registered cacheable services.
@@ -102,6 +105,8 @@ public class ManageCacheService {
      */
     public void refreshStatuses( )
     {
+        int nFailed = 0;
+        RuntimeException failure = null;
         for ( CacheableService<?, ?> cs : _listCacheableServicesRegistry.values( ) )
         {
             if ( cs.isRequired( ) )
@@ -120,8 +125,19 @@ public class ManageCacheService {
             }
             catch( RuntimeException e )
             {
-                logger.warn( "The status of the cache {} could not be refreshed", cs.getName( ), e );
+                // one line for all: a database that is down fails every cache
+                nFailed++;
+                failure = e;
+                logger.debug( "The status of the cache {} could not be refreshed", cs.getName( ) );
             }
+        }
+        if ( failure == null )
+        {
+            STATUS_ERRORS.end( KEY_STATUS );
+        }
+        else
+        {
+            STATUS_ERRORS.error( KEY_STATUS, "The status of " + nFailed + " cache(s) could not be refreshed", failure );
         }
     }
 

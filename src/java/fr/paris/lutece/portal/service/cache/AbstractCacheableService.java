@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.cache;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.cache.LuteceCacheEvent.LuteceCacheEventType;
 
 import jakarta.enterprise.inject.spi.CDI;
@@ -67,6 +68,11 @@ import org.apache.logging.log4j.Logger;
  */
 public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K, V> {
     private static final Logger logger = LogManager.getLogger(CacheConfigUtil.CACHE_LOGGER_NAME);
+    private static final RepeatedErrorLog PROVIDER_ERRORS = new RepeatedErrorLog(logger);
+    private static final long PROVIDER_WORKS_NANOS = java.time.Duration.ofMinutes(1).toNanos();
+    /** The last failure of the provider, 0 when none is counted */
+    private volatile long _lLastProviderError;
+    private final java.util.Set<String> _setFailedOperations = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     protected volatile Cache<K, V> _cache;
     protected Configuration<K, V> configuration; 
@@ -258,14 +264,32 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
      *
      * @param strOperation
      *            the cache operation
-     * @param key
-     *            the key or keys of the operation
      * @param e
-     *            the provider error
+     *            the provider error. Neither its message nor the key is written: the key of a page holds the name of the user and the parameters
+     *            of the request
      */
-    private void providerError(String strOperation, Object key, RuntimeException e) {
-        logger.warn("Cache {}: {} failed for {}, the cache is bypassed: {}", getName(), strOperation, key, e.toString());
-        logger.debug("Cache provider error", e);
+    private void providerError(String strOperation, RuntimeException e) {
+        _lLastProviderError = System.nanoTime() | 1L;
+        _setFailedOperations.add(strOperation);
+        PROVIDER_ERRORS.warnWithoutException(getName() + " " + strOperation, "Cache " + getName() + ": " + strOperation
+                + " failed, the cache is bypassed: " + RepeatedErrorLog.describe(e), e);
+        logger.debug("Cache provider error", RepeatedErrorLog.withoutMessages(e));
+    }
+
+    /**
+     * A read works while failures are counted. The count ends after some time without any failure only: one value that cannot be serialized
+     * fails among many operations that work
+     */
+    private void providerWorks() {
+        if (System.nanoTime() - _lLastProviderError < PROVIDER_WORKS_NANOS) {
+            return;
+        }
+        _lLastProviderError = 0L;
+        long nErrors = _setFailedOperations.stream().mapToLong(strOperation -> PROVIDER_ERRORS.end(getName() + " " + strOperation)).sum();
+        _setFailedOperations.clear();
+        if (nErrors > 0) {
+            logger.info("Cache {} works again after {} failure(s) on this instance", getName(), nErrors);
+        }
     }
 
     /**
@@ -346,7 +370,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
                 CDI.current().getBeanManager().getEvent( ).fire(new LuteceCacheEvent( cache, LuteceCacheEventType.RESET ));
             }
         } catch (RuntimeException e) {
-        	providerError("resetCache", null, e);
+        	providerError("resetCache", e);
         }
     }
 
@@ -396,9 +420,13 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
             return null;
         }
         try {
-            return cache.get(key);
+            V value = cache.get(key);
+            if (_lLastProviderError != 0L) {
+                providerWorks();
+            }
+            return value;
         } catch (RuntimeException e) {
-            providerError("get", key, e);
+            providerError("get", e);
             return null;
         }
     }
@@ -415,7 +443,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
         try {
             return cache.getAll(keys);
         } catch (RuntimeException e) {
-            providerError("getAll", keys, e);
+            providerError("getAll", e);
             return Collections.emptyMap();
         }
     }
@@ -429,7 +457,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
         try {
             return cache != null && cache.containsKey(key);
         } catch (RuntimeException e) {
-            providerError("containsKey", key, e);
+            providerError("containsKey", e);
             return false;
         }
     }
@@ -454,7 +482,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
     public void put(K key, V value) {
         if (value == null) {
             // JCache refuses a null value: the key no longer has a value, so the entry is dropped
-            logger.debug("Null value put in the cache {} for the key {}: entry removed", getName(), key);
+            logger.debug("Null value put in the cache {}: entry removed", getName());
             remove(key);
             return;
         }
@@ -463,7 +491,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
             try {
                 cache.put(key, value);
             } catch (RuntimeException e) {
-                providerError("put", key, e);
+                providerError("put", e);
                 // The previous value must not be served instead of the new one
                 remove(key);
             }
@@ -489,7 +517,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
             try {
                 cache.putAll(map);
             } catch (RuntimeException e) {
-                providerError("putAll", map.keySet(), e);
+                providerError("putAll", e);
                 removeAll(map.keySet());
             }
         }
@@ -504,7 +532,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
         try {
             return cache != null && cache.putIfAbsent(key, value);
         } catch (RuntimeException e) {
-            providerError("putIfAbsent", key, e);
+            providerError("putIfAbsent", e);
             return false;
         }
     }
@@ -518,7 +546,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
         try {
             return cache != null && cache.remove(key);
         } catch (RuntimeException e) {
-            providerError("remove", key, e);
+            providerError("remove", e);
             return false;
         }
     }
@@ -582,7 +610,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
             try {
                 cache.removeAll(keys);
             } catch (RuntimeException e) {
-                providerError("removeAll", keys, e);
+                providerError("removeAll", e);
             }
         }
     }

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.cache;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
@@ -93,6 +94,8 @@ public class Lutece107CacheManager implements ILutece107CacheManager
 {
     private static final String PROPERTY_PATH_CONF = "path.conf";
     private static final String FILE_CACHES_STATUS = "caches.dat";
+    private static final String KEY_CACHES = "caches";
+    private static final String KEY_PLUGINS = "plugins";
     
     // Datastore
     private static final String KEY_PREFIX = "core.cache.status.";
@@ -101,6 +104,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     private static final String VALUE_NULL = "null";
    
     private static final Logger logger = LogManager.getLogger(CacheConfigUtil.CACHE_LOGGER_NAME);
+    private static final RepeatedErrorLog REFRESH_ERRORS = new RepeatedErrorLog( logger );
 
     private static final String EHCACHE_PACKAGE = "org.ehcache.";
     private static final String PROPERTY_STATUS_REFRESH = "lutece.cache.status.refreshSeconds";
@@ -139,7 +143,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
 			try {
 				uri = CacheConfigUtil.preConfigureCacheManager( getConfigUri( uriValue ), cachingProvider, properties );
 			} catch (IOException e) {
-				logger.error(" Error Uri CacheManager", e);
+				logger.error( "The configuration file of the cache provider cannot be read: the caches use the default configuration of the provider and may not be shared", e );
 			}
             _manager = cachingProvider.getCacheManager(uri, null, properties);
             startStatusRefresh( cachingProvider );
@@ -299,19 +303,21 @@ public class Lutece107CacheManager implements ILutece107CacheManager
             try
             {
                 CDI.current( ).select( ManageCacheService.class ).get( ).refreshStatuses( );
+                refreshWorks( KEY_CACHES );
             }
             catch( RuntimeException e )
             {
-                logger.warn( "Cache status refresh failed", e );
+                REFRESH_ERRORS.error( KEY_CACHES, "The status of the caches cannot be refreshed from the database", e );
             }
             try
             {
                 // The plugins installed or uninstalled from another instance
                 PluginService.refreshPluginsStatus( );
+                refreshWorks( KEY_PLUGINS );
             }
             catch( RuntimeException e )
             {
-                logger.warn( "Plugin status refresh failed", e );
+                REFRESH_ERRORS.error( KEY_PLUGINS, "The status of the plugins cannot be refreshed from the database", e );
             }
         }, nSeconds, nSeconds, TimeUnit.SECONDS );
         logger.info( "Cache and plugin status refreshed from the database every {} s", nSeconds );
@@ -446,6 +452,21 @@ public class Lutece107CacheManager implements ILutece107CacheManager
 		}
 		return _manager.getCache(cacheName, keyType, valueType);
 	}
+    /**
+     * Tells that a refresh works again after failures
+     *
+     * @param strKey
+     *            the refresh: caches or plugins
+     */
+    private static void refreshWorks( String strKey )
+    {
+        long nErrors = REFRESH_ERRORS.end( strKey );
+        if ( nErrors > 0 )
+        {
+            logger.info( "The status of the {} is refreshed again after {} failure(s) on this instance", strKey, nErrors );
+        }
+    }
+
 	 /**
      * Load caches status
      */
@@ -476,11 +497,11 @@ public class Lutece107CacheManager implements ILutece107CacheManager
         }
         catch( FileNotFoundException e )
         {
-        	logger.error( "No cache.dat file. Should be created at shutdown.", e );
+        	logger.info( "No file {} in the directory of the property {}: the status of the caches comes from the database only", FILE_CACHES_STATUS, PROPERTY_PATH_CONF );
         }
         catch( Exception e )
         {
-        	logger.error( "Error loading caches status defined int path conf directory: {} and file name {}", PROPERTY_PATH_CONF, FILE_CACHES_STATUS, e );
+        	logger.error( "The status of the caches cannot be read from the file {} in the directory of the property {}", FILE_CACHES_STATUS, PROPERTY_PATH_CONF, e );
         }
     }
 }
