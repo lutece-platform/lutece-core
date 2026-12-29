@@ -45,6 +45,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Daemon that manage a pool of threads to launch runnables.
@@ -58,7 +60,7 @@ public class ThreadLauncherDaemon extends Daemon
      */
     private class RunnableWrapper implements Runnable
     {
-        private final Runnable _wrapped;
+        private final RunnableQueueItem _wrapped;
 
         /**
          * Constructor
@@ -66,7 +68,7 @@ public class ThreadLauncherDaemon extends Daemon
          * @param wrapped
          *            the wrapped Runnable
          */
-        public RunnableWrapper( Runnable wrapped )
+        public RunnableWrapper( RunnableQueueItem wrapped )
         {
             _wrapped = wrapped;
         }
@@ -76,7 +78,11 @@ public class ThreadLauncherDaemon extends Daemon
         {
             try
             {
-                _wrapped.run( );
+                if ( !_wrapped.execute( ) )
+                {
+                    // reported by the run signaled below
+                    countFailed( );
+                }
             }
             finally
             {
@@ -88,6 +94,7 @@ public class ThreadLauncherDaemon extends Daemon
 
     }
 
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_MAX_NUMBER_THREAD = "daemon.threadLauncherDaemon.maxNumberOfThread";
     private static Deque<RunnableQueueItem> _stackItems = new ArrayDeque<>( );
     private Map<String, Thread> _mapThreadByKey = new HashMap<>( );
@@ -165,7 +172,7 @@ public class ThreadLauncherDaemon extends Daemon
 
     private Thread getThread( RunnableQueueItem item )
     {
-        Thread thread = new Thread( new RunnableWrapper( item.getRunnable( ) ) );
+        Thread thread = new Thread( new RunnableWrapper( item ) );
         thread.start( );
         return thread;
     }
@@ -254,6 +261,18 @@ public class ThreadLauncherDaemon extends Daemon
         }
 
         return _stackItems.pop( );
+    }
+
+    /**
+     * Tells which tasks were still waiting when the application stops: the queue is in memory, they are lost
+     */
+    static synchronized void logLostTasks( )
+    {
+        if ( !_stackItems.isEmpty( ) )
+        {
+            LOGGER.warn( "{} background task(s) not started before the stop of the application are lost: {}", _stackItems.size( ),
+                    _stackItems.stream( ).map( RunnableQueueItem::describe ).toList( ) );
+        }
     }
 
     /**

@@ -134,6 +134,32 @@ public final class RepeatedErrorLog
     }
 
     /**
+     * Logs an occurrence of a failure that has no exception
+     *
+     * @param strKey
+     *            the key of the condition
+     * @param strMessage
+     *            the message, already formatted
+     */
+    public void errorWithoutException( String strKey, String strMessage )
+    {
+        log( Level.ERROR, strKey, strMessage, null, false );
+    }
+
+    /**
+     * Logs, at the WARN level, an occurrence of a failure that has no exception and that a user can cause or that leaves a way to go on
+     *
+     * @param strKey
+     *            the key of the condition
+     * @param strMessage
+     *            the message, already formatted
+     */
+    public void warnWithoutException( String strKey, String strMessage )
+    {
+        log( Level.WARN, strKey, strMessage, null, false );
+    }
+
+    /**
      * Names the class of an exception, the one of its root cause and the first place of the Lutece code where it happened, for a line that must hold neither
      * their messages nor their stack
      *
@@ -184,7 +210,7 @@ public final class RepeatedErrorLog
         long lNow = _clock.getAsLong( );
         boolean bFull = _mapConditions.size( ) >= MAX_KEYS;
         Throwable root = ExceptionUtils.getRootCause( t );
-        String strCause = ( root == null ? t : root ).getClass( ).getName( );
+        String strCause = t == null ? "" : ( root == null ? t : root ).getClass( ).getName( );
         Condition [ ] occurrence = new Condition [ 1];
         _mapConditions.compute( strKey, ( key, previous ) -> {
             if ( previous == null && bFull )

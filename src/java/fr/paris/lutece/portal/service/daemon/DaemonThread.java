@@ -117,6 +117,7 @@ public class DaemonThread implements Runnable
                 else
                 {
                     _entry.setLastRunLogs( "Plugin not enabled" );
+                    LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + _entry.getId( ) ).debug( "Daemon {} not run: the plugin {} is not enabled", _entry.getId( ), daemon.getPluginName( ) );
                 }
                 
                 _entry.setLastRunEndDate( new Date( ) );
@@ -126,7 +127,7 @@ public class DaemonThread implements Runnable
                 // a failure of the daemon itself is already logged by DaemonRunner
                 if ( !bRunning )
                 {
-                    LOGGER.error( "Could not process Daemon: {}", _entry.getId( ), t );
+                    LOGGER.error( "The run of the daemon {} failed outside of the daemon itself (state of its plugin, or record of the run)", _entry.getId( ), t );
                 }
             }
 

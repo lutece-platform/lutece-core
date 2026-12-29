@@ -481,6 +481,7 @@ public final class AppDaemonService
         {
             _executor.shutdown( );
         }
+        ThreadLauncherDaemon.logLostTasks( );
     }
 
     /**
@@ -494,7 +495,8 @@ public final class AppDaemonService
     {
         DaemonEntry entry = _mapDaemonEntries.get( strDaemonKey );
 
-        return entry.getDaemon( );
+        // no entry when the startup failed before the daemons were registered
+        return entry == null ? null : entry.getDaemon( );
     }
 
     /**

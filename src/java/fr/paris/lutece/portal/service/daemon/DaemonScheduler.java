@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.portal.service.daemon;
 
+import java.util.List;
+import java.util.concurrent.RejectedExecutionException;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -74,6 +77,7 @@ import jakarta.inject.Inject;
 class DaemonScheduler implements Runnable, IDaemonScheduler
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog START_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String PROPERTY_MAX_AWAIT_TERMINATION_DELAY = "daemon.maxAwaitTerminationDelay";
 
     private BlockingQueue<DaemonEntry> _queue;
@@ -158,6 +162,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
         }
         catch( IllegalStateException e )
         {
+            LOGGER.warn( "The delayed run of the daemon {} cannot be planned: {}", entry.getId( ), RepeatedErrorLog.describe( e ) );
             return false;
         }
     }
@@ -189,7 +194,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
         {
             if ( _scheduledDaemons.containsKey( entry.getId( ) ) )
             {
-                LOGGER.error( "Daemon {} already scheduled, not scheduling again", ( ) -> entry.getId( ) );
+                LOGGER.warn( "Daemon {} already scheduled, not scheduling again", ( ) -> entry.getId( ) );
             }
             else
             {
@@ -366,6 +371,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
             if ( runnable != null )
             {
                 _executor.execute( runnable );
+                START_ERRORS.end( entry.getId( ) );
             }
         }
         catch( RuntimeException | Error e )
@@ -378,7 +384,8 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
                     _executingDaemons.remove( entry.getId( ), runnable );
                 }
             }
-            LOGGER.error( "The run of the daemon " + entry.getId( ) + " could not be started", e );
+            START_ERRORS.error( entry.getId( ), "The run of the daemon " + entry.getId( ) + " could not be started"
+                    + ( e instanceof RejectedExecutionException && !_bShuttingDown ? ": every thread of the daemons is busy" : "" ), e );
         }
     }
 
@@ -404,7 +411,7 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
             }
             else
             {
-                StartupLog.MILESTONES.warn( "Some daemons are still running, trying to interrupt them..." );
+                StartupLog.MILESTONES.warn( "Some daemons are still running, trying to interrupt them: {}", getRunningDaemons( ) );
                 _executor.shutdownNow( );
 
                 if ( _executor.awaitTermination( 1, TimeUnit.SECONDS ) )
@@ -413,13 +420,21 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
                 }
                 else
                 {
-                    LOGGER.error( "Interrupt failed; daemons still running." );
+                    LOGGER.error( "Interrupt failed; daemons still running: {}", getRunningDaemons( ) );
                 }
             }
         }
         catch( InterruptedException e )
         {
             LOGGER.error( "Interruped while waiting for daemons termination", e );
+        }
+    }
+
+    private List<String> getRunningDaemons( )
+    {
+        synchronized( _executingDaemons )
+        {
+            return new ArrayList<>( _executingDaemons.keySet( ) );
         }
     }
 
@@ -468,15 +483,22 @@ class DaemonScheduler implements Runnable, IDaemonScheduler
                 {
                     _executingDaemons.remove( _entry.getId( ) );
                 }
-                if ( _bstopAfterExecution )
+                try
                 {
-                    _entry.getDaemon( ).stop( );
-                }
-                else
-                    if ( _bShouldEnqueueAgain )
+                    if ( _bstopAfterExecution )
                     {
-                        enqueue( _entry );
+                        _entry.getDaemon( ).stop( );
                     }
+                    else
+                        if ( _bShouldEnqueueAgain && !_bShuttingDown )
+                        {
+                            enqueue( _entry );
+                        }
+                }
+                catch( RuntimeException e )
+                {
+                    LOGGER.error( "The daemon {} ended its run, but it cannot be {}", _entry.getId( ), _bstopAfterExecution ? "stopped" : "run again", e );
+                }
             }
         }
 

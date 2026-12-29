@@ -71,14 +71,36 @@ public class RunnableQueueItem implements Runnable
     @Override
     public void run( )
     {
+        execute( );
+    }
+
+    /**
+     * Runs the task. Whatever it throws is written, nothing else would tell it: the task has its own thread.
+     *
+     * @return false if the task failed
+     */
+    boolean execute( )
+    {
         try
         {
             _runnable.run( );
+            return true;
         }
-        catch( Exception e )
+        catch( Throwable e )
         {
-            LOGGER.error( "A task run in the background failed (key {}, plugin {})", _strKey, _plugin == null ? "core" : _plugin.getName( ), e );
+            LOGGER.error( "A task run in the background failed ({})", describe( ), e );
+            return false;
         }
+    }
+
+    /**
+     * Names the task in the log
+     *
+     * @return the key and the plugin
+     */
+    String describe( )
+    {
+        return "key " + _strKey + ", plugin " + ( _plugin == null ? "core" : _plugin.getName( ) );
     }
 
     /**
