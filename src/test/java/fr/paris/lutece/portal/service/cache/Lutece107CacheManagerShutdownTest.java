@@ -172,4 +172,19 @@ public class Lutece107CacheManagerShutdownTest
         field.setAccessible( true );
         field.set( _manager, value );
     }
+
+    /**
+     * A component that closes the shared manager is not the stop of the site: the caches that do nothing any more are told
+     */
+    @Test
+    public void testOnlyTheStopOfTheSiteIsSilent( ) throws Exception
+    {
+        _manager.close( );
+        assertStopped( );
+        java.lang.reflect.Field field = Lutece107CacheManager.class.getDeclaredField( "_bStopped" );
+        field.setAccessible( true );
+        assertFalse( field.getBoolean( _manager ) );
+        _manager.preDestroy( );
+        assertTrue( field.getBoolean( _manager ) );
+    }
 }

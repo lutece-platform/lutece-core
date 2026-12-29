@@ -238,6 +238,8 @@ public final class AdminAuthenticationService
         }
         catch( UserNotSignedException | AccessDeniedException e )
         {
+            // the module accepted the password: the account is the one it gave, never what was typed
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LOGIN_FAILED, SecurityRefusalLog.REASON_ACCOUNT_NOT_ACTIVE, user.getAccessCode( ), request, "AdminLogin" );
             LoginException refusal = new LoginException( );
             refusal.initCause( e );
             throw refusal;

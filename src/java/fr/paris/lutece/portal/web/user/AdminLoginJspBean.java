@@ -501,12 +501,8 @@ public class AdminLoginJspBean implements Serializable
         }
         catch( LoginException ex )
         {
-            if ( ex.getCause( ) instanceof AccessDeniedException || ex.getCause( ) instanceof UserNotSignedException )
-            {
-                // the password is right: what is typed is the access code of this account
-                SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LOGIN_FAILED, SecurityRefusalLog.REASON_ACCOUNT_NOT_ACTIVE, strAccessCode, request, REFUSED_TARGET_LOGIN );
-            }
-            else
+            // an account that is not active is already written by the authentication service
+            if ( !( ex.getCause( ) instanceof AccessDeniedException || ex.getCause( ) instanceof UserNotSignedException ) )
             {
                 // what is typed in the field of the login is not written: it may be a password or an address
                 LOGIN_ERRORS.errorWithoutMessages( "login", "A back office login could not be done", ex );

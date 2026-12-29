@@ -105,7 +105,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
    
     private static final Logger logger = LogManager.getLogger(CacheConfigUtil.CACHE_LOGGER_NAME);
     private static final RepeatedErrorLog REFRESH_ERRORS = new RepeatedErrorLog( logger );
-    /** True once the stop of the site, or a component, asked to close the manager */
+    /** True once the stop of the site closed the manager: a call to close by a component is not a stop */
     private volatile boolean _bStopped;
 
     private static final String EHCACHE_PACKAGE = "org.ehcache.";
@@ -184,6 +184,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
     public void cacheShutDownEvent( @Observes CacheService.ShutDownEvent event )
     {
+        _bStopped = true;
         shutdown( "the cache service shutdown event" );
     }
 
@@ -194,6 +195,7 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     @PreDestroy
     public void preDestroy( )
     {
+        _bStopped = true;
         shutdown( "the destruction of the bean" );
     }
 
@@ -206,7 +208,6 @@ public class Lutece107CacheManager implements ILutece107CacheManager
      */
     private synchronized void shutdown( String strOrigin )
     {
-        _bStopped = true;
         ScheduledExecutorService statusRefresh = _statusRefresh;
         if ( statusRefresh != null && !statusRefresh.isShutdown( ) )
         {
@@ -351,6 +352,11 @@ public class Lutece107CacheManager implements ILutece107CacheManager
     @Override
     public void close( )
     {
+        if ( !_bStopped )
+        {
+            // not the stop of the site: a component closed the manager that all the caches share
+            logger.warn( "The cache manager is closed by a call to close: the site works without its caches until it is started again" );
+        }
         shutdown( "a call to close" );
     }
     /**
