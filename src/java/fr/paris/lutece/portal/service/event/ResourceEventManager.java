@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.portal.service.event;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import java.util.function.Consumer;
 import fr.paris.lutece.portal.business.event.EventRessourceListener;
 import fr.paris.lutece.portal.business.event.ResourceEvent;
 import fr.paris.lutece.portal.service.init.StartupLog;
@@ -49,6 +52,7 @@ import java.util.List;
 @Deprecated(forRemoval = true)
 public final class ResourceEventManager
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static List<EventRessourceListener> _lstListeners = new ArrayList<>( );
 
     /**
@@ -71,6 +75,27 @@ public final class ResourceEventManager
     }
 
     /**
+     * Calls the listeners. The failure of one of them is written and does not prevent the call of the next ones.
+     *
+     * @param call
+     *            the call of a listener
+     */
+    private static void fire( Consumer<EventRessourceListener> call )
+    {
+        for ( EventRessourceListener listener : _lstListeners )
+        {
+            try
+            {
+                call.accept( listener );
+            }
+            catch( RuntimeException e )
+            {
+                LOGGER.error( "The listener {} failed on the change of a resource, the other listeners are called", listener.getClass( ).getName( ), e );
+            }
+        }
+    }
+
+    /**
      * Warn subscribers that a resource has been created
      * 
      * @param event
@@ -80,10 +105,7 @@ public final class ResourceEventManager
      */
     public static void fireAddedResource( ResourceEvent event )
     {
-        for ( EventRessourceListener listener : _lstListeners )
-        {
-            listener.addedResource( event );
-        }
+        fire( listener -> listener.addedResource( event ) );
     }
 
     /**
@@ -96,10 +118,7 @@ public final class ResourceEventManager
      */
     public static void fireUpdatedResource( ResourceEvent event )
     {
-        for ( EventRessourceListener listener : _lstListeners )
-        {
-            listener.updatedResource( event );
-        }
+        fire( listener -> listener.updatedResource( event ) );
     }
 
     /**
@@ -112,9 +131,6 @@ public final class ResourceEventManager
      */
     public static void fireDeletedResource( ResourceEvent event )
     {
-        for ( EventRessourceListener listener : _lstListeners )
-        {
-            listener.deletedResource( event );
-        }
+        fire( listener -> listener.deletedResource( event ) );
     }
 }

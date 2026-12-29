@@ -316,8 +316,6 @@ public class WorkflowService
                 _service.get( ).doProcessAction( nIdResource, strResourceType, nIdAction, nExternalParentId, request, locale, bIsAutomatic, strUserAccessCode, user );
                 TransactionManager.commitTransaction( null );
                 LOGGER.debug( "Transaction committed for action with id = {}", nIdAction );
-
-                registerResourceEvent( nIdResource, strResourceType );
             }
             catch( ResourceWorkflowLockedException e )
             {
@@ -329,9 +327,16 @@ public class WorkflowService
             catch( Exception e )
             {
                 TransactionManager.rollBack( null );
-                LOGGER.error( "Transaction rollbacked for action with id = {}", nIdAction );
-                throw new AppException( e.getMessage( ), e );
+                LOGGER.error( "The workflow action {} failed on the resource {} of type {} and is rolled back", nIdAction, nIdResource, strResourceType, e );
+                throw new AppException( e.getMessage( ), e, false );
             }
+
+            notifyResourceEvent( nIdResource, strResourceType );
+        }
+        else
+        {
+            LOGGER.debug( "The workflow action {} is not run on the resource {} of type {}: {}", nIdAction, nIdResource, strResourceType,
+                    isAvailable( ) ? "refused by the workflow (state, right or prerequisite)" : "the workflow is not available" );
         }
     }
 
@@ -1177,8 +1182,6 @@ public class WorkflowService
             {
                 _service.get( ).executeActionAutomatic( nIdResource, strResourceType, nIdWorkflow, nExternalParentId, user );
                 TransactionManager.commitTransaction( null );
-
-                registerResourceEvent( nIdResource, strResourceType );
             }
             catch( ResourceWorkflowLockedException e )
             {
@@ -1192,6 +1195,8 @@ public class WorkflowService
                 TransactionManager.rollBack( null );
                 throw new AppException( e.getMessage( ), e );
             }
+
+            notifyResourceEvent( nIdResource, strResourceType );
         }
     }
 
@@ -1337,8 +1342,6 @@ public class WorkflowService
             {
                 _service.get( ).doProcessAutomaticReflexiveActions( nIdResource, strResourceType, nIdState, nIdExternalParent, locale, user );
                 TransactionManager.commitTransaction( null );
-
-                registerResourceEvent( nIdResource, strResourceType );
             }
             catch( ResourceWorkflowLockedException e )
             {
@@ -1352,6 +1355,29 @@ public class WorkflowService
                 TransactionManager.rollBack( null );
                 throw new AppException( e.getMessage( ), e );
             }
+
+            notifyResourceEvent( nIdResource, strResourceType );
+        }
+    }
+
+    /**
+     * Tells the change of a resource once its action is saved. A failure of an observer is written and not given to the caller, which would take the
+     * action for a failed one and could run it again.
+     *
+     * @param nIdResource
+     *            the resource id
+     * @param strResourceType
+     *            the resource type
+     */
+    private void notifyResourceEvent( int nIdResource, String strResourceType )
+    {
+        try
+        {
+            registerResourceEvent( nIdResource, strResourceType );
+        }
+        catch( RuntimeException e )
+        {
+            LOGGER.error( "The workflow action on the resource {} of type {} is saved, but an observer of its change failed (index, extension...)", nIdResource, strResourceType, e );
         }
     }
 

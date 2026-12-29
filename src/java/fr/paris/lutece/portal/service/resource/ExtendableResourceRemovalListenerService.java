@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.resource;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,6 +43,7 @@ import java.util.List;
  */
 public final class ExtendableResourceRemovalListenerService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static List<IExtendableResourceRemovalListener> _listListeners = new ArrayList<>( );
 
     /** Private Constructor */
@@ -71,7 +74,17 @@ public final class ExtendableResourceRemovalListenerService
     {
         for ( IExtendableResourceRemovalListener removalListener : _listListeners )
         {
-            removalListener.doRemoveResourceExtentions( strExtendableResourceType, strExtendableResourceId );
+            try
+            {
+                removalListener.doRemoveResourceExtentions( strExtendableResourceType, strExtendableResourceId );
+            }
+            catch( RuntimeException e )
+            {
+                // the exception is given to the caller, which stops the removal of the resource
+                LOGGER.error( "The listener {} failed to remove the extensions of the resource {} of type {}, the next listeners are not called",
+                        removalListener.getClass( ).getName( ), strExtendableResourceId, strExtendableResourceType );
+                throw e;
+            }
         }
     }
 }
