@@ -152,7 +152,7 @@ public class ThreadLauncherDaemon extends Daemon
             {
                 // If it has no key, or if the plugin has not been set, we create a thread in the keyless collection
                 Thread thread = getThread( item );
-                _mapThreadByKey.put( key, thread );
+                _listThread.add( thread );
                 nCurrentNumberRunningThreads++;
             }
         }

@@ -33,6 +33,11 @@
  */
 package fr.paris.lutece.portal.service.daemon;
 
+import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
 import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 
@@ -58,6 +63,43 @@ public class BackgroundTaskLogTest extends LuteceTestCase
             assertTrue( new RunnableQueueItem( ( ) -> {
             }, "junitKey", null ).execute( ) );
             assertEquals( 1, log.messages( Level.ERROR ).size( ) );
+        }
+    }
+
+    /**
+     * The threads without a key are counted one by one: a second one must not hide the first one
+     */
+    @Test
+    public void testTasksWithoutKeyAreAllCounted( ) throws Exception
+    {
+        CountDownLatch started = new CountDownLatch( 2 );
+        CountDownLatch end = new CountDownLatch( 1 );
+        Runnable task = ( ) -> {
+            started.countDown( );
+            try
+            {
+                end.await( );
+            }
+            catch( InterruptedException e )
+            {
+                Thread.currentThread( ).interrupt( );
+            }
+        };
+        ThreadLauncherDaemon daemon = new ThreadLauncherDaemon( );
+        try
+        {
+            ThreadLauncherDaemon.addItemToQueue( task, null, null );
+            ThreadLauncherDaemon.addItemToQueue( task, null, null );
+            daemon.run( );
+            // the daemon of the application may have taken one of them
+            assertTrue( started.await( 30, TimeUnit.SECONDS ), "The two tasks run at the same time" );
+            Field threads = ThreadLauncherDaemon.class.getDeclaredField( "_mapThreadByKey" );
+            threads.setAccessible( true );
+            assertFalse( ( (Map<?, ?>) threads.get( daemon ) ).containsKey( null ) );
+        }
+        finally
+        {
+            end.countDown( );
         }
     }
 }
