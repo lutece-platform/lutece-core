@@ -775,7 +775,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             if ( CONSTANTE_UN.equals( strNotifyUser ) )
             {
                 // Notify user for the creation of this account
-                AdminUserService.notifyUser( AppPathService.getBaseUrl( request ), user, strFirstPassword, PROPERTY_MESSAGE_EMAIL_SUBJECT_NOTIFY_USER,
+                AdminUserService.notifyUser( AppPathService.getAdminProdUrl( request ), user, strFirstPassword, PROPERTY_MESSAGE_EMAIL_SUBJECT_NOTIFY_USER,
                         TEMPLATE_NOTIFY_USER );
             }
 
@@ -1046,7 +1046,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             if ( nStatus != user.getRealStatus( ) )
             {
                 user.setStatus( nStatus );
-                AdminUserService.notifyUser( AppPathService.getBaseUrl( request ), user, PROPERTY_MESSAGE_EMAIL_SUBJECT_CHANGE_STATUS,
+                AdminUserService.notifyUser( AppPathService.getAdminProdUrl( request ), user, PROPERTY_MESSAGE_EMAIL_SUBJECT_CHANGE_STATUS,
                         TEMPLATE_ADMIN_EMAIL_CHANGE_STATUS );
             }
 

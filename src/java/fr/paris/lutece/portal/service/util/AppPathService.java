@@ -47,6 +47,8 @@ import java.text.MessageFormat;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
 import java.util.stream.Collectors;
 
@@ -77,6 +79,7 @@ import fr.paris.lutece.util.http.SessionAttributeCache;
 public final class AppPathService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog URL_WARNINGS = new RepeatedErrorLog( LOGGER );
     public static final String SESSION_BASE_URL = "base_url";
     private static final String MSG_LOG_PROPERTY_NOT_FOUND = "Property {0} not found in the properties file ";
     private static final String MSG_LOG_PROPERTY_EMPTY = "Property {0} is declared with an empty value in the properties file, which the configuration API resolves as undefined. Set a value, or remove the declaration if the setting is optional. ";
@@ -100,6 +103,7 @@ public final class AppPathService
     private static final String SUFFIX_BASE_URL = ".baseUrl";
     private static final String SUFFIX_DESCRIPTION = ".description";
     private static final String SLASH = "/";
+    private static final String PATH_ADMIN = "/jsp/admin/";
     private static final String DOUBLE_POINTS = ":";
     private static final String SYSTEM_TMP_DIR = "java.io.tmpdir";
 
@@ -576,6 +580,42 @@ public final class AppPathService
         StartupLog.MILESTONES.info( "Links of the e-mails: {}front office {}, back office {}",
                 bAllowedHosts ? ( "the allowed host of the request (" + PROPERTY_ALLOWED_HOSTS + "), otherwise " ) : StringUtils.EMPTY,
                 StringUtils.defaultIfBlank( strFront, "none" ), StringUtils.defaultIfBlank( strAdmin, "none" ) );
+
+        List<String> listOtherHosts = getProdUrlsOfAnotherHost( );
+
+        if ( !listOtherHosts.isEmpty( ) )
+        {
+            LOGGER.warn( "{} is set and does not have the same host as {}: links to the front office or to the back office may have the wrong host. On a site"
+                    + " whose back office and front office have different hosts, do not set {}, list both hosts in {}. On a site with one host, give the same host to"
+                    + " all these properties", PROPERTY_BASE_URL, String.join( " and ", listOtherHosts ), PROPERTY_BASE_URL, PROPERTY_ALLOWED_HOSTS );
+        }
+    }
+
+    /**
+     * Return the names of the prod url properties whose host is not the one of 'lutece.base.url'
+     *
+     * @return the names of the properties, empty if 'lutece.base.url' is not set or if all the hosts are the same
+     */
+    static List<String> getProdUrlsOfAnotherHost( )
+    {
+        List<String> listNames = new ArrayList<>( );
+        String strBaseUrl = AppPropertiesService.getProperty( PROPERTY_BASE_URL );
+        String strHost = StringUtils.isNotBlank( strBaseUrl ) ? getHost( strBaseUrl.trim( ) ) : null;
+
+        if ( strHost != null )
+        {
+            for ( String strName : new String [ ] { PROPERTY_PROD_BASE_URL, PROPERTY_ADMIN_PROD_BASE_URL } )
+            {
+                String strUrl = AppPropertiesService.getProperty( strName );
+
+                if ( StringUtils.isNotBlank( strUrl ) && !strHost.equalsIgnoreCase( getHost( strUrl.trim( ) ) ) )
+                {
+                    listNames.add( strName );
+                }
+            }
+        }
+
+        return listNames;
     }
 
     /**
@@ -690,7 +730,8 @@ public final class AppPathService
     }
 
     /**
-     * Return the webapp prod url (or the base url if no prod url has been definied).
+     * Return the webapp prod url (or the base url if no prod url has been definied): the url of the front office. Without a prod url, a
+     * request of the back office gives the url of the back office. For a link to the back office, see {@link #getAdminProdUrl(HttpServletRequest)}.
      *
      * @param request
      *            The HTTP request
@@ -735,6 +776,99 @@ public final class AppPathService
         }
 
         return strProdUrl;
+    }
+
+    /**
+     * Return the url of the back office, to write in a link to the back office that leaves the request, such as the link of a notification. It is the
+     * counterpart of {@link #getProdUrl(HttpServletRequest)}, which gives the url of the front office: the side a link leads to gives the url, not the side
+     * the action was done on. The first of these that is set:
+     * <ol>
+     * <li>the 'lutece.admin.prod.url' property;</li>
+     * <li>the 'lutece.base.url' property, which gives the same url to both sides: a site whose back office has its own host does not set it;</li>
+     * <li>{@link #getBaseUrl(HttpServletRequest)}, when the request was received by the back office;</li>
+     * <li>the 'lutece.prod.url' property, with a warning in the logs;</li>
+     * <li>{@link #getBaseUrl(HttpServletRequest)} for a request of the front office, with a warning in the logs.</li>
+     * </ol>
+     * This method does not check the url of the request.
+     *
+     * @param request
+     *            The HTTP request. If null, the current request of the thread, if any
+     * @return the url, ending with a slash, or an empty string if there is neither a property nor a request (a daemon)
+     */
+    public static String getAdminProdUrl( HttpServletRequest request )
+    {
+        HttpServletRequest requestUsed = ( request != null ) ? request : LocalVariables.getRequest( );
+        String strBaseUrl = ( requestUsed != null ) ? getBaseUrl( requestUsed ) : null;
+        boolean bAdmin = isAdminRequest( requestUsed );
+
+        return getAdminProdUrl( bAdmin ? strBaseUrl : null, bAdmin ? null : strBaseUrl );
+    }
+
+    /**
+     * Return the url of the back office, as {@link #getAdminProdUrl(HttpServletRequest)}, for a caller that only has the url the back office was called with
+     *
+     * @param strAdminBaseUrl
+     *            The base url of a request received by the back office, may be null
+     * @return the url, ending with a slash, or an empty string if there is no url
+     */
+    public static String getAdminProdUrl( String strAdminBaseUrl )
+    {
+        return getAdminProdUrl( strAdminBaseUrl, null );
+    }
+
+    /**
+     * Tell if a request was received by a page of the back office. A servlet or a REST resource called by the back office is not recognized.
+     *
+     * @param request
+     *            The HTTP request, may be null
+     * @return true for a page of the back office
+     */
+    private static boolean isAdminRequest( HttpServletRequest request )
+    {
+        return request != null && StringUtils.startsWith( request.getServletPath( ), PATH_ADMIN );
+    }
+
+    /**
+     * Return the url of the back office
+     *
+     * @param strAdminBaseUrl
+     *            The base url of a request of the back office, may be null
+     * @param strFrontBaseUrl
+     *            The base url of a request of the front office, may be null
+     * @return the url, ending with a slash, or an empty string if there is no url
+     */
+    private static String getAdminProdUrl( String strAdminBaseUrl, String strFrontBaseUrl )
+    {
+        String strUrl = StringUtils.firstNonBlank( AppPropertiesService.getProperty( PROPERTY_ADMIN_PROD_BASE_URL ),
+                AppPropertiesService.getProperty( PROPERTY_BASE_URL ), strAdminBaseUrl );
+
+        if ( strUrl == null )
+        {
+            String strProdUrl = AppPropertiesService.getProperty( PROPERTY_PROD_BASE_URL );
+            strUrl = StringUtils.firstNonBlank( strProdUrl, strFrontBaseUrl );
+            String strUsed = "have no host, unless the caller has another url";
+
+            if ( StringUtils.isNotBlank( strProdUrl ) )
+            {
+                strUsed = "use " + PROPERTY_PROD_BASE_URL;
+            }
+            else if ( strUrl != null )
+            {
+                strUsed = "use the url of the request, received by the front office";
+            }
+
+            URL_WARNINGS.warnWithoutException( strUsed, "The url of the back office is not known, the links to it " + strUsed + ". Set "
+                    + PROPERTY_ADMIN_PROD_BASE_URL + ", even when the back office and the front office have the same url." );
+        }
+
+        if ( strUrl == null )
+        {
+            return StringUtils.EMPTY;
+        }
+
+        strUrl = strUrl.trim( );
+
+        return strUrl.endsWith( SLASH ) ? strUrl : ( strUrl + SLASH );
     }
 
     /**

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.daemon;
 
+import jakarta.servlet.http.HttpServletRequest;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.sql.Timestamp;
 import java.text.DateFormat;
@@ -410,14 +411,22 @@ public class AccountLifeTimeDaemon extends Daemon
     }
 
     /**
-     * Gets the URL of the reactivation page given in the mails: built from the production URL of the site (lutece.prod.url), and from
-     * init.webapp.prod.url only when the production URL is not set
+     * Gets the URL of the reactivation page given in the mails: built from the URL of the back office
+     * ({@link AppPathService#getAdminProdUrl(HttpServletRequest)}), and from init.webapp.prod.url only when no URL is set
      *
      * @return the URL of the reactivation page
      */
     static String getReactivationUrl( )
     {
-        return AppPathService.getProdUrl( AppPropertiesService.getProperty( PROPERTY_PROD_URL ) ) + JSP_URL_REACTIVATE_ACCOUNT;
+        String strUrl = AppPathService.getAdminProdUrl( (HttpServletRequest) null );
+
+        if ( strUrl.isEmpty( ) )
+        {
+            strUrl = AppPropertiesService.getProperty( PROPERTY_PROD_URL, "" );
+            strUrl = ( strUrl.isEmpty( ) || strUrl.endsWith( "/" ) ) ? strUrl : ( strUrl + "/" );
+        }
+
+        return strUrl + JSP_URL_REACTIVATE_ACCOUNT;
     }
 
     /**

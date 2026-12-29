@@ -622,7 +622,7 @@ public class DefaultImportAdminUserService extends ImportAdminUserService
                 String strPassword = AdminUserService.makePassword( );
                 defaultAdminUser.setPassword( AdminUserService.encryptPassword( strPassword ) );
                 AdminUserHome.create( defaultAdminUser );
-                AdminUserService.notifyUser( AppPathService.getProdUrl( strBaseUrl ), user, strPassword, PROPERTY_MESSAGE_EMAIL_SUBJECT_NOTIFY_USER,
+                AdminUserService.notifyUser( AppPathService.getAdminProdUrl( strBaseUrl ), user, strPassword, PROPERTY_MESSAGE_EMAIL_SUBJECT_NOTIFY_USER,
                         TEMPLATE_NOTIFY_USER );
             }
             else

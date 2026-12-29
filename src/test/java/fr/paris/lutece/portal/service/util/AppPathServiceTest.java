@@ -35,10 +35,12 @@ package fr.paris.lutece.portal.service.util;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.plugins.resource.loader.ResourceNotFoundException;
+import fr.paris.lutece.portal.web.LocalVariables;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.util.ReferenceList;
@@ -337,5 +339,116 @@ public class AppPathServiceTest extends LuteceTestCase
             System.clearProperty( "lutece.admin.prod.url" );
             System.clearProperty( "lutece.security.allowedHosts" );
         }
+    }
+
+    /**
+     * A site with two hosts: the link to the back office has the url of the back office, and the link to the front office has the url of the front office,
+     * for a request of each side and without request
+     */
+    @Test
+    public void testGetAdminProdUrlWithTwoHosts( )
+    {
+        MockHttpServletRequest requestFront = newRequest( "front.example.test", "/jsp/site/Portal.jsp" );
+        MockHttpServletRequest requestAdmin = newRequest( "admin.example.test", "/jsp/admin/AdminMenu.jsp" );
+
+        try
+        {
+            System.setProperty( "lutece.prod.url", "https://front.example.test/site" );
+            System.setProperty( "lutece.admin.prod.url", " https://admin.example.test/site " );
+
+            for ( HttpServletRequest request : new HttpServletRequest [ ] { requestFront, requestAdmin, null } )
+            {
+                assertEquals( "https://admin.example.test/site/", AppPathService.getAdminProdUrl( request ) );
+                assertEquals( "https://front.example.test/site/", AppPathService.getProdUrl( request ) );
+            }
+            assertEquals( "https://admin.example.test/site/", AppPathService.getAdminProdUrl( "https://other.example.test/" ) );
+        }
+        finally
+        {
+            clearUrls( );
+        }
+    }
+
+    /**
+     * Without lutece.admin.prod.url: the url of a request of the back office, otherwise lutece.prod.url
+     */
+    @Test
+    public void testGetAdminProdUrlWithTheProdUrlOnly( )
+    {
+        try
+        {
+            System.setProperty( "lutece.prod.url", "https://front.example.test/site" );
+
+            String strUrl = AppPathService.getAdminProdUrl( newRequest( "admin.example.test", "/jsp/admin/AdminMenu.jsp" ) );
+            assertTrue( strUrl.startsWith( "http://admin.example.test" ) && strUrl.endsWith( "/" ), strUrl );
+            assertEquals( "https://front.example.test/site/", AppPathService.getAdminProdUrl( newRequest( "front.example.test", "/jsp/site/Portal.jsp" ) ) );
+            assertEquals( "https://front.example.test/site/", AppPathService.getAdminProdUrl( (HttpServletRequest) null ) );
+            assertEquals( "https://admin.example.test/site/", AppPathService.getAdminProdUrl( "https://admin.example.test/site" ) );
+            assertEquals( "https://front.example.test/site/", AppPathService.getAdminProdUrl( (String) null ) );
+        }
+        finally
+        {
+            clearUrls( );
+        }
+    }
+
+    /**
+     * Without any property, the url of the request as before, and an empty url without request
+     */
+    @Test
+    public void testGetAdminProdUrlWithoutProperty( )
+    {
+        clearUrls( );
+        MockHttpServletRequest requestFront = newRequest( "www.example.test", "/jsp/site/Portal.jsp" );
+        MockHttpServletRequest requestAdmin = newRequest( "www.example.test", "/jsp/admin/AdminMenu.jsp" );
+
+        assertEquals( AppPathService.getBaseUrl( requestFront ), AppPathService.getAdminProdUrl( requestFront ) );
+        assertEquals( AppPathService.getBaseUrl( requestAdmin ), AppPathService.getAdminProdUrl( requestAdmin ) );
+        assertEquals( "", AppPathService.getAdminProdUrl( (HttpServletRequest) null ) );
+        assertEquals( "", AppPathService.getAdminProdUrl( (String) null ) );
+    }
+
+    /**
+     * lutece.base.url gives the url of the back office when lutece.admin.prod.url is not set, and the prod urls of another host are found at startup
+     */
+    @Test
+    public void testGetAdminProdUrlWithTheBaseUrl( )
+    {
+        try
+        {
+            System.setProperty( "lutece.base.url", "https://www.example.test/site" );
+            System.setProperty( "lutece.prod.url", "https://WWW.example.test/site/" );
+            assertEquals( "https://www.example.test/site/", AppPathService.getAdminProdUrl( newRequest( "other.example.test", "/jsp/admin/AdminMenu.jsp" ) ) );
+            assertTrue( AppPathService.getProdUrlsOfAnotherHost( ).isEmpty( ), "same host" );
+
+            System.setProperty( "lutece.admin.prod.url", "https://admin.example.test/site" );
+            assertEquals( "https://admin.example.test/site/", AppPathService.getAdminProdUrl( (HttpServletRequest) null ) );
+            assertEquals( List.of( "lutece.admin.prod.url" ), AppPathService.getProdUrlsOfAnotherHost( ) );
+
+            System.clearProperty( "lutece.base.url" );
+            assertTrue( AppPathService.getProdUrlsOfAnotherHost( ).isEmpty( ), "no base url" );
+        }
+        finally
+        {
+            clearUrls( );
+        }
+    }
+
+    private static MockHttpServletRequest newRequest( String strHost, String strServletPath )
+    {
+        // no current request: only the one of the parameter is used
+        LocalVariables.setLocal( null, null, null );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addHeader( "Host", strHost );
+        request.setServletPath( strServletPath );
+
+        return request;
+    }
+
+    private static void clearUrls( )
+    {
+        System.clearProperty( "lutece.base.url" );
+        System.clearProperty( "lutece.prod.url" );
+        System.clearProperty( "lutece.admin.prod.url" );
     }
 }

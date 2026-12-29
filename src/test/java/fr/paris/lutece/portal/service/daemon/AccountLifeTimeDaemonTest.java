@@ -264,9 +264,14 @@ public class AccountLifeTimeDaemonTest extends LuteceTestCase
             System.setProperty( "lutece.prod.url", "https://site.example/lutece" );
 
             assertEquals( "https://site.example/lutece/jsp/admin/user/ReactivateAccount.jsp", AccountLifeTimeDaemon.getReactivationUrl( ) );
+
+            // the page is in the back office, which may have its own host
+            System.setProperty( "lutece.admin.prod.url", "https://admin.example/lutece" );
+            assertEquals( "https://admin.example/lutece/jsp/admin/user/ReactivateAccount.jsp", AccountLifeTimeDaemon.getReactivationUrl( ) );
         }
         finally
         {
+            System.clearProperty( "lutece.admin.prod.url" );
             if ( strSaved != null )
             {
                 System.setProperty( "lutece.prod.url", strSaved );
