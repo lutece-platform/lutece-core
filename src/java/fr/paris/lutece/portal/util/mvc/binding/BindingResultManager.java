@@ -39,7 +39,8 @@ public class BindingResultManager {
             Object failed = request.getAttribute( ServletParameterBinder.ATTRIBUTE_FAILED_BINDING );
             String strMethod = failed == null ? "validation of the parameters" : failed.toString( );
             _logger.debug( "The request [{}] produced binding or validation errors but BindingResult was not consumed.", request.getRequestURI( ) );
-            UNCONSUMED_ERRORS.warnWithoutException( strMethod, "A request produced binding or validation errors but BindingResult was not consumed (" + strMethod
+            // counted by method: the list of the parameters that follows its name depends on the visitor
+            UNCONSUMED_ERRORS.warnWithoutException( failed == null ? strMethod : strMethod.split( "[^A-Za-z0-9_.$#]", 2 ) [0], "A request produced binding or validation errors but BindingResult was not consumed (" + strMethod
                     + "): the method has run with default values. This usually means that you forgot to check BindingResult for errors." );
 
         }
