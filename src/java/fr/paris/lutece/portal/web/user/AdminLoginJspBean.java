@@ -786,8 +786,8 @@ public class AdminLoginJspBean implements Serializable
      */
     private static void logUntrustedHost( HttpServletRequest request )
     {
-        UNTRUSTED_HOSTS.warnWithoutException( "host", "Mail not sent: set lutece.base.url, or list the host " + LoggedName.of( request.getServerName( ) )
-                + " in lutece.security.allowedHosts, to build the links of the mails" );
+        UNTRUSTED_HOSTS.warnWithoutException( "host", "Mail not sent: no trusted url for its link. Set lutece.admin.prod.url (or lutece.prod.url if the back office has the same host), or add the host "
+                + LoggedName.of( request.getServerName( ) ) + " to lutece.security.allowedHosts if it is a host of this site" );
     }
 
     /**
