@@ -40,6 +40,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import fr.paris.lutece.portal.service.util.LoggedName;
+import fr.paris.lutece.util.http.RefusalLineLimit;
 import fr.paris.lutece.util.http.SecurityUtil;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -62,6 +63,8 @@ import jakarta.servlet.http.HttpServletRequest;
  * <li>target: what was requested: a page, an action, a file store provider, an id.</li>
  * </ul>
  * One refusal gives one line: the code that refuses writes it, the code that receives the exception does not write it again.
+ * <p>
+ * The lines of each event are limited to <code>lutece.security.refusalLog.maxPerMinute</code> in one minute: see {@link RefusalLineLimit}.
  *
  * @since 8.1.1
  */
@@ -129,8 +132,8 @@ public final class SecurityRefusalLog
      */
     public static void log( String strEvent, String strReason, String strAccount, HttpServletRequest request, String strTarget )
     {
-        LOGGER.warn( "Request refused: event={} reason={} account={} ip={} target={}", ( ) -> value( strEvent ), ( ) -> value( strReason ),
-                ( ) -> value( strAccount ), ( ) -> clientIp( request ), ( ) -> value( strTarget ) );
+        RefusalLineLimit.write( value( strEvent ), level -> LOGGER.log( level, "Request refused: event={} reason={} account={} ip={} target={}", ( ) -> value( strEvent ), ( ) -> value( strReason ),
+                ( ) -> value( strAccount ), ( ) -> clientIp( request ), ( ) -> value( strTarget ) ) );
     }
 
     /**
