@@ -1946,7 +1946,8 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
      *            what changes, for the log
      * @param change
      *            the requests
-     * @return true if the change is saved, false if it failed: nothing is changed then, and the error is written in the log
+     * @return true if the change is saved, false if it failed. The error is written in the log. Nothing is changed then, except when the connection is lost
+     *         during the commit: the database may have saved the change
      */
     static boolean saveInOneTransaction( int nUserId, String strChange, Runnable change )
     {
@@ -1962,7 +1963,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         }
         catch( RuntimeException e )
         {
-            LOGGER.error( "The change of the admin user {} ({}) failed, nothing is changed", nUserId, strChange, RepeatedErrorLog.withoutMessages( e ) );
+            LOGGER.error( "The change of the admin user {} ({}) failed, it is not confirmed", nUserId, strChange, RepeatedErrorLog.withoutMessages( e ) );
         }
         finally
         {
