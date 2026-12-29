@@ -37,6 +37,8 @@ import fr.paris.lutece.portal.business.mail.MailItemQueue;
 import fr.paris.lutece.portal.business.mail.MailItemQueueHome;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.util.List;
+
 /**
  * DatabaseQueue
  */
@@ -67,21 +69,32 @@ public class DatabaseQueue implements IMailQueue
     {
         MailItemQueue mailItemQueue = MailItemQueueHome.getNextMailItemQueue( );
 
-        if ( mailItemQueue != null )
+        // a mail that cannot be read stays locked in the database, where it can still be examined, and does not stop the sending of the next ones
+        while ( mailItemQueue != null && mailItemQueue.getMailItem( ) == null )
         {
-            MailItemQueueHome.delete( mailItemQueue.getIdMailItemQueue( ) );
-
-            MailItem item = mailItemQueue.getMailItem( );
-
-            if ( item != null )
-            {
-                item.setIdInQueue( mailItemQueue.getIdMailItemQueue( ) );
-            }
-
-            return item;
+            mailItemQueue = MailItemQueueHome.getNextMailItemQueue( );
         }
 
-        return null;
+        if ( mailItemQueue == null )
+        {
+            return null;
+        }
+
+        MailItemQueueHome.delete( mailItemQueue.getIdMailItemQueue( ) );
+
+        MailItem item = mailItemQueue.getMailItem( );
+        item.setIdInQueue( mailItemQueue.getIdMailItemQueue( ) );
+
+        return item;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<Integer> getLockedMails( )
+    {
+        return MailItemQueueHome.getLockedMails( );
     }
 
     /**

@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.business.mail;
 
+import java.util.List;
+
 /**
  * This class provides Data Access methods for MailItemQueue objects
  */
@@ -84,4 +86,11 @@ public interface IMailItemQueueDAO
      * @return true if this call locked the mail item
      */
     boolean lockMailItemQueue( int nIdMailItemQueue );
+
+    /**
+     * Gives the mails taken by an instance and still in the table
+     *
+     * @return the ids of the mails, in order
+     */
+    List<Integer> selectLockedMails( );
 }

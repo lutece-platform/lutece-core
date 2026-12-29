@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.service.mail;
 
+import java.util.List;
+
 /**
  * IMailQueue interface
  */
@@ -58,4 +60,15 @@ public interface IMailQueue
      * @return the number of mail item present in the queue
      */
     int size( );
+
+    /**
+     * Gives the mails taken from the queue by an instance and not sent nor removed yet. A mail that stays in this list was left by an instance stopped
+     * while it was sending it, or cannot be read: it is never sent.
+     *
+     * @return the ids of the mails, none by default
+     */
+    default List<Integer> getLockedMails( )
+    {
+        return List.of( );
+    }
 }

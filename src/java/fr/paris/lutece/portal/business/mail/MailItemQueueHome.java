@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.business.mail;
 
+import java.util.List;
+
 import jakarta.enterprise.inject.spi.CDI;
 
 /**
@@ -97,6 +99,16 @@ public final class MailItemQueueHome
                 return _dao.load( nIdMailItemQueue );
             }
         }
+    }
+
+    /**
+     * Gives the mails taken by an instance and still in the database
+     *
+     * @return the ids of the mails
+     */
+    public static List<Integer> getLockedMails( )
+    {
+        return _dao.selectLockedMails( );
     }
 
     /**

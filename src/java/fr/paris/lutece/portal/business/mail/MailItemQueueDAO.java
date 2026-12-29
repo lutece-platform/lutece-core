@@ -50,6 +50,7 @@ import java.io.ObjectOutputStream;
 import java.net.URL;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.commons.io.serialization.ValidatingObjectInputStream;
 
@@ -61,7 +62,8 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
 {
     private static final Logger LOGGER = LogManager.getLogger( );
     private static final String SQL_QUERY_SELECT_NEXT_MAIL_ITEM_QUEUE_ID = "SELECT min(id_mail_queue) FROM core_mail_queue WHERE is_locked=0";
-    private static final String SQL_QUERY_SELECT_COUNT = "SELECT COUNT(id_mail_queue) FROM core_mail_queue";
+    private static final String SQL_QUERY_SELECT_COUNT = "SELECT COUNT(id_mail_queue) FROM core_mail_queue WHERE is_locked=0";
+    private static final String SQL_QUERY_SELECT_LOCKED = "SELECT id_mail_queue FROM core_mail_queue WHERE is_locked=1 ORDER BY id_mail_queue";
     private static final String SQL_QUERY_LOAD_MAIL_ITEM = "SELECT id_mail_queue,mail_item FROM core_mail_item WHERE id_mail_queue=? ";
     private static final String SQL_QUERY_INSERT = " INSERT INTO core_mail_queue( id_mail_queue ) VALUES( DEFAULT ) ";
     private static final String SQL_QUERY_INSERT_MAIL_ITEM = " INSERT INTO core_mail_item(id_mail_queue,mail_item) VALUES(?,?) ";
@@ -140,6 +142,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
 
     private void doInsertMail( MailItemQueue mailItemQueue, ByteArrayOutputStream byteArrayOutputStream )
     {
+        boolean bInCallerTransaction = TransactionManager.isTransactionInProgress( null );
         TransactionManager.beginTransaction( null );
         try ( DAOUtil daoUtilKey = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS ) ;
                 DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT_MAIL_ITEM ) )
@@ -156,7 +159,8 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
         catch( Exception e )
         {
             TransactionManager.rollBack( null );
-            LOGGER.error( "A mail cannot be put in the queue, it will not be sent", e );
+            LOGGER.error( "A mail cannot be put in the queue, it will not be sent{}",
+                    bInCallerTransaction ? ". The transaction of the caller is rolled back with it: its other changes are not saved" : "", e );
         }
     }
 
@@ -192,7 +196,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
                 }
                 catch( ClassNotFoundException | IOException e )
                 {
-                    LOGGER.error( "The mail {} of the queue cannot be read", nIdMailItemQueue, e );
+                    LOGGER.error( "The mail {} of the queue cannot be read: it is not sent and stays locked in the table core_mail_queue", nIdMailItemQueue, e );
                 }
                 finally
                 {
@@ -239,13 +243,33 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
             catch( Exception e )
             {
                 transaction.rollback( e );
-                LOGGER.error( "The mail {} cannot be removed from the queue", nIdMailItemQueue, e );
+                LOGGER.error( "The mail {} cannot be removed from the queue: it stays locked there, its sending is not tried again", nIdMailItemQueue, e );
             }
         }
     }
 
     /**
-     * @return the number of mail item present in the core_mail_queue
+     * {@inheritDoc}
+     */
+    @Override
+    public List<Integer> selectLockedMails( )
+    {
+        List<Integer> listIds = new ArrayList<>( );
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_LOCKED ) )
+        {
+            daoUtil.executeQuery( );
+
+            while ( daoUtil.next( ) )
+            {
+                listIds.add( daoUtil.getInt( 1 ) );
+            }
+        }
+
+        return listIds;
+    }
+
+    /**
+     * @return the number of mails waiting in the core_mail_queue, without the locked ones, which are being sent or are never sent
      */
     @Override
     public int getCountMailItem( )

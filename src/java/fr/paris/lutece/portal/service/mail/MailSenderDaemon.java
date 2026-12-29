@@ -41,6 +41,8 @@ import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 
 import jakarta.mail.MessagingException;
@@ -63,6 +65,8 @@ public class MailSenderDaemon extends Daemon
 
     private static final RepeatedErrorLog CONNECTION_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String KEY_SMTP_SERVER = "smtpServer";
+    private static final RepeatedErrorLog LOCKED_MAILS = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_LOCKED_MAILS = "lockedMails";
 
     private static final String MESSAGE_ERROR_MAIL = "MailService - Error sending mail : ";
     private static final String MESSAGE_STATUS_FAILED = " - Status [ Failed ] : ";
@@ -76,6 +80,8 @@ public class MailSenderDaemon extends Daemon
     private static final String PROPERTY_MAIL_DAEMON_RETRYONERROR_WAITTIME = "mail.daemon.retryonerror.waittime";
     private static final String PROPERTY_MAIL_DAEMON_RETRYONERROR_WAITTIME_UNIT = "mail.daemon.retryonerror.waittime.unit";
     private static final int DEFAULT_SMTP_PORT = 25;
+    /** The mails that were already locked at the previous run: a mail being sent by another instance is not among them for long */
+    private Set<Integer> _setLockedMails = Set.of( );
 
     /**
      * {@inheritDoc}
@@ -92,6 +98,8 @@ public class MailSenderDaemon extends Daemon
         // Initializes a mail session with the SMTP server
         StringBuilder sbLogs = new StringBuilder( );
         IMailQueue queue = getQueue( );
+
+        checkLockedMails( queue );
 
         if ( queue.size( ) != 0 )
         {
@@ -125,6 +133,30 @@ public class MailSenderDaemon extends Daemon
             sbLogs.append( "\r\nNo mail to send " );
             sbLogs.append( new Date( ).toString( ) );
             logger.debug( sbLogs.toString( ) );
+        }
+    }
+
+    /**
+     * Tells the mails that nobody will send: taken from the queue by an instance stopped since, or not readable
+     *
+     * @param queue
+     *            the mail queue
+     */
+    private void checkLockedMails( IMailQueue queue )
+    {
+        Set<Integer> setLocked = new TreeSet<>( queue.getLockedMails( ) );
+        Set<Integer> setStuck = new TreeSet<>( setLocked );
+        setStuck.retainAll( _setLockedMails );
+        _setLockedMails = setLocked;
+
+        if ( setStuck.isEmpty( ) )
+        {
+            LOCKED_MAILS.end( KEY_LOCKED_MAILS );
+        }
+        else
+        {
+            LOCKED_MAILS.warnWithoutException( KEY_LOCKED_MAILS, setStuck.size( ) + " mail(s) stay locked in the table core_mail_queue and are never sent, the oldest is "
+                    + setStuck.iterator( ).next( ) + ": an instance was stopped while it was sending them, or they cannot be read" );
         }
     }
 
@@ -276,6 +308,15 @@ public class MailSenderDaemon extends Daemon
                     sbLogs.append( "\r\n" );
                     sbLogs.append( sbLogsLine );
                 }
+            }
+            catch( RuntimeException e )
+            {
+                // without the message of the exception, which may hold an address or a subject
+                LOGGER.error( "The mail {} of the queue failed and is not sent again, the sending of the next ones waits for the next run", mail.getIdInQueue( ),
+                        RepeatedErrorLog.withoutMessages( e ) );
+                countFailed( );
+                sbLogs.append( "\r\n" ).append( MESSAGE_ERROR_MAIL ).append( RepeatedErrorLog.describe( e ) );
+                break;
             }
             catch( MessagingException e )
             {

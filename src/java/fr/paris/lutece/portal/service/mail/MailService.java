@@ -73,10 +73,10 @@ public final class MailService
      */
     private static void enqueue( MailItem item )
     {
+        LOGGER.debug( "Adding new mail to the queue : {}", ( ) -> MailLog.describe( item ) );
         getQueue( ).send( item );
         // The daemon only sees the mail once it is committed, with the transaction of the caller if there is one
         TransactionManager.runAfterCommit( null, ( ) -> AppDaemonService.signalDaemon( MailSenderDaemon.DAEMON_ID ) );
-        LOGGER.debug( "Adding new mail to the queue : {}", ( ) -> MailLog.describe( item ) );
     }
 
     /**
