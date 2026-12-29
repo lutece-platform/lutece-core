@@ -86,6 +86,8 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
     private static final String PROPERTY_PLUGIN_PORTLET_EXIST_MESSAGE = "portal.system.message.portletExist";
     private static final String PROPERTY_PLUGIN_NO_CORE_COMPATIBILITY_MESSAGE = "portal.system.message.noCoreCompatibility";
     private static final String PROPERTY_PLUGIN_INSTALL_ERROR = "portal.system.message.installError";
+    private static final String PROPERTY_PLUGIN_UNINSTALL_ERROR = "portal.system.message.uninstallError";
+    private static final String PROPERTY_PLUGIN_POOL_ERROR = "portal.system.message.poolError";
     private static final String PARAM_PLUGIN_NAME = "plugin_name";
     private static final String PARAM_PLUGIN_TYPE = "plugin_type";
     private static final String PARAM_DB_POOL_NAME = "db_pool_name";
@@ -167,7 +169,7 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         }
         catch( Exception e )
         {
-            LOGGER.error( "A plugin cannot be installed", e );
+            LOGGER.error( "The plugin {} cannot be installed", plugin.getName( ), e );
 
             return AdminMessageService.getMessageUrl( request, PROPERTY_PLUGIN_INSTALL_ERROR, JSP_PATH+JSP_MANAGE_PLUGINS, AdminMessage.TYPE_STOP );
         }
@@ -192,16 +194,23 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         {
             throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
+        Plugin plugin = PluginService.getPlugin( request.getParameter( PARAM_PLUGIN_NAME ) );
+
+        if ( plugin == null )
+        {
+            return getHomeUrl( request );
+        }
+
         try
         {
-            String strPluginName = request.getParameter( PARAM_PLUGIN_NAME );
-            Plugin plugin = PluginService.getPlugin( strPluginName );
             plugin.uninstall( );
             logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.uninstallPlugin", Map.of( "plugin", plugin.getName( ) ) );
         }
         catch( Exception e )
         {
-            LOGGER.error( "A plugin cannot be uninstalled", e );
+            LOGGER.error( "The plugin {} cannot be uninstalled", plugin.getName( ), e );
+
+            return AdminMessageService.getMessageUrl( request, PROPERTY_PLUGIN_UNINSTALL_ERROR, JSP_PATH + JSP_MANAGE_PLUGINS, AdminMessage.TYPE_STOP );
         }
 
         return getHomeUrl( request );
@@ -261,18 +270,24 @@ public class PluginJspBean extends AdminFeaturesPageJspBean
         {
             throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
-        String strPluginName = request.getParameter( PARAM_PLUGIN_NAME );
+        Plugin plugin = PluginService.getPlugin( request.getParameter( PARAM_PLUGIN_NAME ) );
         String strDbPoolName = request.getParameter( PARAM_DB_POOL_NAME );
+
+        if ( plugin == null )
+        {
+            return getHomeUrl( request );
+        }
 
         try
         {
-            Plugin plugin = PluginService.getPlugin( strPluginName );
             plugin.updatePoolName( strDbPoolName );
             logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyPluginPool", Map.of( "plugin", plugin.getName( ) ) );
         }
         catch( Exception e )
         {
-            LOGGER.error( "The connection pool of a plugin cannot be modified", e );
+            LOGGER.error( "The connection pool of the plugin {} cannot be modified", plugin.getName( ), e );
+
+            return AdminMessageService.getMessageUrl( request, PROPERTY_PLUGIN_POOL_ERROR, JSP_PATH + JSP_MANAGE_PLUGINS, AdminMessage.TYPE_STOP );
         }
 
         return getHomeUrl( request );

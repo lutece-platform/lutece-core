@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.portal.web.system;
 
+import fr.paris.lutece.portal.service.plugin.PluginEvent;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -258,5 +261,61 @@ public class PluginJspBeanTest extends LuteceTestCase
         request.addParameter( "plugin_name", "unknown-plugin-" + System.nanoTime( ) );
         assertEquals( strUrl, instance.getConfirmUninstallPlugin( request ) );
         assertNull( AdminMessageService.getMessage( request ) );
+    }
+
+    @Test
+    public void testAnUnknownPluginGoesBackToTheList( ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "plugin_name", "junitUnknownPlugin" );
+        request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                _securityTokenService.getToken( request, "jsp/admin/system/DoUninstallPlugin.jsp" ) );
+        instance.doUninstallPlugin( request, request.getServletContext( ) );
+        assertNull( AdminMessageService.getMessage( request ) );
+    }
+
+    @Test
+    public void testAFailureIsShownToTheAdministrator( ) throws AccessDeniedException
+    {
+        FailingObserver._bFail = true;
+
+        try
+        {
+            MockHttpServletRequest request = new MockHttpServletRequest( );
+            request.addParameter( "plugin_name", PLUGIN_NAME );
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( request, "jsp/admin/system/DoUninstallPlugin.jsp" ) );
+            instance.doUninstallPlugin( request, request.getServletContext( ) );
+            assertNotNull( AdminMessageService.getMessage( request ), "uninstall" );
+
+            request = new MockHttpServletRequest( );
+            request.addParameter( "plugin_name", PLUGIN_NAME );
+            request.addParameter( PARAM_DB_POOL_NAME, AppConnectionService.DEFAULT_POOL_NAME );
+            request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                    _securityTokenService.getToken( request, "admin/system/manage_plugins.html" ) );
+            instance.doModifyPluginPool( request );
+            assertNotNull( AdminMessageService.getMessage( request ), "pool" );
+        }
+        finally
+        {
+            FailingObserver._bFail = false;
+        }
+    }
+
+    /**
+     * Makes the uninstallation and the change of the pool fail
+     */
+    @ApplicationScoped
+    public static class FailingObserver
+    {
+        static boolean _bFail;
+
+        public void observe( @Observes PluginEvent event )
+        {
+            if ( _bFail )
+            {
+                throw new IllegalStateException( "junit" );
+            }
+        }
     }
 }
