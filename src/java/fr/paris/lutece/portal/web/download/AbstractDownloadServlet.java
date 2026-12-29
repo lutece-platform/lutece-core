@@ -98,7 +98,8 @@ public abstract class AbstractDownloadServlet extends HttpServlet
 
     private static boolean isRefusal( Integer nCode )
     {
-        return ( nCode != null ) && ( ( nCode == HttpServletResponse.SC_FORBIDDEN ) || ( nCode == HttpServletResponse.SC_UNAUTHORIZED ) );
+        // a status 401 refuses the credentials of the site, not the user: it is a failure of the store
+        return ( nCode != null ) && ( nCode == HttpServletResponse.SC_FORBIDDEN );
     }
 
     /**

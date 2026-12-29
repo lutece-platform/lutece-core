@@ -99,6 +99,11 @@ public final class SecurityRefusalLog
     private static final String NO_VALUE = "-";
     private static final String INVALID_IP = "invalid";
     private static final String AUTHENTICATED = "known_account";
+    /**
+     * Attribute of the request where an authentication module gives the reason of the login it refuses, when the exception it throws does not tell it: one of the
+     * constants of this class
+     */
+    public static final String ATTRIBUTE_LOGIN_REASON = "lutece.security.loginRefusalReason";
     private static final int MAX_LENGTH = 200;
     private static final Pattern PATTERN_IP = Pattern.compile( "[0-9A-Fa-f.:]{2,45}(%[A-Za-z0-9._-]{1,20})?" );
     private static final Pattern PATTERN_FORBIDDEN = Pattern.compile( "[^\\p{L}\\p{N}._:/@#%+,~-]" );

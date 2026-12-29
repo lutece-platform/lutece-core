@@ -276,10 +276,18 @@ public final class SecurityService
     /**
      * @param e
      *            the failure of a login
+     * @param request
+     *            the request, where the module may give the reason
      * @return the reason to write in the log of the refusals
      */
-    private static String getRefusalReason( LoginException e )
+    private static String getRefusalReason( LoginException e, HttpServletRequest request )
     {
+        if ( ( request != null ) && request.getAttribute( SecurityRefusalLog.ATTRIBUTE_LOGIN_REASON ) instanceof String strReason )
+        {
+            request.removeAttribute( SecurityRefusalLog.ATTRIBUTE_LOGIN_REASON );
+            return strReason;
+        }
+
         if ( e instanceof AccountLockedException )
         {
             return SecurityRefusalLog.REASON_ACCOUNT_LOCKED;
@@ -313,7 +321,7 @@ public final class SecurityService
         catch( LoginException e )
         {
             // neither the name typed nor the message of the module: they may hold a password or an address
-            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LOGIN_FAILED, getRefusalReason( e ), null, request, _authenticationService.getName( ) );
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LOGIN_FAILED, getRefusalReason( e, request ), null, request, _authenticationService.getName( ) );
             throw e;
         }
 
