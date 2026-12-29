@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.business.mail;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.mail.MailItem;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -61,6 +62,7 @@ import org.apache.commons.io.serialization.ValidatingObjectInputStream;
 public class MailItemQueueDAO implements IMailItemQueueDAO
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog UNREADABLE_MAILS = new RepeatedErrorLog( LOGGER );
     private static final String SQL_QUERY_SELECT_NEXT_MAIL_ITEM_QUEUE_ID = "SELECT min(id_mail_queue) FROM core_mail_queue WHERE is_locked=0";
     private static final String SQL_QUERY_SELECT_COUNT = "SELECT COUNT(id_mail_queue) FROM core_mail_queue WHERE is_locked=0";
     private static final String SQL_QUERY_SELECT_LOCKED = "SELECT id_mail_queue FROM core_mail_queue WHERE is_locked=1 ORDER BY id_mail_queue";
@@ -196,7 +198,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
                 }
                 catch( ClassNotFoundException | IOException e )
                 {
-                    LOGGER.error( "The mail {} of the queue cannot be read: it is not sent and stays locked in the table core_mail_queue", nIdMailItemQueue, e );
+                    UNREADABLE_MAILS.error( "unreadable", "The mail " + nIdMailItemQueue + " of the queue cannot be read: it is not sent and stays locked in the table core_mail_queue", e );
                 }
                 finally
                 {
@@ -243,7 +245,7 @@ public class MailItemQueueDAO implements IMailItemQueueDAO
             catch( Exception e )
             {
                 transaction.rollback( e );
-                LOGGER.error( "The mail {} cannot be removed from the queue: it stays locked there, its sending is not tried again", nIdMailItemQueue, e );
+                LOGGER.error( "The mail {} cannot be removed from the queue: it is sent this time and stays locked there, unlocking it would send it twice", nIdMailItemQueue, e );
             }
         }
     }

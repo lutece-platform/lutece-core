@@ -196,6 +196,24 @@ public class RepeatedErrorLogTest extends LuteceTestCase
         assertEquals( "java.lang.IllegalStateException", RepeatedErrorLog.describe( outside ) );
     }
 
+    /**
+     * The messages are not written, and a new cause is written at once
+     */
+    @Test
+    public void testNewCauseIsSeenWithoutTheMessages( )
+    {
+        RepeatedErrorLog errors = new RepeatedErrorLog( LogManager.getLogger( ), _clock::get );
+
+        try ( LogCapture log = new LogCapture( RepeatedErrorLogTest.class.getName( ) ) )
+        {
+            errors.errorWithoutMessages( KEY, "junit repeated error", new IllegalStateException( "secret" ) );
+            errors.errorWithoutMessages( KEY, "junit repeated error", new IllegalStateException( "secret" ) );
+            errors.errorWithoutMessages( KEY, "junit repeated error", new IllegalArgumentException( "secret" ) );
+
+            assertEquals( List.of( "junit repeated error", "junit repeated error" ), log.messages( Level.ERROR ) );
+        }
+    }
+
     private static List<String> written( LogCapture log )
     {
         return log.messages( Level.ERROR ).stream( ).filter( s -> s.startsWith( "junit repeated error" ) ).toList( );

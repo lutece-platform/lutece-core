@@ -307,7 +307,8 @@ public class Lutece107CacheManager implements ILutece107CacheManager
             }
             catch( RuntimeException e )
             {
-                REFRESH_ERRORS.error( KEY_CACHES, "The status of the caches cannot be refreshed from the database", e );
+                REFRESH_ERRORS.warnWithoutException( KEY_CACHES, "The status of the caches cannot be refreshed from the database, the last known one is used: "
+                        + RepeatedErrorLog.describe( e ), e );
             }
             try
             {
@@ -317,7 +318,8 @@ public class Lutece107CacheManager implements ILutece107CacheManager
             }
             catch( RuntimeException e )
             {
-                REFRESH_ERRORS.error( KEY_PLUGINS, "The status of the plugins cannot be refreshed from the database", e );
+                REFRESH_ERRORS.warnWithoutException( KEY_PLUGINS, "The status of the plugins cannot be refreshed from the database, the last known one is used: "
+                        + RepeatedErrorLog.describe( e ), e );
             }
         }, nSeconds, nSeconds, TimeUnit.SECONDS );
         logger.info( "Cache and plugin status refreshed from the database every {} s", nSeconds );

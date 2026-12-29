@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.workflow;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
@@ -85,6 +86,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public class WorkflowService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog ACTION_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String PLUGIN_WORKFLOW_NAME = "workflow";
     private static final String BEAN_WORKFLOW_PROVIDER = "workflow.workflowProvider";
     private boolean _bServiceAvailable = true;
@@ -327,7 +329,9 @@ public class WorkflowService
             catch( Exception e )
             {
                 TransactionManager.rollBack( null );
-                LOGGER.error( "The workflow action {} failed on the resource {} of type {} and is rolled back", nIdAction, nIdResource, strResourceType, e );
+                // counted by action: an automatic action that fails for each resource would fill the log. Nothing is to be repaired, all is rolled back
+                ACTION_ERRORS.errorWithoutMessages( String.valueOf( nIdAction ), "The workflow action " + nIdAction + " failed on the resource " + nIdResource + " of type "
+                        + strResourceType + " and is rolled back", e );
                 throw new AppException( e.getMessage( ), e, false );
             }
 
@@ -1193,7 +1197,9 @@ public class WorkflowService
             catch( Exception e )
             {
                 TransactionManager.rollBack( null );
-                throw new AppException( e.getMessage( ), e );
+                ACTION_ERRORS.errorWithoutMessages( "automatic " + nIdWorkflow, "The automatic actions of the workflow " + nIdWorkflow + " failed on the resource " + nIdResource + " of type "
+                        + strResourceType + " and are rolled back", e );
+                throw new AppException( e.getMessage( ), e, false );
             }
 
             notifyResourceEvent( nIdResource, strResourceType );
@@ -1353,7 +1359,9 @@ public class WorkflowService
             catch( Exception e )
             {
                 TransactionManager.rollBack( null );
-                throw new AppException( e.getMessage( ), e );
+                ACTION_ERRORS.errorWithoutMessages( "reflexive " + nIdState, "The automatic reflexive actions of the state " + nIdState + " failed on the resource " + nIdResource + " of type "
+                        + strResourceType + " and are rolled back", e );
+                throw new AppException( e.getMessage( ), e, false );
             }
 
             notifyResourceEvent( nIdResource, strResourceType );

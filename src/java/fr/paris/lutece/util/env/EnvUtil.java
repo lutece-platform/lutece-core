@@ -42,14 +42,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 /**
  * EnvUtil
  */
 public final class EnvUtil
 {
-    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String PREFIX_ENV = "env.";
     private static final String SUFFIX_FILE = "_FILE";
     private static final String PATTERN_MARKER = "\\$\\{(.+?)\\}";
@@ -132,7 +130,8 @@ public final class EnvUtil
     {
         if ( strFilePath == null )
         {
-            LOGGER.error( "The environment variable {} is not defined: the value read from its file is empty", strEnvVariable );
+            // asked for only here: this class may be loaded before the log of the site is configured
+            LogManager.getLogger( EnvUtil.class ).error( "The environment variable {} is not defined: the value read from its file is empty", strEnvVariable );
             return "";
         }
         try
@@ -141,7 +140,7 @@ public final class EnvUtil
         }
         catch( IOException | InvalidPathException e )
         {
-            LOGGER.error( "The file given by the environment variable {} cannot be read ({}): its value is empty", strEnvVariable, e.getClass( ).getName( ) );
+            LogManager.getLogger( EnvUtil.class ).error( "The file given by the environment variable {} cannot be read ({}): its value is empty", strEnvVariable, e.getClass( ).getName( ) );
             return "";
         }
     }

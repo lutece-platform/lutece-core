@@ -100,7 +100,24 @@ public final class RepeatedErrorLog
      */
     public void error( String strKey, String strMessage, Throwable t )
     {
-        log( Level.ERROR, strKey, strMessage, t, true );
+        log( Level.ERROR, strKey, strMessage, t, t );
+    }
+
+    /**
+     * Logs an occurrence of the error with its stack but without any message of the exception and of its causes, which may quote what a user typed. The
+     * condition is known by the real cause: use this method rather than {@link #error(String, String, Throwable)} with {@link #withoutMessages(Throwable)},
+     * whose cause is always of the same class.
+     *
+     * @param strKey
+     *            the key of the condition
+     * @param strMessage
+     *            the message, already formatted
+     * @param t
+     *            the cause
+     */
+    public void errorWithoutMessages( String strKey, String strMessage, Throwable t )
+    {
+        log( Level.ERROR, strKey, strMessage, t, withoutMessages( t ) );
     }
 
     /**
@@ -115,7 +132,7 @@ public final class RepeatedErrorLog
      */
     public void errorWithoutException( String strKey, String strMessage, Throwable t )
     {
-        log( Level.ERROR, strKey, strMessage, t, false );
+        log( Level.ERROR, strKey, strMessage, t, null );
     }
 
     /**
@@ -130,7 +147,7 @@ public final class RepeatedErrorLog
      */
     public void warnWithoutException( String strKey, String strMessage, Throwable t )
     {
-        log( Level.WARN, strKey, strMessage, t, false );
+        log( Level.WARN, strKey, strMessage, t, null );
     }
 
     /**
@@ -143,7 +160,7 @@ public final class RepeatedErrorLog
      */
     public void errorWithoutException( String strKey, String strMessage )
     {
-        log( Level.ERROR, strKey, strMessage, null, false );
+        log( Level.ERROR, strKey, strMessage, null, null );
     }
 
     /**
@@ -156,7 +173,7 @@ public final class RepeatedErrorLog
      */
     public void warnWithoutException( String strKey, String strMessage )
     {
-        log( Level.WARN, strKey, strMessage, null, false );
+        log( Level.WARN, strKey, strMessage, null, null );
     }
 
     /**
@@ -204,9 +221,8 @@ public final class RepeatedErrorLog
         return "";
     }
 
-    private void log( Level level, String strKey, String strMessage, Throwable t, boolean bWithException )
+    private void log( Level level, String strKey, String strMessage, Throwable t, Throwable logged )
     {
-        Throwable logged = bWithException ? t : null;
         long lNow = _clock.getAsLong( );
         boolean bFull = _mapConditions.size( ) >= MAX_KEYS;
         Throwable root = ExceptionUtils.getRootCause( t );

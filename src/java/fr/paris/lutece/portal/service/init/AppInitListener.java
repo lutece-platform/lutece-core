@@ -162,8 +162,9 @@ public class AppInitListener
         {
             stop.run( );
         }
-        catch( RuntimeException e )
+        catch( Throwable e )
         {
+            // an error too (a class no longer available at the stop): the next steps close the connections and the log
             LOGGER.error( "The stop of the {} failed, the stop of the application goes on", strName, e );
         }
     }

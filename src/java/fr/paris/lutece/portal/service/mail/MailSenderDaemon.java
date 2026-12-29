@@ -39,6 +39,7 @@ import fr.paris.lutece.portal.service.daemon.DaemonRunner;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 
+import java.time.Duration;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
@@ -65,8 +66,7 @@ public class MailSenderDaemon extends Daemon
 
     private static final RepeatedErrorLog CONNECTION_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String KEY_SMTP_SERVER = "smtpServer";
-    private static final RepeatedErrorLog LOCKED_MAILS = new RepeatedErrorLog( LOGGER );
-    private static final String KEY_LOCKED_MAILS = "lockedMails";
+    private static final long LOCKED_MAILS_REMINDER_NANOS = Duration.ofDays( 1 ).toNanos( );
 
     private static final String MESSAGE_ERROR_MAIL = "MailService - Error sending mail : ";
     private static final String MESSAGE_STATUS_FAILED = " - Status [ Failed ] : ";
@@ -82,6 +82,9 @@ public class MailSenderDaemon extends Daemon
     private static final int DEFAULT_SMTP_PORT = 25;
     /** The mails that were already locked at the previous run: a mail being sent by another instance is not among them for long */
     private Set<Integer> _setLockedMails = Set.of( );
+    /** The locked mails already written, and when */
+    private Set<Integer> _setReportedMails = new TreeSet<>( );
+    private long _lReportedMails;
 
     /**
      * {@inheritDoc}
@@ -149,15 +152,16 @@ public class MailSenderDaemon extends Daemon
         setStuck.retainAll( _setLockedMails );
         _setLockedMails = setLocked;
 
-        if ( setStuck.isEmpty( ) )
+        long lNow = System.nanoTime( );
+        // they stay locked until somebody looks at them: written when they change, then once a day
+        if ( !setStuck.isEmpty( ) && ( !setStuck.equals( _setReportedMails ) || lNow - _lReportedMails >= LOCKED_MAILS_REMINDER_NANOS ) )
         {
-            LOCKED_MAILS.end( KEY_LOCKED_MAILS );
+            LOGGER.warn( "{} mail(s) stay locked in the table core_mail_queue, the oldest is {}: they cannot be read, they are already sent but not removed, "
+                    + "or their instance was stopped just before sending them. Check them before unlocking one, it could be sent twice", setStuck.size( ),
+                    setStuck.iterator( ).next( ) );
+            _lReportedMails = lNow;
         }
-        else
-        {
-            LOCKED_MAILS.warnWithoutException( KEY_LOCKED_MAILS, setStuck.size( ) + " mail(s) stay locked in the table core_mail_queue and are never sent, the oldest is "
-                    + setStuck.iterator( ).next( ) + ": an instance was stopped while it was sending them, or they cannot be read" );
-        }
+        _setReportedMails = setStuck;
     }
 
     /**

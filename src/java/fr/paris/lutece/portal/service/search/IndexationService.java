@@ -102,6 +102,8 @@ public final class IndexationService
     private static int _nErrors;
     private static final int MAX_FAILED_DOCUMENTS = 20;
     private static List<String> _listFailedDocuments = new ArrayList<>( );
+    /** The ones of the previous run: the same documents fail at each run, they are written once */
+    private static List<String> _listPreviousFailedDocuments = new ArrayList<>( );
     private static SearchIndexerComparator _comparator = new SearchIndexerComparator( );
 
     /**
@@ -201,6 +203,7 @@ public final class IndexationService
         _sbLogs = new StringBuilder( );
         _nDocuments = 0;
         _nErrors = 0;
+        _listPreviousFailedDocuments = _listFailedDocuments;
         _listFailedDocuments = new ArrayList<>( );
         _setPreviousFailedKeys = _setFailedKeys;
         _setFailedKeys = new HashSet<>( );
@@ -281,7 +284,7 @@ public final class IndexationService
 
         _setPreviousFailedKeys.removeAll( _setFailedKeys );
         _setPreviousFailedKeys.forEach( INDEXING_ERRORS::end );
-        if ( !_listFailedDocuments.isEmpty( ) )
+        if ( !_listFailedDocuments.isEmpty( ) && !_listFailedDocuments.equals( _listPreviousFailedDocuments ) )
         {
             // the errors are counted by indexer: this line names the documents, their actions stay in the queue
             LOGGER.warn( "{} error(s) during the indexing of the site, first documents not indexed: {}", _nErrors, _listFailedDocuments );

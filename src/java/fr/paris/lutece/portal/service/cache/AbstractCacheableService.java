@@ -68,7 +68,8 @@ import org.apache.logging.log4j.Logger;
  */
 public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K, V> {
     private static final Logger logger = LogManager.getLogger(CacheConfigUtil.CACHE_LOGGER_NAME);
-    private static final RepeatedErrorLog PROVIDER_ERRORS = new RepeatedErrorLog(logger);
+    /** One for each cache: the number of conditions followed is bounded, the caches and their operations are many */
+    private final transient RepeatedErrorLog _providerErrors = new RepeatedErrorLog(logger);
     private static final long PROVIDER_WORKS_NANOS = java.time.Duration.ofMinutes(1).toNanos();
     /** The last failure of the provider, 0 when none is counted */
     private volatile long _lLastProviderError;
@@ -271,7 +272,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
     private void providerError(String strOperation, RuntimeException e) {
         _lLastProviderError = System.nanoTime() | 1L;
         _setFailedOperations.add(strOperation);
-        PROVIDER_ERRORS.warnWithoutException(getName() + " " + strOperation, "Cache " + getName() + ": " + strOperation
+        _providerErrors.warnWithoutException(strOperation, "Cache " + getName() + ": " + strOperation
                 + " failed, the cache is bypassed: " + RepeatedErrorLog.describe(e), e);
         logger.debug("Cache provider error", RepeatedErrorLog.withoutMessages(e));
     }
@@ -285,7 +286,7 @@ public abstract class AbstractCacheableService<K, V> implements Lutece107Cache<K
             return;
         }
         _lLastProviderError = 0L;
-        long nErrors = _setFailedOperations.stream().mapToLong(strOperation -> PROVIDER_ERRORS.end(getName() + " " + strOperation)).sum();
+        long nErrors = _setFailedOperations.stream().mapToLong(strOperation -> _providerErrors.end(strOperation)).sum();
         _setFailedOperations.clear();
         if (nErrors > 0) {
             logger.info("Cache {} works again after {} failure(s) on this instance", getName(), nErrors);
