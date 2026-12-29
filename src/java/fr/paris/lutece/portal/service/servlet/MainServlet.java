@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.service.servlet;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -53,6 +54,7 @@ import jakarta.servlet.http.HttpServletResponse;
 public class MainServlet implements Servlet
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog INTERRUPTED_ANSWERS = new RepeatedErrorLog( LOGGER );
     private ServletConfig _config;
 
     /**
@@ -80,18 +82,55 @@ public class MainServlet implements Servlet
         {
             LOGGER.debug( "PluginServlet : {} - url pattern : {}", servlet.getName( ), servlet.getMappingUrlPattern( ) );
 
-            try
+            // Checks mapping and plugin status
+            if ( matchMapping( servlet, request ) && servlet.getPlugin( ).isInstalled( ) && !execute( servlet, request, response ) )
             {
-                // Checks mapping and plugin status
-                if ( matchMapping( servlet, request ) && servlet.getPlugin( ).isInstalled( ) )
-                {
-                    servlet.getServlet( ).service( request, response );
-                }
+                return;
             }
-            catch( Exception e )
+        }
+    }
+
+    /**
+     * Calls the servlet of a plugin. When it fails, the client receives an error 500 and not an empty answer 200: the exception is thrown again, and the error page
+     * writes it. When a part of the answer is already sent, nothing more can be told to the client: the error is written here.
+     *
+     * @param servlet
+     *            The servlet
+     * @param request
+     *            The request
+     * @param response
+     *            The response
+     * @return false if the servlet failed after the beginning of its answer: the next servlets are not called
+     * @throws ServletException
+     *             if the servlet fails
+     * @throws IOException
+     *             if the servlet fails
+     */
+    static boolean execute( LuteceServlet servlet, HttpServletRequest request, HttpServletResponse response ) throws ServletException, IOException
+    {
+        try
+        {
+            servlet.getServlet( ).service( request, response );
+            return true;
+        }
+        catch( ServletException | IOException | RuntimeException e )
+        {
+            if ( !response.isCommitted( ) )
             {
-                LOGGER.error( "Error execution 'service' method - Servlet {}", servlet.getName( ), e );
+                throw e;
             }
+
+            if ( e instanceof IOException )
+            {
+                // most often a visitor who closed the page: counted, without the stack
+                INTERRUPTED_ANSWERS.warnWithoutException( servlet.getName( ),
+                        "The answer of the servlet " + servlet.getName( ) + " was interrupted: " + RepeatedErrorLog.describe( e ) );
+            }
+            else
+            {
+                LOGGER.error( "The servlet {} failed after the beginning of its answer", servlet.getName( ), e );
+            }
+            return false;
         }
     }
 
