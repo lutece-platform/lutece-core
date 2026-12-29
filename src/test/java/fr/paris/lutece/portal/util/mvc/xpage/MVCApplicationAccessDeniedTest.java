@@ -144,6 +144,15 @@ public class MVCApplicationAccessDeniedTest extends LuteceTestCase
         assertEquals( 403, call( new RefusingXPage( ), null, null ).getError( ) );
     }
 
+    /**
+     * The view of the message boxes called without any message box (URL typed by a visitor) shows the default view, not a server error
+     */
+    @Test
+    public void testMessageBoxViewWithoutMessageBox( ) throws Exception
+    {
+        assertEquals( "the default view answers", 403, call( new RefusingXPage( ), "view", "messageBox" ).getError( ) );
+    }
+
     @Test
     public void testOtherActionsUnchanged( ) throws Exception
     {

@@ -185,7 +185,8 @@ public abstract class MVCApplication implements XPageApplication
 
         try
         {
-            if ( isMessageBox( request ) )
+            // without a message box (the URL was typed, or the session is over), the default view is shown
+            if ( isMessageBox( request ) && _messageBox != null )
             {
             	Method m= getMessageBoxMethod( methods );
             	getEventDispatcher().fireBeforeControllerEvent( m, false, MvcEvent.ControllerInvocationType.MESSAGE_BOX_VIEW, _controller.securityTokenEnabled( ) );
@@ -429,8 +430,8 @@ public abstract class MVCApplication implements XPageApplication
     /**
      * Searches for the {@code messageBox} method within the given list of declared methods.
      * <p>
-     * The method must be named {@code "messageBox"} and take exactly one parameter (typically
-     * an {@link javax.servlet.http.HttpServletRequest}).
+     * The method must be named {@code "messageBox"} and take exactly two parameters (the request
+     * and the model).
      * </p>
      * 
      * @param methods the array of {@link Method} objects to search through, typically from {@code getAllDeclaredMethods()}
@@ -440,7 +441,7 @@ public abstract class MVCApplication implements XPageApplication
     {
         for ( Method m : methods )
         {
-            if ( "messageBox".equals(m.getName( )) && m.getParameterCount() == 1 )
+            if ( "messageBox".equals(m.getName( )) && m.getParameterCount() == 2 )
             {
                 return m;
             }
