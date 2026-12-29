@@ -55,7 +55,8 @@ import jakarta.servlet.http.HttpServletRequest;
  * The keys and their order never change, and a value that is not known is <code>-</code>, so that a tool can count the refusals by event or by address.
  * <ul>
  * <li>event and reason: constants, never a text of the request nor the message of an exception;</li>
- * <li>account: the account of the session: the access code of an administrator, the identifier of a user of the front office. Never what is typed in a login
+ * <li>account: the access code of an administrator; for a user of the front office who is signed in, <code>known_account</code> and never the identifier,
+ * which often is the name or the e-mail address of the person. Never what is typed in a login
  * form: a password or an e-mail address may be typed there by mistake;</li>
  * <li>ip: the address of the client given by {@link SecurityUtil#getRealIp(HttpServletRequest)}. Behind a reverse proxy it is the address of the proxy, unless
  * the server handles the address (<code>remoteIp</code> of Open Liberty) or <code>lutece.security.trustedProxies</code> is set. It is a personal data: it is
@@ -137,24 +138,16 @@ public final class SecurityRefusalLog
     }
 
     /**
-     * Gives the account to write for the user of the front office signed in on a request. Some authentication modules use the e-mail address of the user as
-     * identifier: it is not written.
+     * Gives the account to write for the user of the front office signed in on a request. The line holds the address of the client: the identifier of the user,
+     * often a name or an e-mail address, is not written beside it.
      *
      * @param request
      *            the request
-     * @return the identifier of the user, a fixed text when it is not a plain identifier, or null when nobody is signed in
+     * @return a fixed text when a user is signed in, or null when nobody is
      */
     public static String frontOfficeAccount( HttpServletRequest request )
     {
-        LuteceUser user = SecurityService.isAuthenticationEnable( ) ? SecurityService.getInstance( ).getRegisteredUser( request ) : null;
-
-        if ( user == null )
-        {
-            return null;
-        }
-
-        String strName = user.getName( );
-        return ( strName != null ) && strName.equals( LoggedName.of( strName ) ) ? strName : AUTHENTICATED;
+        return SecurityService.isAuthenticationEnable( ) && SecurityService.getInstance( ).getRegisteredUser( request ) != null ? AUTHENTICATED : null;
     }
 
     /**
