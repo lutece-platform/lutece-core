@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.user;
 
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import fr.paris.lutece.portal.business.user.AdminUserWrapper;
 import fr.paris.lutece.portal.service.security.AccessLogService;
@@ -1069,6 +1070,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
 
             _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_RIGHTS, CONSTANT_MODIFY_ADMINUSER, currentUser, user.getAccessCode( ),
                     CONSTANT_BO );
+            logChangedFields( currentUser, userToModify, user, nStatus );
         }
         else
         {
@@ -1108,9 +1110,59 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
 
             _accessLogService.info( AccessLoggerConstants.EVENT_TYPE_RIGHTS, CONSTANT_MODIFY_ADMINUSER, currentUser, user.getAccessCode( ),
                     CONSTANT_BO );
+            logChangedFields( currentUser, userToModify, user, user.getStatus( ) );
         }
 
         return JSP_MANAGE_USER;
+    }
+
+    /**
+     * Writes the names of the sensitive fields changed on an account, never their values. The identifier of the account links its old and its new access code.
+     */
+    private static void logChangedFields( AdminUser currentUser, AdminUser before, AdminUser after, int nNewStatus )
+    {
+        List<String> listChanged = getChangedFields( before, after, nNewStatus );
+
+        if ( !listChanged.isEmpty( ) )
+        {
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyAdminUserFields", currentUser,
+                    Map.of( "id_user", before.getUserId( ), "changed", listChanged ) );
+        }
+    }
+
+    /**
+     * Gives the names of the sensitive fields changed on an account
+     *
+     * @param before
+     *            the account before the modification
+     * @param after
+     *            the account after the modification
+     * @param nNewStatus
+     *            the status stored
+     * @return the names of the fields, never their values
+     */
+    static List<String> getChangedFields( AdminUser before, AdminUser after, int nNewStatus )
+    {
+        List<String> listChanged = new ArrayList<>( );
+
+        if ( !Objects.equals( before.getAccessCode( ), after.getAccessCode( ) ) )
+        {
+            listChanged.add( "access_code" );
+        }
+        if ( !Objects.equals( before.getEmail( ), after.getEmail( ) ) )
+        {
+            listChanged.add( "email" );
+        }
+        if ( before.getUserLevel( ) != after.getUserLevel( ) )
+        {
+            listChanged.add( "level" );
+        }
+        if ( before.getRealStatus( ) != nNewStatus )
+        {
+            listChanged.add( "status" );
+        }
+
+        return listChanged;
     }
 
     /**

@@ -3452,4 +3452,28 @@ public class AdminUserJspBeanTest extends LuteceTestCase
             disposeOfUser( manager );
         }
     }
+
+    /**
+     * The trace of a modified account names the sensitive fields, never their values
+     */
+    @Test
+    public void testChangedFields( )
+    {
+        AdminUser before = new AdminUser( );
+        before.setAccessCode( "a" );
+        before.setEmail( "a@junit.fr" );
+        before.setUserLevel( 2 );
+        before.setStatus( 0 );
+        AdminUser after = new AdminUser( );
+        after.setAccessCode( "a" );
+        after.setEmail( "a@junit.fr" );
+        after.setUserLevel( 2 );
+
+        assertTrue( AdminUserJspBean.getChangedFields( before, after, 0 ).isEmpty( ) );
+
+        after.setAccessCode( "b" );
+        after.setEmail( null );
+        after.setUserLevel( 1 );
+        assertEquals( java.util.List.of( "access_code", "email", "level", "status" ), AdminUserJspBean.getChangedFields( before, after, 1 ) );
+    }
 }
