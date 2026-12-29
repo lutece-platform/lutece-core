@@ -268,10 +268,11 @@
         </dependency>
         
         <!-- Lutece Workflow -->
+        <!-- SNAPSHOT for the acceptance environment: replace by the release before any release of the core -->
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>library-workflow-core</artifactId>
-            <version>4.0.3</version>
+            <version>4.0.4-SNAPSHOT</version>
             <type>jar</type>
         </dependency>
         <dependency>
