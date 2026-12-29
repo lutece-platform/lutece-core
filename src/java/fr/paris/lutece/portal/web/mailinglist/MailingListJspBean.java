@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.mailinglist;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -258,6 +259,7 @@ public class MailingListJspBean extends AdminFeaturesPageJspBean
         checkWorkgroupOffered( mailinglist.getWorkgroup( ) );
 
         MailingListHome.create( mailinglist );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createMailingList", Map.of( "id_mailing_list", mailinglist.getId( ) ) );
 
         // Forward to modify page to enter users filters
         UrlItem urlModify = new UrlItem( JSP_MODIFY_MAILINGLIST );
@@ -340,6 +342,7 @@ public class MailingListJspBean extends AdminFeaturesPageJspBean
         checkWorkgroupOffered( mailinglist.getWorkgroup( ) );
 
         MailingListHome.update( mailinglist );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyMailingList", Map.of( "id_mailing_list", nId ) );
 
         return getHomeUrl( request );
     }
@@ -410,6 +413,7 @@ public class MailingListJspBean extends AdminFeaturesPageJspBean
         checkMailingListAuthorized( MailingListHome.findByPrimaryKey( nId ) );
 
         MailingListHome.remove( nId );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "lutece.admin.removeMailingList", Map.of( "id_mailing_list", nId ) );
 
         return getHomeUrl( request );
     }
@@ -514,6 +518,7 @@ public class MailingListJspBean extends AdminFeaturesPageJspBean
             checkMailingListAuthorized( MailingListHome.findByPrimaryKey( nId ) );
             checkWorkgroupOffered( strWorkgroup );
             MailingListHome.addFilterToMailingList( filter, nId );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.addMailingListFilter", Map.of( "id_mailing_list", nId, "workgroup", String.valueOf( strWorkgroup ), "role", String.valueOf( strRole ) ) );
 
             // Forward to modify page to enter users filters
             UrlItem urlModify = new UrlItem( JSP_MODIFY_MAILINGLIST );
@@ -552,6 +557,7 @@ public class MailingListJspBean extends AdminFeaturesPageJspBean
         filter.setWorkgroup( strWorkgroup );
         filter.setRole( strRole );
         MailingListHome.deleteFilterToMailingList( filter, nId );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.removeMailingListFilter", Map.of( "id_mailing_list", nId, "workgroup", String.valueOf( strWorkgroup ), "role", String.valueOf( strRole ) ) );
 
         // Forward to modify page to enter users filters
         UrlItem urlModify = new UrlItem( JSP_MODIFY_MAILINGLIST );

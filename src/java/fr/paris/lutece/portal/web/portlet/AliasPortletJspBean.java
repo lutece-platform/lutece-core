@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.portlet;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.business.page.Page;
 import fr.paris.lutece.portal.business.portlet.AliasPortlet;
 import fr.paris.lutece.portal.business.portlet.AliasPortletHome;
@@ -174,6 +175,7 @@ public class AliasPortletJspBean extends PortletJspBean
 
         // creates the alias portlet
         AliasPortletHome.getInstance( ).create( aliasPortlet );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createAliasPortlet", Map.of( "id_portlet", aliasPortlet.getId( ), "id_page", nPageId, "id_target", nAliasId ) );
 
         // Displays the page with the new portlet
         return getPageUrl( nPageId );
@@ -266,6 +268,7 @@ public class AliasPortletJspBean extends PortletJspBean
 
         // updates the portlet
         portlet.update( );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyAliasPortlet", Map.of( "id_portlet", nPortletId, "id_page", nPageId, "id_target", nIdAlias ) );
 
         // Displays the page with the portlet updated
         return getPageUrl( portlet.getPageId( ) );

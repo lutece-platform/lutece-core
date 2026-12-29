@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.admin;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.sql.Timestamp;
 import java.util.Collection;
 import java.util.HashMap;
@@ -321,6 +322,7 @@ public class AdminPageJspBean extends AdminFeaturesPageJspBean
 
         // Updates the page
         _pageService.updatePage( page );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyPage", Map.of( "id_page", nPageId, "id_parent", page.getParentPageId( ), "role", String.valueOf( page.getRole( ) ) ) );
 
         // Displays again the current page with the modifications
         return getUrlPage( nPageId );
@@ -512,6 +514,7 @@ public class AdminPageJspBean extends AdminFeaturesPageJspBean
         }
 
         _pageService.movePage( page, nParentPageId, nPlace );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.movePage", Map.of( "id_page", nPageId, "id_parent", nParentPageId, "place", nPlace ) );
 
         return getUrlPage( nPageId );
     }
@@ -592,6 +595,7 @@ public class AdminPageJspBean extends AdminFeaturesPageJspBean
 
         // Delete the page
         _pageService.removePage( nPageId );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "lutece.admin.removePage", Map.of( "id_page", nPageId, "id_parent", nParentPageId ) );
 
         return getUrlPage( nParentPageId );
     }
@@ -666,6 +670,7 @@ public class AdminPageJspBean extends AdminFeaturesPageJspBean
         }
 
         _pageService.updatePage( page );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createPage", Map.of( "id_page", page.getId( ), "id_parent", page.getParentPageId( ), "role", String.valueOf( page.getRole( ) ) ) );
 
         // Displays again the current page with the modifications
         return getUrlPage( page.getId( ) );

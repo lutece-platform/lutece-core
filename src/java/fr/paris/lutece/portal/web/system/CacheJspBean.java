@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.system;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
+import fr.paris.lutece.portal.service.admin.AdminUserService;
 import org.apache.commons.lang3.math.NumberUtils;
 
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
@@ -129,7 +131,9 @@ public class CacheJspBean extends AdminFeaturesPageJspBean
             int nCacheIndex = NumberUtils.toInt( strCacheIndex, -1 );
             if ( ( nCacheIndex >= 0 ) && ( nCacheIndex < CacheService.getCacheableServicesList( ).size( ) ) )
             {
-                CacheService.getCacheableServicesList( ).get( nCacheIndex ).resetCache( );
+                CacheableService<?,?> cache = CacheService.getCacheableServicesList( ).get( nCacheIndex );
+                cache.resetCache( );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "lutece.admin.resetCache", AdminUserService.getAdminUser( request ), Map.of( "cache", String.valueOf( cache.getName( ) ) ) );
             }
         }
         else
@@ -137,6 +141,7 @@ public class CacheJspBean extends AdminFeaturesPageJspBean
             CacheService.resetCaches( );
             AppTemplateService.resetCache( );
             I18nService.resetCache( );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "lutece.admin.resetCaches", AdminUserService.getAdminUser( request ), Map.of( ) );
         }
 
         return JSP_MANAGE_CACHES;
@@ -229,6 +234,7 @@ public class CacheJspBean extends AdminFeaturesPageJspBean
             int nCacheIndex = Integer.parseInt( strCacheIndex );
             CacheableService<?,?> cs = CacheService.getCacheableServicesList( ).get( nCacheIndex );
             cs.enableCache( !cs.isCacheEnable( ) );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.toggleCache", AdminUserService.getAdminUser( request ), Map.of( "cache", String.valueOf( cs.getName( ) ), "enabled", cs.isCacheEnable( ) ) );
         }
 
         return JSP_MANAGE_CACHES;

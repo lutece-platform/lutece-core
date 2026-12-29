@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.features;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import org.apache.commons.lang3.math.NumberUtils;
 import fr.paris.lutece.portal.business.right.FeatureGroup;
 import fr.paris.lutece.portal.business.right.FeatureGroupHome;
@@ -132,6 +133,7 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         }
 
         RightHome.update( right );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveFeature", Map.of( "feature", right.getId( ), "group", String.valueOf( right.getFeatureGroup( ) ), "order", right.getOrder( ) ) );
 
         return url.getUrl( );
     }
@@ -167,6 +169,7 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         }
 
         FeatureGroupHome.update( featureGroup );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveFeatureGroup", Map.of( "group", featureGroup.getId( ), "order", featureGroup.getOrder( ) ) );
 
         return url.getUrl( );
     }
@@ -188,6 +191,7 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         }
         String strGroupId = request.getParameter( PARAMETER_GROUP_ID );
         RightHome.reinitFeatureOrders( strGroupId );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.reinitFeatureOrders", Map.of( "group", String.valueOf( strGroupId ) ) );
 
         UrlItem url = new UrlItem( getDashboardUrl( request ) );
 
@@ -302,6 +306,8 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
             FeatureGroupHome.update( group );
         }
 
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createFeatureGroup", Map.of( "group", strGroupId ) );
+
         return getDashboardUrl( request );
     }
 
@@ -351,6 +357,7 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         group.setIcon( strGroupIcon );
 
         FeatureGroupHome.update( group );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyFeatureGroup", Map.of( "group", strGroupId ) );
 
         return getDashboardUrl( request );
 
@@ -430,6 +437,7 @@ public class FeaturesGroupJspBean extends AdminFeaturesPageJspBean
         }
 
         FeatureGroupHome.remove( strGroupId );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "lutece.admin.removeFeatureGroup", Map.of( "group", String.valueOf( strGroupId ) ) );
 
         return getDashboardUrl( request );
     }

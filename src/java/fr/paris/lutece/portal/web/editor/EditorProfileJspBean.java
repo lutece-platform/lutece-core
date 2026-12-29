@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.editor;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -206,6 +207,7 @@ public class EditorProfileJspBean extends MVCAdminJspBean
         }
 
         EditorProfileHome.create( profile );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createEditorProfile", Map.of( "id_profile", profile.getId( ) ) );
 
         return getBackToDashboard( request );
     }
@@ -267,6 +269,7 @@ public class EditorProfileJspBean extends MVCAdminJspBean
         }
 
         EditorProfileHome.update( profile );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyEditorProfile", Map.of( "id_profile", profile.getId( ) ) );
 
         return getBackToDashboard( request );
     }
@@ -320,6 +323,7 @@ public class EditorProfileJspBean extends MVCAdminJspBean
         }
 
         EditorProfileHome.remove( profile.getId( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "lutece.admin.removeEditorProfile", Map.of( "id_profile", profile.getId( ) ) );
 
         return getBackToDashboard( request );
     }
@@ -339,6 +343,7 @@ public class EditorProfileJspBean extends MVCAdminJspBean
         if ( profile != null && !profile.isDefault( ) )
         {
             _editorProfileService.move( profile, DIRECTION_UP.equals( request.getParameter( PARAMETER_DIRECTION ) ) );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveEditorProfile", Map.of( "id_profile", profile.getId( ) ) );
         }
 
         return getBackToDashboard( request );

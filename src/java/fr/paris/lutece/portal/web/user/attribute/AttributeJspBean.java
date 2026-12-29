@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.user.attribute;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -238,6 +239,7 @@ public class AttributeJspBean extends AdminFeaturesPageJspBean
                     throw new AccessDeniedException( ERROR_INVALID_TOKEN );
                 }
                 _attributeService.createAttribute( attribute );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createUserAttribute", Map.of( "id_attribute", attribute.getIdAttribute( ) ) );
 
                 if ( strActionApply != null )
                 {
@@ -330,6 +332,7 @@ public class AttributeJspBean extends AdminFeaturesPageJspBean
                 }
 
                 _attributeService.updateAttribute( attribute );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyUserAttribute", Map.of( "id_attribute", nIdAttribute ) );
 
                 if ( strActionApply != null )
                 {
@@ -381,6 +384,7 @@ public class AttributeJspBean extends AdminFeaturesPageJspBean
             }
             int nIdAttribute = Integer.parseInt( strIdAttribute );
             _attributeService.removeAttribute( nIdAttribute );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "lutece.admin.removeUserAttribute", Map.of( "id_attribute", nIdAttribute ) );
         }
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
@@ -428,6 +432,7 @@ public class AttributeJspBean extends AdminFeaturesPageJspBean
 
             _attributeService.updateAttribute( previousAttribute );
             _attributeService.updateAttribute( currentAttribute );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveUserAttribute", Map.of( "id_attribute", nIdAttribute ) );
         }
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
@@ -475,6 +480,7 @@ public class AttributeJspBean extends AdminFeaturesPageJspBean
 
             _attributeService.updateAttribute( nextAttribute );
             _attributeService.updateAttribute( currentAttribute );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveUserAttribute", Map.of( "id_attribute", nIdAttribute ) );
         }
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );

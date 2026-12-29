@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.theme;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -149,6 +150,7 @@ public class ThemeJspBean extends MVCAdminJspBean
             if ( !strTheme.isBlank() )
             {
                 _themeService.setGlobalTheme( strTheme, strVersion );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyGlobalTheme", Map.of( "theme", strTheme, "version", strVersion ) );
                 return redirectView( request, VIEW_MANAGE_THEMES );
             }
             else

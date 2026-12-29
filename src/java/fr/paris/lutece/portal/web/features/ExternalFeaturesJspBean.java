@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.features;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -174,6 +175,7 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
         externalFeature.setLevel( Integer.parseInt( request.getParameter( PARAMETER_ID_LEVEL ) ) );
 
         RightHome.create( externalFeature );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createExternalFeature", Map.of( "feature", externalFeature.getId( ), "group", String.valueOf( externalFeature.getFeatureGroup( ) ), "level", externalFeature.getLevel( ) ) );
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
     }
 
@@ -217,6 +219,7 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
         }
 
         RightHome.remove( strExternalFeatureId );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeExternalFeature", Map.of( "feature", strExternalFeatureId ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
     }
@@ -302,6 +305,7 @@ public class ExternalFeaturesJspBean extends AdminFeaturesPageJspBean
         externalFeature.setLevel( Integer.parseInt( request.getParameter( PARAMETER_ID_LEVEL ) ) );
 
         RightHome.update( externalFeature );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyExternalFeature", Map.of( "feature", externalFeature.getId( ), "group", String.valueOf( externalFeature.getFeatureGroup( ) ), "level", externalFeature.getLevel( ) ) );
 
         // update this right for user if he or she already have it
         AdminUser user = AdminUserService.getAdminUser( request );

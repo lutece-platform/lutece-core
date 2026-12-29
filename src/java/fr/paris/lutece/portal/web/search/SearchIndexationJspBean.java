@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.search;
 
+import java.util.Map;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.search.IndexationService;
 import fr.paris.lutece.portal.service.search.SearchIndexer;
@@ -114,6 +116,7 @@ public class SearchIndexationJspBean extends AdminFeaturesPageJspBean
         }
 
         model.put( MARK_LOGS, strLogs );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "lutece.admin.runIndexing", Map.of( "full", request.getParameter( "incremental" ) == null ) );
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_INDEXER_LOGS, null, model );
 

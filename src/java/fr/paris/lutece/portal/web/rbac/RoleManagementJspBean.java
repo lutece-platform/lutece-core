@@ -573,6 +573,12 @@ public class RoleManagementJspBean extends AdminFeaturesPageJspBean
 
         RBAC rbac = RBACHome.findByPrimaryKey( nId );
 
+        if ( rbac == null )
+        {
+            // already removed: a second click, or another administrator
+            return JSP_URL_ROLES_MANAGEMENT;
+        }
+
         // remove control
         RBACHome.remove( nId );
         logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeAdminRolePermission", Map.of( "role", rbac.getRoleKey( ), "resource_type", rbac.getResourceTypeKey( ),

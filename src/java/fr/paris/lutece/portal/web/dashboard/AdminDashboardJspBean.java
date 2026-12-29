@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.dashboard;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -201,6 +202,7 @@ public class AdminDashboardJspBean extends AdminFeaturesPageJspBean
             throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
         _adminDashboardService.doReorderColumn( nColumn );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.reorderAdminDashboardColumn", Map.of( "column", nColumn ) );
 
         return JSP_MANAGE_DASHBOARDS;
     }
@@ -265,6 +267,7 @@ public class AdminDashboardJspBean extends AdminFeaturesPageJspBean
         dashboard.setZone( nColumn );
 
         _adminDashboardService.doMoveDashboard( dashboard, nOldColumn, nOldOrder, bCreate );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveAdminDashboard", Map.of( "dashboard", strDashboardName, "column", nColumn, "order", nOrder ) );
 
         return JSP_MANAGE_DASHBOARDS;
     }

@@ -130,6 +130,19 @@ public final class AdminAuthenticationService
     }
 
     /**
+     * Writes in the access log the opening or the end of the session of a user known by the external authentication, as the login form does
+     *
+     * @param strAction
+     *            the action: login or logout
+     * @param user
+     *            the user
+     */
+    private static void logConnection( String strAction, AdminUser user )
+    {
+        CDI.current( ).select( AccessLogService.class ).get( ).info( AccessLoggerConstants.EVENT_TYPE_CONNECT, strAction, user, null, CONSTANT_BO );
+    }
+
+    /**
      * Gets the AdminUser attached to the current Http session
      *
      * @return A valid AdminUser object if found
@@ -153,6 +166,7 @@ public final class AdminAuthenticationService
                 renewSessionId( request );
                 registerUser( request, user );
                 AdminUserService.updateDateLastLogin( user.getUserId( ) );
+                logConnection( CONSTANT_ACTION_LOGIN_ADMINUSER, user );
 
                 // Start a new session
                 throw new UserNotSignedException( );
@@ -173,6 +187,8 @@ public final class AdminAuthenticationService
                         renewSessionId( request );
                         registerUser( request, newUser );
                         AdminUserService.updateDateLastLogin( newUser.getUserId( ) );
+                        logConnection( CONSTANT_ACTION_LOGOUT_ADMINUSER, user );
+                        logConnection( CONSTANT_ACTION_LOGIN_ADMINUSER, newUser );
 
                         // Start a new session
                         throw new UserNotSignedException( );

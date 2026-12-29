@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.admin;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
+import fr.paris.lutece.portal.service.security.AccessLogService;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -791,6 +793,7 @@ public class AdminMenuJspBean implements Serializable
         userStored.setPasswordMaxValidDate( AdminUserService.getPasswordMaxValidDate( ) );
         AdminUserHome.update( userStored );
         AdminUserHome.insertNewPasswordInHistory( userStored.getPassword( ), userStored.getUserId( ) );
+        CDI.current( ).select( AccessLogService.class ).get( ).info( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyOwnPassword", user, null, "BO" );
 
         return AdminMessageService.getMessageUrl( request, MESSAGE_PASSWORD_REDIRECT, AppPropertiesService.getProperty( PROPERTY_JSP_URL_ADMIN_LOGOUT ),
                 AdminMessage.TYPE_INFO );

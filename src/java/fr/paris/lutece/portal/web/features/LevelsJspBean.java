@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.features;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -145,6 +146,7 @@ public class LevelsJspBean extends AdminFeaturesPageJspBean
         level.setName( strName );
         level.setId( Integer.parseInt( strId ) );
         LevelHome.create( level );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.createLevel", Map.of( "level", level.getId( ) ) );
 
         // If the process is successfull, redirects towards the theme view
         return getAdminDashboardsUrl( request, ANCHOR_RIGHT_LEVELS );
@@ -219,6 +221,7 @@ public class LevelsJspBean extends AdminFeaturesPageJspBean
 
         level.setName( strName );
         LevelHome.update( level );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyLevel", Map.of( "level", level.getId( ) ) );
 
         // If the process is successfull, redirects towards the level management page
         return getAdminDashboardsUrl( request, ANCHOR_RIGHT_LEVELS );

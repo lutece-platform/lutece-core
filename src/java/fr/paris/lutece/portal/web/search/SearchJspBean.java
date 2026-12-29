@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.search;
 
+import java.util.Map;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.api.user.User;
 import fr.paris.lutece.portal.business.rbac.RBAC;
 import fr.paris.lutece.portal.business.search.SearchParameterHome;
@@ -157,6 +159,8 @@ public class SearchJspBean extends AdminFeaturesPageJspBean
                 param.setName( StringUtils.normalizeSpace( strTagList ) );
                 SearchParameterHome.update( param );
             }
+
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifySearchParameters", Map.of( ) );
         }
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );

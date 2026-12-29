@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.editor;
 
+import java.util.Map;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
@@ -83,6 +85,7 @@ public class EditorChoiceLutecePanelJspBean extends PluginAdminPageJspBean
         }
 
         RichTextEditorService.updateBackOfficeDefaultEditor( strEditorName );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyBackOfficeEditor", Map.of( "editor", strEditorName ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
     }
@@ -110,6 +113,7 @@ public class EditorChoiceLutecePanelJspBean extends PluginAdminPageJspBean
         }
 
         RichTextEditorService.updateFrontOfficeDefaultEditor( strEditorName );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyFrontOfficeEditor", Map.of( "editor", strEditorName ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
     }

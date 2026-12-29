@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.dashboard;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -127,6 +128,7 @@ public class DashboardJspBean extends AdminFeaturesPageJspBean
             throw new AccessDeniedException( ERROR_INVALID_TOKEN );
         }
         _dashboardService.doReorderColumn( nColumn );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.reorderDashboardColumn", Map.of( "column", nColumn ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
     }
@@ -165,6 +167,7 @@ public class DashboardJspBean extends AdminFeaturesPageJspBean
 
         String [ ] strUnset = request.getParameterValues( PARAMETER_UNSET );
         _dashboardService.doSaveLayout( mapZones, ( strUnset != null ) ? Arrays.asList( strUnset ) : Collections.emptyList( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.saveDashboardLayout", Map.of( "dashboards", mapZones.values( ).stream( ).mapToInt( List::size ).sum( ) ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
     }
@@ -228,6 +231,7 @@ public class DashboardJspBean extends AdminFeaturesPageJspBean
         dashboard.setZone( nColumn );
 
         _dashboardService.doMoveDashboard( dashboard, nOldColumn, nOldOrder, bCreate );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveDashboard", Map.of( "dashboard", strDashboardName, "column", nColumn, "order", nOrder ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_ADMIN_DASHBOARDS );
     }

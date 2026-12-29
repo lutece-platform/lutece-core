@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.admin;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
@@ -300,6 +301,11 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         if ( _removalListenerService.checkForRemoval( strPortletId, listErrors, locale ) )
         {
             portlet.remove( );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "lutece.admin.removePortlet", Map.of( "id_portlet", nPortletId, "portlet_type", String.valueOf( portlet.getPortletTypeId( ) ), "id_page", portlet.getPageId( ) ) );
+        }
+        else
+        {
+            LOGGER.warn( "The portlet {} is not removed: a component of the site still uses it and refuses its removal", nPortletId );
         }
 
         return JSP_ADMIN_SITE + "?" + Parameters.PAGE_ID + "=" + portlet.getPageId( );
@@ -417,6 +423,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
 
         PortletHome.updateStatus( portlet, nStatus );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyPortletStatus", Map.of( "id_portlet", nPortletId, "portlet_type", String.valueOf( portlet.getPortletTypeId( ) ), "id_page", portlet.getPageId( ), "status", nStatus ) );
 
         return JSP_ADMIN_SITE + "?" + Parameters.PAGE_ID + "=" + portlet.getPageId( );
     }
@@ -481,6 +488,7 @@ public class AdminPagePortletJspBean extends AdminFeaturesPageJspBean
         }
 
         PortletHome.updatePosition( portlet, nColumnId, nOrder );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.movePortlet", Map.of( "id_portlet", nPortletId, "portlet_type", String.valueOf( portlet.getPortletTypeId( ) ), "id_page", portlet.getPageId( ), "column", nColumnId, "order", nOrder ) );
 
         return JSP_ADMIN_SITE + "?" + Parameters.PAGE_ID + "=" + portlet.getPageId( );
     }

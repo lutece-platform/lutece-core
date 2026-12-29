@@ -2402,6 +2402,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
                 throw new AccessDeniedException( ERROR_INVALID_TOKEN );
             }
             AdminUserService.doModifyEmailPattern( strEmailPattern, strSetManually != null );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyEmailPattern", Map.of( "set_manually", strSetManually != null ) );
             return getAdminDashboardsUrl( request, ANCHOR_MODIFY_EMAIL_PATTERN );
         }
         return AdminMessageService.getMessageUrlReturningTo( request, PROPERTY_MESSAGE_ERROR_EMAIL_PATTERN, AdminMessage.TYPE_STOP,
@@ -2416,6 +2417,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
     private String doResetEmailPattern( HttpServletRequest request )
     {
         AdminUserService.doResetEmailPattern( );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.resetEmailPattern", Map.of( ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_MODIFY_EMAIL_PATTERN );
     }
@@ -2450,6 +2452,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         {
             int nRegularExpressionId = Integer.parseInt( strRegularExpressionId );
             AdminUserService.doInsertRegularExpression( nRegularExpressionId );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.addEmailExpression", Map.of( "id_expression", nRegularExpressionId ) );
         }
 
         return getAdminDashboardsUrl( request, ANCHOR_MODIFY_EMAIL_PATTERN );
@@ -2485,6 +2488,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         {
             int nRegularExpressionId = Integer.parseInt( strRegularExpressionId );
             AdminUserService.doRemoveRegularExpression( nRegularExpressionId );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.removeEmailExpression", Map.of( "id_expression", nRegularExpressionId ) );
         }
 
         return getAdminDashboardsUrl( request, ANCHOR_MODIFY_EMAIL_PATTERN );
@@ -2654,6 +2658,8 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             Boolean bNewValue = Boolean.valueOf( request.getParameter( PARAMETER_ATTRIBUTE + Integer.toString( attribute.getIdAttribute( ) ) ) );
             _attributeService.updateAnonymizationStatusUserField( attribute.getIdAttribute( ), bNewValue );
         }
+
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_RIGHTS, "lutece.admin.modifyAnonymizationRule", Map.of( ) );
 
         return getAdminDashboardsUrl( request, ANCHOR_ANONYMIZE_USERS );
     }

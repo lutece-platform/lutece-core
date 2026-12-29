@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.portal.web.user.attribute;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.business.user.attribute.AttributeField;
 import fr.paris.lutece.portal.business.user.attribute.IAttribute;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
@@ -202,6 +203,7 @@ public class AttributeFieldJspBean extends AdminFeaturesPageJspBean
             IAttribute attribute = _attributeService.getAttributeWithoutFields( nIdAttribute, getLocale( ) );
             attributeField.setAttribute( attribute );
             _attributeFieldService.createAttributeField( attributeField );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "lutece.admin.createUserAttributeField", Map.of( "id_attribute", nIdAttribute, "id_field", attributeField.getIdField( ) ) );
         }
 
         return JSP_MODIFY_ATTRIBUTE + QUESTION_MARK + PARAMETER_ID_ATTRIBUTE + EQUAL + nIdAttribute;
@@ -288,6 +290,7 @@ public class AttributeFieldJspBean extends AdminFeaturesPageJspBean
             attributeField.setDefaultValue( strDefaultValue != null );
             attributeField.setPosition( nPosition );
             _attributeFieldService.updateAttributeField( attributeField );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.modifyUserAttributeField", Map.of( "id_attribute", String.valueOf( strIdAttribute ), "id_field", nIdField ) );
         }
 
         return JSP_MODIFY_ATTRIBUTE + QUESTION_MARK + PARAMETER_ID_ATTRIBUTE + EQUAL + strIdAttribute;
@@ -338,6 +341,7 @@ public class AttributeFieldJspBean extends AdminFeaturesPageJspBean
 
             _attributeFieldService.removeAttributeFieldFromIdField( nIdField );
             AdminUserFieldService.doRemoveUserFieldsByIdField( nIdField );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "lutece.admin.removeUserAttributeField", Map.of( "id_attribute", String.valueOf( strIdAttribute ), "id_field", nIdField ) );
         }
 
         return JSP_MODIFY_ATTRIBUTE + QUESTION_MARK + PARAMETER_ID_ATTRIBUTE + EQUAL + strIdAttribute;
@@ -391,6 +395,7 @@ public class AttributeFieldJspBean extends AdminFeaturesPageJspBean
                 currentField.setPosition( previousFieldPosition );
                 _attributeFieldService.updateAttributeField( previousField );
                 _attributeFieldService.updateAttributeField( currentField );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveUserAttributeField", Map.of( "id_attribute", nIdAttribute, "id_field", nIdField ) );
             }
         }
 
@@ -445,6 +450,7 @@ public class AttributeFieldJspBean extends AdminFeaturesPageJspBean
 
                 _attributeFieldService.updateAttributeField( nextField );
                 _attributeFieldService.updateAttributeField( currentField );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "lutece.admin.moveUserAttributeField", Map.of( "id_attribute", nIdAttribute, "id_field", nIdField ) );
             }
         }
 

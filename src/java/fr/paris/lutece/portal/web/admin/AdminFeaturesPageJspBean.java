@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.portal.web.admin;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.right.RightHome;
@@ -73,6 +75,7 @@ import jakarta.validation.ConstraintViolation;
  */
 public abstract class AdminFeaturesPageJspBean implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String ACCESS_LOG_ORIGIN = "BO";
     protected static final String JSP_TECHNICAL_ADMINISTRATION = "jsp/admin/AdminTechnicalMenu.jsp";
     protected static final String ERROR_INVALID_TOKEN = "Invalid security token";
@@ -305,6 +308,46 @@ public abstract class AdminFeaturesPageJspBean implements Serializable
     protected static void logAdminAction( String strEventType, String strEventCode, AdminUser user, Map<String, ?> mapData )
     {
         CDI.current( ).select( AccessLogService.class ).get( ).info( strEventType, strEventCode, user, new TreeMap<>( mapData ), ACCESS_LOG_ORIGIN );
+    }
+
+    /**
+     * Writes in the access log an action on several items, with what was really done: to be called in a <code>finally</code> block, once for the whole action.
+     * Nothing is written when nothing was done. A failure of the access log does not hide the error of the action.
+     *
+     * @param strEventType
+     *            the type of the event, see {@link AccessLoggerConstants}
+     * @param strEventCode
+     *            the code of the event
+     * @param nRequested
+     *            the number of items asked for
+     * @param nDone
+     *            the number of items really changed
+     * @param bCompleted
+     *            false if the action stopped before its end
+     * @param mapData
+     *            the identifiers of what the action changed
+     */
+    protected void logAdminBulkAction( String strEventType, String strEventCode, int nRequested, int nDone, boolean bCompleted, Map<String, ?> mapData )
+    {
+        if ( nDone == 0 )
+        {
+            return;
+        }
+        try
+        {
+            Map<String, Object> mapBulk = new TreeMap<>( mapData );
+            mapBulk.put( "requested", nRequested );
+            mapBulk.put( "done", nDone );
+            if ( !bCompleted )
+            {
+                mapBulk.put( "failed", true );
+            }
+            logAdminAction( strEventType, strEventCode, mapBulk );
+        }
+        catch( RuntimeException e )
+        {
+            LOGGER.error( "The action {} is not written in the access log: {} done of {}", strEventCode, nDone, nRequested, e );
+        }
     }
 
     /**
