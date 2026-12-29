@@ -65,7 +65,8 @@
     <button class="btn btn-sm btn-outline-primary dropdown-toggle notranslate lang-btn" translate="no" type="button" data-bs-toggle="dropdown" aria-expanded="false">
     ${defaultLangLabel}
     </button>
-    <ul class="dropdown-menu dropdown-menu-end w-100 p-0 notranslate" translate="no">
+    <ul class="dropdown-menu dropdown-menu-end p-0 notranslate" translate="no" style="min-width:260px">
+        <li class="px-3 py-2 border-bottom small text-wrap">#i18n{portal.theme.labelTranslateNotice}</li>
         <#if langSearch == '1'><li class="lang-search-li"><input type="text" class="form-control form-control-sm border-0 border-bottom rounded-0" id="lang-search" placeholder="Search..." autocomplete="off"></li></#if>
         <#list availableLangs as l>
             <#if allowedLangs?seq_contains(l.code?lower_case)>
@@ -78,8 +79,8 @@
 </#macro>
 <#--
     Anti-flash (FOUC) guard, meant to be rendered as early as possible in <head>.
-    When a non-default translation is going to be applied (Google Translate cookie,
-    previous user choice or browser language), we hide <body> before the first paint
+    When a non-default translation is going to be applied (choice of the visitor in the
+    menu, or browser language when the site allows it), we hide <body> before the first paint
     so the user never sees the untranslated content. The page is revealed as soon as
     Google Translate flags <html> as translated, with a safety timeout as fallback.
 -->
@@ -89,23 +90,10 @@
 <#-- Nothing to translate: no extra language configured beyond the default -->
 <#if allowedLangs?size == 0 || (allowedLangs?size == 1 && allowedLangs[0]?lower_case == defaultLang?lower_case)><#return></#if>
 <style>html.lang-translating body{visibility:hidden!important}</style>
+<@translationLang />
 <script blocking="render">
 (function() {
-    var defaultLang = '${defaultLang?js_string?no_esc}';
-    // Returns the language the page is about to be translated into, or null.
-    // Mirrors the auto-translate logic in translationInit so we only hide the
-    // page when a translation will actually happen.
-    function pendingLang() {
-        var m = document.cookie.match(new RegExp('googtrans=\\/' + defaultLang + '\\/([^;]+)'));
-        if (m && m[1] !== defaultLang) return m[1];
-        if (m) return null;
-        var choice = null;
-        try { choice = localStorage.getItem('userLangChoice'); } catch (e) { /* storage blocked */ }
-        if (choice) return choice !== defaultLang ? choice : null;
-        var browserLang = (navigator.language || navigator.userLanguage || defaultLang).substring(0, 2);
-        return browserLang !== defaultLang ? browserLang : null;
-    }
-    if (!pendingLang()) return;
+    if (!getTranslationLang()) return;
     var html = document.documentElement;
     html.classList.add('lang-translating');
     function reveal() { html.classList.remove('lang-translating'); }
@@ -122,6 +110,24 @@
 })();
 </script>
 </#macro>
+<#--
+    Language to translate the page into, or null: the one chosen by the visitor in the menu.
+    Translating sends the text of the page to Google, including the personal data displayed: the language
+    of the browser is used without asking only when the site property menu.translate.auto.checkbox is on.
+-->
+<#macro translationLang>
+<script>
+function getTranslationLang() {
+    var choice = null;
+    try { choice = localStorage.getItem('userLangChoice'); } catch (e) { /* storage blocked */ }
+    var allowed = [<#list getAllowedLangs() as l>'${l?js_string?no_esc}'<#sep>, </#list>];
+<#if dskey('portal.theme.site_property.menu.translate.auto.checkbox') == '1'>
+    if (!choice) choice = (navigator.language || '').substring(0, 2);
+</#if>
+    return choice && choice !== '${getDefaultLang()?js_string?no_esc}' && allowed.indexOf(choice.toLowerCase()) >= 0 ? choice : null;
+}
+</script>
+</#macro>
 <#macro translationInit>
 <#local langSearch = dskey('portal.theme.site_property.menu.translate.search.checkbox')!'0'>
 <#local defaultLang = getDefaultLang()>
@@ -129,8 +135,21 @@
 <#-- Skip the menu entirely when no language is configured, or only the default one -->
 <#if allowedLangs?size == 0 || (allowedLangs?size == 1 && allowedLangs[0]?lower_case == defaultLang?lower_case)><#return></#if>
 <div id="google_translate_element" style="display:none;"></div>
+<@translationLang />
 <script  blocking="render" >
 const defaultLang = '${defaultLang?js_string?no_esc}';
+
+// Called only when the page has to be translated
+let isGoogleLoaded = false;
+function loadGoogleTranslate() {
+    if (isGoogleLoaded) return;
+    isGoogleLoaded = true;
+    let script = document.createElement('script');
+    script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+    // Google unreachable: show the page at once, not translated
+    script.onerror = function() { document.documentElement.classList.remove('lang-translating'); };
+    document.head.appendChild(script);
+}
 
 function googleTranslateElementInit() {
     new google.translate.TranslateElement({
@@ -140,10 +159,12 @@ function googleTranslateElementInit() {
 }
 
 function translatePage(lang) {
+    loadGoogleTranslate();
     let attempts = 0;
     let tryTranslate = setInterval(function() {
         let combo = document.querySelector('.goog-te-combo');
-        if (combo) {
+        // the list is empty while Google is loading: too early, the choice would be lost
+        if (combo && Array.from(combo.options).some(function(option) { return option.value === lang; })) {
             combo.value = lang;
             combo.dispatchEvent(new Event('change'));
             clearInterval(tryTranslate);
@@ -195,12 +216,6 @@ document.addEventListener('DOMContentLoaded', function() {
         themeSwitch.checked = true;
     }
 
-    // Restore dropdown state from cookie
-    let storedLang = getStoredLang();
-    if (storedLang) {
-        syncDropdownToLang(storedLang);
-    }
-
     document.querySelectorAll('[data-lang]').forEach(function(item) {
         item.addEventListener('click', function(e) {
             e.preventDefault();
@@ -247,24 +262,16 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 </#if>
-    // Auto-translate only if user has never made an explicit choice and browser is not the default lang
-    let userChoice = null;
-    try { userChoice = localStorage.getItem('userLangChoice'); } catch (e) { /* storage blocked */ }
-    if (!storedLang && userChoice !== defaultLang) {
-        if (userChoice) {
-            // User previously chose a non-default language (e.g. on another page)
-            translatePage(userChoice);
-            syncDropdownToLang(userChoice);
+    // Language already chosen on this page or another one (or language of the browser, when the site allows it)
+    let lang = getTranslationLang();
+    if (lang) {
+        syncDropdownToLang(lang);
+        if (getStoredLang() === lang) {
+            loadGoogleTranslate(); // applies its own cookie
         } else {
-            // No explicit choice: fall back to browser language
-            let browserLang = (navigator.language || navigator.userLanguage || defaultLang).substring(0, 2);
-            if (browserLang !== defaultLang) {
-                translatePage(browserLang);
-                syncDropdownToLang(browserLang);
-            }
+            translatePage(lang);
         }
     }
 });
 </script>
-<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </#macro>
