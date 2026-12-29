@@ -33,9 +33,23 @@
  */
 package fr.paris.lutece.portal.business.user.authentication;
 
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.util.List;
+import java.util.Properties;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.business.user.AdminUserTestUtils;
+import fr.paris.lutece.portal.service.database.AppConnectionService;
+import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
@@ -64,6 +78,44 @@ public class LuteceDefaultAdminUserDAOTest extends LuteceTestCase
         }
         finally
         {
+            AdminUserTestUtils.removeUser( user );
+        }
+    }
+
+    /**
+     * One connection is enough for each request: requests that hold a connection and wait for a second one would wait for each other when the pool is empty
+     */
+    @Test
+    public void testOneConnectionIsEnough( ) throws Exception
+    {
+        Properties properties = new Properties( );
+        try ( InputStream input = Files.newInputStream( Path.of( AppPathService.getWebAppPath( ), "WEB-INF", "conf", "db.properties" ) ) )
+        {
+            properties.load( input );
+        }
+        int nTaken = Integer.parseInt( properties.getProperty( "portal.maxconns" ).trim( ) ) - 1;
+        LuteceDefaultAdminUser user = AdminUserTestUtils.createUser( passwordFactory, 0 );
+        List<Connection> listConnections = new CopyOnWriteArrayList<>( );
+        ExecutorService executor = Executors.newSingleThreadExecutor( );
+        try
+        {
+            Future<?> requests = executor.submit( ( ) -> {
+                for ( int i = 0; i < nTaken; i++ )
+                {
+                    listConnections.add( AppConnectionService.getConnection( ) );
+                }
+                assertTrue( dao.loadPassword( user.getAccessCode( ) ).check( AdminUserTestUtils.PASSWORD ) );
+                assertEquals( user.getUserId( ), dao.load( user.getAccessCode( ), new LuteceDefaultAdminAuthentication( ) ).getUserId( ) );
+                dao.store( user.getAccessCode( ), passwordFactory.getPasswordFromCleartext( AdminUserTestUtils.PASSWORD ) );
+            } );
+            requests.get( 20, TimeUnit.SECONDS );
+        }
+        finally
+        {
+            // also ends the requests that still wait
+            listConnections.forEach( AppConnectionService::freeConnection );
+            executor.shutdown( );
+            executor.awaitTermination( 20, TimeUnit.SECONDS );
             AdminUserTestUtils.removeUser( user );
         }
     }

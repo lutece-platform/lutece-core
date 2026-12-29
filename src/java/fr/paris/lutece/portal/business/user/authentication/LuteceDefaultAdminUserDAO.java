@@ -75,9 +75,11 @@ public class LuteceDefaultAdminUserDAO implements ILuteceDefaultAdminUserDAO
     public LuteceDefaultAdminUser load( String strAccessCode, AdminAuthentication authenticationService )
     {
         LuteceDefaultAdminUser user = new LuteceDefaultAdminUser( );
+        // read before the next request takes its connection: a request that waits for a second one may never get it
+        int nUserId = AdminUserAccessCodeResolver.findUserId( strAccessCode );
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_LOAD_USER ) )
         {
-            daoUtil.setInt( 1, AdminUserAccessCodeResolver.findUserId( strAccessCode ) );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
 
             if ( !daoUtil.next( ) )
@@ -127,10 +129,12 @@ public class LuteceDefaultAdminUserDAO implements ILuteceDefaultAdminUserDAO
     public IPassword loadPassword( String strAccessCode )
     {
         IPassword storedPassword;
+        // read before the next request takes its connection: a request that waits for a second one may never get it
+        int nUserId = AdminUserAccessCodeResolver.findUserId( strAccessCode );
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_LOAD_PASSWORD ) )
         {
             // no user for the access code (-1): no line, the dummy password below
-            daoUtil.setInt( 1, AdminUserAccessCodeResolver.findUserId( strAccessCode ) );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
 
             if ( daoUtil.next( ) )
@@ -154,10 +158,12 @@ public class LuteceDefaultAdminUserDAO implements ILuteceDefaultAdminUserDAO
         {
             throw new IllegalArgumentException( "Should not store password in legacy format " + password.getClass( ).getCanonicalName( ) );
         }
+        // read before the next request takes its connection: a request that waits for a second one may never get it
+        int nUserId = AdminUserAccessCodeResolver.findUserId( strAccessCode );
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_UPDATE_PASSWORD ) )
         {
             daoUtil.setString( 1, password.getStorableRepresentation( ) );
-            daoUtil.setInt( 2, AdminUserAccessCodeResolver.findUserId( strAccessCode ) );
+            daoUtil.setInt( 2, nUserId );
             daoUtil.executeUpdate( );
         }
     }
