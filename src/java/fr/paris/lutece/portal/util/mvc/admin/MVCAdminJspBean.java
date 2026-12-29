@@ -328,6 +328,12 @@ public abstract class MVCAdminJspBean extends PluginAdminPageJspBean
      */
     private void refuseIncompleteRequest( HttpServletResponse response )
     {
+        if ( response.isCommitted( ) )
+        {
+            // the answer is already started: its code cannot change any more, the missing parameter is in the log
+            return;
+        }
+
         try
         {
             response.sendError( HttpServletResponse.SC_BAD_REQUEST );

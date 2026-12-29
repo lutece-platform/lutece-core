@@ -388,6 +388,12 @@ public abstract class MVCApplication implements XPageApplication
     private void refuseIncompleteRequest(  )
     {
         HttpServletResponse response = LocalVariables.getResponse( );
+        if ( response.isCommitted( ) )
+        {
+            // the answer is already started: its code cannot change any more, the missing parameter is in the log
+            return;
+        }
+
         try
         {
             response.sendError( HttpServletResponse.SC_BAD_REQUEST );
