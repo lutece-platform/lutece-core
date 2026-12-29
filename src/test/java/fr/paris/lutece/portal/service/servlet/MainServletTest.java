@@ -75,11 +75,20 @@ public class MainServletTest
     @Test
     public void testAFailureIsNotHidden( )
     {
-        for ( Exception failure : new Exception [ ] { new ServletException( "junit" ), new IOException( "junit" ), new IllegalStateException( "junit" ) } )
+        for ( Exception failure : new Exception [ ] { new ServletException( "junit" ), new IllegalStateException( "junit" ) } )
         {
             assertSame( failure, assertThrows( Exception.class,
                     ( ) -> MainServlet.execute( servlet( failure ), new MockHttpServletRequest( ), new CommittedResponse( false ) ) ) );
         }
+    }
+
+    @Test
+    public void testAnIOExceptionIsWrapped( )
+    {
+        IOException failure = new IOException( "junit" );
+        ServletException thrown = assertThrows( ServletException.class,
+                ( ) -> MainServlet.execute( servlet( failure ), new MockHttpServletRequest( ), new CommittedResponse( false ) ) );
+        assertSame( failure, thrown.getCause( ) );
     }
 
     @Test

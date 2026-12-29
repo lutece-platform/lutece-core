@@ -117,6 +117,10 @@ public class MainServlet implements Servlet
         {
             if ( !response.isCommitted( ) )
             {
+                if ( e instanceof IOException )
+                {
+                    throw new ServletException( "The servlet " + servlet.getName( ) + " failed", e );
+                }
                 throw e;
             }
 
