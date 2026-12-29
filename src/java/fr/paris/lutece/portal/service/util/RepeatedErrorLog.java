@@ -55,6 +55,8 @@ import org.apache.logging.log4j.Logger;
 public final class RepeatedErrorLog
 {
     private static final int MAX_KEYS = 100;
+    /** The errors that come when MAX_KEYS keys are already followed are counted together under this key */
+    private static final String KEY_OTHERS = RepeatedErrorLog.class.getName( ) + ".others";
     private static final String LUTECE_PACKAGE = "fr.paris.lutece.";
     private static final long REMINDER_NANOS = Duration.ofMinutes( 15 ).toNanos( );
     /** For each key, one condition by class of root cause: two causes that alternate are each counted */
@@ -224,35 +226,30 @@ public final class RepeatedErrorLog
     private void log( Level level, String strKey, String strMessage, Throwable t, Throwable logged )
     {
         long lNow = _clock.getAsLong( );
-        boolean bFull = _mapConditions.size( ) >= MAX_KEYS;
+        boolean bOwnKey = _mapConditions.containsKey( strKey ) || _mapConditions.size( ) < MAX_KEYS;
         Throwable root = ExceptionUtils.getRootCause( t );
         String strCause = t == null ? "" : ( root == null ? t : root ).getClass( ).getName( );
         Condition [ ] occurrence = new Condition [ 1];
-        _mapConditions.compute( strKey, ( key, previous ) -> {
-            if ( previous == null && bFull )
-            {
-                return null;
-            }
-
+        _mapConditions.compute( bOwnKey ? strKey : KEY_OTHERS, ( key, previous ) -> {
             Map<String, Condition> mapCauses = previous == null ? new HashMap<>( ) : previous;
             occurrence [0] = mapCauses.compute( strCause, ( cause, last ) -> last == null ? new Condition( 1, lNow, true ) : last.next( lNow ) );
             return mapCauses;
         } );
         Condition condition = occurrence [0];
 
-        if ( condition == null && _bSaturated.compareAndSet( false, true ) )
+        if ( !bOwnKey && _bSaturated.compareAndSet( false, true ) )
         {
-            _logger.warn( "More than {} repeated errors are followed at the same time : the next ones are written each time",
+            _logger.warn( "More than {} repeated errors are followed at the same time: the next ones are counted together, each of them is written at debug",
                     MAX_KEYS );
         }
 
-        if ( condition == null || condition._nCount == 1 )
+        if ( condition._nCount == 1 )
         {
             _logger.log( level, strMessage, logged );
         }
         else
         {
-            Object message = strMessage + " (" + condition._nCount + " times on this instance)";
+            Object message = strMessage + " (" + condition._nCount + ( bOwnKey ? " times on this instance)" : " errors counted together on this instance)" );
 
             if ( condition._bWritten )
             {

@@ -146,7 +146,7 @@ public class RepeatedErrorLogTest extends LuteceTestCase
     }
 
     @Test
-    public void testNumberOfKeysIsBoundedAndNothingIsLost( )
+    public void testTheErrorsBeyondTheNumberOfKeysAreCountedTogether( )
     {
         RepeatedErrorLog errors = new RepeatedErrorLog( LogManager.getLogger( ), _clock::get );
 
@@ -158,11 +158,16 @@ public class RepeatedErrorLogTest extends LuteceTestCase
             }
 
             int nBefore = written( log ).size( );
-            errors.error( "oneMore", MESSAGE, new IllegalStateException( ) );
-            errors.error( "oneMore", MESSAGE, new IllegalStateException( ) );
+
+            for ( int i = 0; i < 10; i++ )
+            {
+                errors.error( "oneMore" + i, MESSAGE, new IllegalStateException( ) );
+            }
+
             assertEquals( 1, log.messages( Level.WARN ).stream( ).filter( s -> s.contains( "repeated errors are followed" ) ).count( ) );
-            assertEquals( nBefore + 2, written( log ).size( ), "beyond the bound every error is written" );
-            assertEquals( 0, errors.end( "oneMore" ) );
+            assertEquals( List.of( MESSAGE, MESSAGE + " (10 errors counted together on this instance)" ),
+                    written( log ).subList( nBefore, written( log ).size( ) ), "a bad choice of keys does not fill the log" );
+            assertEquals( 0, errors.end( "oneMore0" ) );
             errors.error( KEY + 0, MESSAGE, new IllegalStateException( ) );
             assertTrue( errors.end( KEY + 0 ) == 2, "a known key is still counted" );
         }
