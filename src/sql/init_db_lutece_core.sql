@@ -330,6 +330,7 @@ INSERT INTO core_datastore VALUES ('portal.theme.site_property.menu.logo.alt', '
 INSERT INTO core_datastore VALUES ('portal.theme.site_property.menu.translate.lang', 'fr');
 INSERT INTO core_datastore VALUES ('portal.theme.site_property.menu.translate.langs.textblock','en,es,it,da,nl,de,tr,ko,zh-CN');
 INSERT INTO core_datastore VALUES ('portal.theme.site_property.menu.translate.search.checkbox','1');
+INSERT INTO core_datastore VALUES ('portal.theme.site_property.menu.translate.auto.checkbox','0');
 
 INSERT INTO core_datastore VALUES ('portal.theme.site_property.robotIndex.checkbox', '0');
 
