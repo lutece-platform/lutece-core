@@ -48,8 +48,31 @@ public final class DaemonRunner
     public static final String LOGGER_PREFIX = "lutece.daemon.";
     private static final RepeatedErrorLog FAILURES = new RepeatedErrorLog( LogManager.getLogger( ) );
 
+    private static final String MESSAGE_FAILURE = "Could not process Daemon: ";
+
     private DaemonRunner( )
     {
+    }
+
+    /**
+     * Gives the text to show as the logs of a run that failed, in place of the ones of the last successful run: the classes of the error, without its
+     * messages, and what to search in the logs. For the schedulers of daemons, whose run is given the exception by {@link #run(String, Daemon)}.
+     *
+     * @param strId
+     *            the id of the daemon
+     * @param t
+     *            the failure
+     * @return the text
+     * @since 8.1.1
+     */
+    public static String getFailureLogs( String strId, Throwable t )
+    {
+        return getFailureLogs( t, MESSAGE_FAILURE + strId );
+    }
+
+    static String getFailureLogs( Throwable t, String strSearch )
+    {
+        return "The run failed (" + RepeatedErrorLog.describe( t ) + "). Search the logs for: " + strSearch;
     }
 
     /**
@@ -73,7 +96,7 @@ public final class DaemonRunner
         catch( Throwable t )
         {
             String strSummary = daemon.takeRunSummary( );
-            FAILURES.error( strId, "Could not process Daemon: " + strId + ( strSummary.isEmpty( ) ? "" : " (before the failure : " + strSummary + ")" ), t );
+            FAILURES.error( strId, MESSAGE_FAILURE + strId + ( strSummary.isEmpty( ) ? "" : " (before the failure : " + strSummary + ")" ), t );
             throw t;
         }
 

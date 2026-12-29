@@ -124,10 +124,19 @@ public class DaemonThread implements Runnable
             }
             catch( Throwable t )
             {
+                // the screen of the daemons shows this failure, not the logs of the last successful run
+                _entry.setLastRunEndDate( new Date( ) );
+
                 // a failure of the daemon itself is already logged by DaemonRunner
-                if ( !bRunning )
+                if ( bRunning )
                 {
-                    LOGGER.error( "The run of the daemon {} failed outside of the daemon itself (state of its plugin, or record of the run)", _entry.getId( ), t );
+                    _entry.setLastRunLogs( DaemonRunner.getFailureLogs( _entry.getId( ), t ) );
+                }
+                else
+                {
+                    String strFailure = "The run of the daemon " + _entry.getId( ) + " failed outside of the daemon itself";
+                    LOGGER.error( "{} (state of its plugin, or record of the run)", strFailure, t );
+                    _entry.setLastRunLogs( DaemonRunner.getFailureLogs( t, strFailure ) );
                 }
             }
 

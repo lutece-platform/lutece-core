@@ -113,6 +113,7 @@ public class DaemonThreadTest extends LuteceTestCase
                 throw new IllegalStateException( "junit daemon failure" );
             }
 
+            setLastRunLogs( "junit run done" );
             countHandled( "item(s) handled", _nItems );
 
             if ( _nItems > 0 )
@@ -177,13 +178,83 @@ public class DaemonThreadTest extends LuteceTestCase
         }
     }
 
+    /**
+     * After a failed run, the entry has the end date and a text about the failure, without the message of the exception, then the logs of the next run
+     *
+     * @throws Exception
+     *             if the daemon cannot be loaded
+     */
+    @Test
+    public void testLogsOfAFailedRun( ) throws Exception
+    {
+        DaemonEntry entry = countingEntry( "junitFailureLogsDaemon" );
+        CountingDaemon daemon = (CountingDaemon) entry.getDaemon( );
+
+        entry.getDaemonThread( ).run( );
+        assertEquals( "junit run done", entry.getLastRunLogs( ) );
+
+        daemon._bThrow = true;
+        entry.getDaemonThread( ).run( );
+        String strLogs = entry.getLastRunLogs( );
+        assertTrue( strLogs, strLogs.startsWith( "The run failed (java.lang.IllegalStateException, at " ) );
+        assertTrue( strLogs, strLogs.endsWith( "). Search the logs for: Could not process Daemon: junitFailureLogsDaemon" ) );
+        assertFalse( strLogs, strLogs.contains( "junit daemon failure" ) );
+        assertFalse( "The end of the failed run should be recorded", entry.getLastRunEndDate( ).isEmpty( ) );
+
+        daemon._bThrow = false;
+        entry.getDaemonThread( ).run( );
+        assertEquals( "junit run done", entry.getLastRunLogs( ) );
+    }
+
+    /**
+     * A daemon whose run is good, but not the reading of its logs
+     */
+    public static final class UnreadableLogsDaemon extends Daemon
+    {
+        @Override
+        public void run( )
+        {
+            // nothing to do
+        }
+
+        @Override
+        public String getLastRunLogs( )
+        {
+            throw new IllegalStateException( "junit daemon failure" );
+        }
+    }
+
+    /**
+     * A failure outside of the daemon itself is also shown, with the text of its own line of the logs
+     *
+     * @throws Exception
+     *             if the daemon cannot be loaded
+     */
+    @Test
+    public void testLogsOfAFailureOutsideOfTheDaemon( ) throws Exception
+    {
+        DaemonEntry entry = entry( "junitUnreadableLogsDaemon", UnreadableLogsDaemon.class );
+
+        entry.getDaemonThread( ).run( );
+
+        String strLogs = entry.getLastRunLogs( );
+        assertTrue( strLogs, strLogs.endsWith( "Search the logs for: The run of the daemon junitUnreadableLogsDaemon failed outside of the daemon itself" ) );
+        assertFalse( "The end of the failed run should be recorded", entry.getLastRunEndDate( ).isEmpty( ) );
+        assertFalse( entry.isInProgress( ) );
+    }
+
     private DaemonEntry countingEntry( String strId ) throws Exception
+    {
+        return entry( strId, CountingDaemon.class );
+    }
+
+    private DaemonEntry entry( String strId, Class<? extends Daemon> daemonClass ) throws Exception
     {
         DaemonEntry entry = new DaemonEntry( );
         entry.setId( strId );
         entry.setIsRunning( true );
         entry.setPluginName( "core" );
-        entry.setClassName( CountingDaemon.class.getName( ) );
+        entry.setClassName( daemonClass.getName( ) );
         entry.loadDaemon( );
         entry.getDaemon( ).setPluginName( "core" );
         return entry;
