@@ -2046,7 +2046,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
         {
             try
             {
-                AdminAuthenticationService.getInstance( ).registerUser( request, user );
+                AdminAuthenticationService.getInstance( ).updateRegisteredUser( request, user );
             }
             catch( AccessDeniedException | UserNotSignedException e )
             {

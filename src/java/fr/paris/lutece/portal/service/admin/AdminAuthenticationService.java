@@ -133,7 +133,7 @@ public final class AdminAuthenticationService
     }
 
     /**
-     * Writes in the access log the opening or the end of the session of a user known by the external authentication, as the login form does
+     * Writes in the access log the opening or the end of the session of a user who did not use the login form, as this form does
      *
      * @param strAction
      *            the action: login or logout
@@ -210,6 +210,7 @@ public final class AdminAuthenticationService
      */
     private AdminUser openExternalSession( HttpServletRequest request, AdminUser externalUser ) throws UserNotSignedException, AccessDeniedException
     {
+        // The same steps as registerUser: read the other one before changing one of them
         SessionUser sessionUser;
         try
         {
@@ -454,7 +455,20 @@ public final class AdminAuthenticationService
     }
 
     /**
-     * Register the user in the Http session
+     * Registers a user in the Http session, without any password: the caller must have authenticated the person itself.
+     * <p>
+     * When the user is already the one of the session, only its data are replaced (rights, roles, workgroups). Otherwise a session is opened as the
+     * login form does: the session gets a new id, the access log gets one line for the login, and one for the logout of the previous user if there was
+     * one, and the date of the last login is updated. A caller that registers a user for the time of one request does all this at each request.
+     * </p>
+     * <p>
+     * Call it before the response is committed, so that the cookie of the new id is sent, and never inside a database transaction. The other attributes of
+     * the session are kept when the user changes. With an external authentication, a user who is not the external one is replaced at the next request. To
+     * update the user of the session after a change of its account, call {@link #updateRegisteredUser}.
+     * </p>
+     * <p>
+     * When the user is refused, the session is left as it is, with its previous user if there is one.
+     * </p>
      *
      * @param request
      *            The Http request
@@ -467,7 +481,91 @@ public final class AdminAuthenticationService
      */
     public <T extends AdminUser> void registerUser( HttpServletRequest request,  T user ) throws AccessDeniedException, UserNotSignedException
     {
-        registerSessionUser( request, loadSessionUser( user ) );
+        // The same steps as openExternalSession: read the other one before changing one of them
+        SessionUser sessionUser = loadSessionUser( user );
+        // the id read in the database: the caller may give an access code only
+        AdminUser newUser = sessionUser.user( );
+
+        AdminUser replaced = null;
+        ReentrantLock lock = SessionLock.of( request );
+        lock.lock( );
+        try
+        {
+            if ( replaceSessionUser( request, sessionUser ) )
+            {
+                return;
+            }
+
+            replaced = (AdminUser) SessionAttributeCache.readAttributeAgain( request, ATTRIBUTE_ADMIN_USER );
+            if ( replaced != null )
+            {
+                // removed first: the session never keeps the previous user if its id cannot be renewed
+                unregisterUser( request );
+            }
+
+            SessionLock.renewSessionId( request );
+            registerSessionUser( request, sessionUser );
+        }
+        finally
+        {
+            lock.unlock( );
+            if ( replaced != null )
+            {
+                logConnection( CONSTANT_ACTION_LOGOUT_ADMINUSER, replaced );
+            }
+        }
+
+        logConnection( CONSTANT_ACTION_LOGIN_ADMINUSER, newUser );
+        AdminUserService.updateDateLastLogin( newUser.getUserId( ) );
+    }
+
+    /**
+     * Updates the data (rights, roles, workgroups) of the user of the session, after a change of its account. Does nothing when this user is not the one
+     * of the session any more, for example after a logout in another tab: this method never signs a user in.
+     *
+     * @param request
+     *            The Http request
+     * @param user
+     *            The user whose account was changed
+     * @throws AccessDeniedException
+     *             If the user cannot have access
+     * @throws UserNotSignedException
+     *             If the user is not signed
+     */
+    public void updateRegisteredUser( HttpServletRequest request, AdminUser user ) throws AccessDeniedException, UserNotSignedException
+    {
+        SessionUser sessionUser = loadSessionUser( user );
+
+        ReentrantLock lock = SessionLock.of( request );
+        lock.lock( );
+        try
+        {
+            replaceSessionUser( request, sessionUser );
+        }
+        finally
+        {
+            lock.unlock( );
+        }
+    }
+
+    /**
+     * Replaces the data of the user of the session, only if it is the same user. To be called under the lock of the session.
+     *
+     * @param request
+     *            The Http request
+     * @param sessionUser
+     *            The user and its credentials
+     * @return true if the user is the one of the session
+     */
+    private boolean replaceSessionUser( HttpServletRequest request, SessionUser sessionUser )
+    {
+        AdminUser current = (AdminUser) SessionAttributeCache.readAttributeAgain( request, ATTRIBUTE_ADMIN_USER );
+        if ( current == null || current.getUserId( ) != sessionUser.user( ).getUserId( ) )
+        {
+            return false;
+        }
+        registerSessionUser( request, sessionUser );
+        return true;
     }
 
     /**

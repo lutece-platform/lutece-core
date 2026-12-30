@@ -82,6 +82,12 @@ public class SharedSession
         return _nRenewals.get( );
     }
 
+    /** Counts again the new ids from zero, once a test has prepared the session */
+    public void resetRenewals( )
+    {
+        _nRenewals.set( 0 );
+    }
+
     /** @return true if the first id still gives the session */
     public boolean isFirstIdValid( )
     {

@@ -128,6 +128,7 @@ public class ConcurrentExternalLoginTest extends LuteceTestCase
         {
             SharedSession session = new SharedSession( );
             AdminAuthenticationService.getInstance( ).registerUser( session.request( ), AdminUserHome.findByPrimaryKey( _user.getUserId( ) ) );
+            session.resetRenewals( );
             external( request -> _otherUser.getAccessCode( ) );
             try ( LogCapture log = new LogCapture( ACCESS_LOGGER ) )
             {
