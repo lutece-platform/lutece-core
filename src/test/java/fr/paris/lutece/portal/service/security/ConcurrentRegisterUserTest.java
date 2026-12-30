@@ -102,6 +102,42 @@ public class ConcurrentRegisterUserTest extends LuteceTestCase
     }
 
     /**
+     * The user registered again, then removed, by another request of the session is read again
+     */
+    @Test
+    public void testUserReadAgain( )
+    {
+        SharedSession session = new SharedSession( );
+        SecurityService service = SecurityService.getInstance( );
+        LuteceUser user = new MokeLuteceUser( "first", new MokeLuteceAuthentication( ) );
+        LuteceUser loadedAgain = new MokeLuteceUser( "first", new MokeLuteceAuthentication( ) );
+        service.registerUser( session.request( ), user );
+        MockHttpServletRequest request = session.request( );
+        assertSame( user, service.getRegisteredUser( request ) );
+
+        service.registerUser( session.request( ), loadedAgain );
+        assertSame( user, service.getRegisteredUser( request ), "read once per request" );
+        assertSame( loadedAgain, service.getRegisteredUserAgain( request ) );
+        assertSame( loadedAgain, service.getRegisteredUser( request ), "the user read again is kept for the request" );
+
+        service.unregisterUser( session.request( ) );
+        assertNull( service.getRegisteredUserAgain( request ) );
+        assertNull( service.getRegisteredUser( request ) );
+    }
+
+    /**
+     * Reading the user again does not create a session
+     */
+    @Test
+    public void testUserReadAgainWithoutSession( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+
+        assertNull( SecurityService.getInstance( ).getRegisteredUserAgain( request ) );
+        assertNull( request.getSession( false ) );
+    }
+
+    /**
      * Without a new id, the user is not registered
      */
     @Test

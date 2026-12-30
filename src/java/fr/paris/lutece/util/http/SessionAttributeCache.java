@@ -92,8 +92,9 @@ public final class SessionAttributeCache
     }
 
     /**
-     * Gets an attribute of the session of the request, read again in the session: another request may have written it since this one read it. Reserved to
-     * the core, under the lock of the session ({@link SessionLock}): each call may be a network call.
+     * Gets an attribute of the session of the request, read again in the session: another request may have written it since this one read it. Each
+     * call may be a network call. The lock of the session is not taken here: a caller that writes in the session after this reading holds {@link SessionLock} in
+     * the core, or its own lock elsewhere.
      *
      * @param request
      *            The request

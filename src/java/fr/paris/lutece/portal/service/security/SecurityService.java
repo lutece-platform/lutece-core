@@ -497,7 +497,7 @@ public final class SecurityService
         {
             if ( user != null )
             {
-                LuteceUser previous = (LuteceUser) SessionAttributeCache.readAttributeAgain( request, ATTRIBUTE_LUTECE_USER );
+                LuteceUser previous = getRegisteredUserAgain( request );
 
                 if ( ( previous == null ) || !StringUtils.equals( previous.getName( ), user.getName( ) ) )
                 {
@@ -543,6 +543,26 @@ public final class SecurityService
     {
         // Called several times while building a page: read once per request (network call with a distributed session)
         return (LuteceUser) SessionAttributeCache.getAttribute( request, ATTRIBUTE_LUTECE_USER );
+    }
+
+    /**
+     * Gets the Lutece user registered in the Http session, read again in the session. {@link #getRegisteredUser(HttpServletRequest)} reads it once per
+     * request: this method is for a request that waited for another one of the same session, which may have registered or removed the user meanwhile. The user
+     * read is then the one given by {@link #getRegisteredUser(HttpServletRequest)}. Each call may be a network call with a distributed session.
+     * <p>
+     * This method does not take the lock of the session: a caller that writes in the session after this reading must keep the other requests of the session out
+     * by its own means.
+     * </p>
+     * 
+     * @param request
+     *            The HTTP request
+     * @return The user registered, or null if there is no session or no user
+     * @throws IllegalStateException
+     *             if the session is invalidated by another request during the call
+     */
+    public LuteceUser getRegisteredUserAgain( HttpServletRequest request )
+    {
+        return (LuteceUser) SessionAttributeCache.readAttributeAgain( request, ATTRIBUTE_LUTECE_USER );
     }
 
     /**
