@@ -92,6 +92,26 @@ public final class SessionAttributeCache
     }
 
     /**
+     * Gets an attribute of the session of the request, read again in the session: another request may have written it since this one read it. Reserved to
+     * the core, under the lock of the session ({@link SessionLock}): each call may be a network call.
+     *
+     * @param request
+     *            The request
+     * @param strName
+     *            The attribute name
+     * @return the attribute value, or null if there is no session or no such attribute
+     */
+    public static Object readAttributeAgain( HttpServletRequest request, String strName )
+    {
+        HttpSession session = request.getSession( false );
+        if ( session != null )
+        {
+            getCache( request, session ).remove( strName );
+        }
+        return getAttribute( request, strName );
+    }
+
+    /**
      * Sets an attribute of the session of the request (created if needed)
      *
      * @param request

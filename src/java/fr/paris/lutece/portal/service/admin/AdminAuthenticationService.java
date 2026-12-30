@@ -38,6 +38,7 @@ import fr.paris.lutece.portal.service.init.StartupLog;
 import fr.paris.lutece.portal.service.security.AccessLogService;
 import java.util.Collection;
 import java.util.Enumeration;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 import javax.security.auth.login.LoginException;
@@ -62,6 +63,7 @@ import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.http.SessionAttributeCache;
+import fr.paris.lutece.util.http.SessionLock;
 import fr.paris.lutece.util.url.UrlItem;
 
 /**
@@ -160,40 +162,12 @@ public final class AdminAuthenticationService
 
         if ( _authentication.isExternalAuthentication( ) )
         {
-            if ( user == null )
+            // the user may not be registered by Lutece yet, or may have changed in the external module
+            AdminUser externalUser = _authentication.getHttpAuthenticatedUser( request );
+
+            if ( user == null || externalUser == null || !isSameUser( externalUser, user ) )
             {
-                // User is not registered by Lutece, but it may be authenticated by another system
-                user = _authentication.getHttpAuthenticatedUser( request );
-                renewSessionId( request );
-                registerUser( request, user );
-                AdminUserService.updateDateLastLogin( user.getUserId( ) );
-                logConnection( CONSTANT_ACTION_LOGIN_ADMINUSER, user );
-
-                // Start a new session
-                throw new UserNotSignedException( );
-            }
-            else
-            {
-                // user is already in session. for external auth, we check that the user hasn't changed in the external module .
-                AdminUser newUser = _authentication.getHttpAuthenticatedUser( request );
-
-                if ( newUser == null )
-                {
-                    throw new AccessDeniedException( "User not found while retrieving from external authentication" );
-                }
-                else
-                    if ( !isSameUser( newUser, user ) )
-                    {
-                        unregisterUser( request );
-                        renewSessionId( request );
-                        registerUser( request, newUser );
-                        AdminUserService.updateDateLastLogin( newUser.getUserId( ) );
-                        logConnection( CONSTANT_ACTION_LOGOUT_ADMINUSER, user );
-                        logConnection( CONSTANT_ACTION_LOGIN_ADMINUSER, newUser );
-
-                        // Start a new session
-                        throw new UserNotSignedException( );
-                    }
+                user = openExternalSession( request, externalUser );
             }
         }
         else
@@ -212,6 +186,66 @@ public final class AdminAuthenticationService
     }
 
     /**
+     * Opens the session of a user known by the external authentication. The first of the simultaneous requests of a session does it, the others then find
+     * the user in the session and go on.
+     *
+     * @param request
+     *            The Http request
+     * @param externalUser
+     *            The user given by the external authentication, null if there is none
+     * @return the user of the session, when another request opened it
+     * @throws AccessDeniedException
+     *             If the user cannot have access
+     * @throws UserNotSignedException
+     *             If there is no user, or once the session is opened by this request
+     */
+    private AdminUser openExternalSession( HttpServletRequest request, AdminUser externalUser ) throws UserNotSignedException, AccessDeniedException
+    {
+        AdminUser previous;
+        ReentrantLock lock = SessionLock.of( request );
+        lock.lock( );
+        try
+        {
+            previous = (AdminUser) SessionAttributeCache.readAttributeAgain( request, ATTRIBUTE_ADMIN_USER );
+
+            if ( externalUser == null )
+            {
+                if ( previous == null )
+                {
+                    throw new UserNotSignedException( );
+                }
+                throw new AccessDeniedException( "User not found while retrieving from external authentication" );
+            }
+
+            if ( previous != null )
+            {
+                if ( isSameUser( externalUser, previous ) )
+                {
+                    return previous;
+                }
+                unregisterUser( request );
+            }
+
+            SessionLock.renewSessionId( request );
+            registerUser( request, externalUser );
+        }
+        finally
+        {
+            lock.unlock( );
+        }
+
+        AdminUserService.updateDateLastLogin( externalUser.getUserId( ) );
+        if ( previous != null )
+        {
+            logConnection( CONSTANT_ACTION_LOGOUT_ADMINUSER, previous );
+        }
+        logConnection( CONSTANT_ACTION_LOGIN_ADMINUSER, externalUser );
+
+        // Start a new session
+        throw new UserNotSignedException( );
+    }
+
+    /**
      * Checks user's login with the Authentication service.
      * 
      * @param request
@@ -227,10 +261,11 @@ public final class AdminAuthenticationService
     {
         AdminUser user = _authentication.login( strAccessCode, strPassword, request );
 
-        renewSessionId( request );
-
+        ReentrantLock lock = SessionLock.of( request );
+        lock.lock( );
         try
         {
+            SessionLock.renewSessionId( request );
             registerUser( request, user );
         }
         catch( UserNotSignedException | AccessDeniedException e )
@@ -241,26 +276,16 @@ public final class AdminAuthenticationService
             refusal.initCause( e );
             throw refusal;
         }
+        finally
+        {
+            lock.unlock( );
+        }
 
         // once the session is open
         AccessLogService accessLogService = CDI.current( ).select( AccessLogService.class ).get( );
         accessLogService.info( AccessLoggerConstants.EVENT_TYPE_CONNECT, CONSTANT_ACTION_LOGIN_ADMINUSER, user, null, CONSTANT_BO );
 
         AdminUserService.updateDateLastLogin( user.getUserId( ) );
-    }
-
-    /**
-     * Give the session a new id once the user is authenticated, so that a session id known before the login is no longer valid
-     * 
-     * @param request
-     *            The Http request
-     */
-    private static void renewSessionId( HttpServletRequest request )
-    {
-        if ( request.getSession( false ) != null )
-        {
-            request.changeSessionId( );
-        }
     }
 
     /**

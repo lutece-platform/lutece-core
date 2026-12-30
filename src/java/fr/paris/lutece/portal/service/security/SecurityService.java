@@ -39,6 +39,7 @@ import fr.paris.lutece.portal.service.init.StartupLog;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.InvocationTargetException;
 import java.security.Principal;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.Collection;
 import java.util.Enumeration;
 import java.util.List;
@@ -57,6 +58,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.CdiHelper;
 import fr.paris.lutece.util.url.UrlItem;
 import fr.paris.lutece.util.http.SessionAttributeCache;
+import fr.paris.lutece.util.http.SessionLock;
 import jakarta.enterprise.inject.AmbiguousResolutionException;
 import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.ResolutionException;
@@ -488,18 +490,27 @@ public final class SecurityService
     public void registerUser( HttpServletRequest request, LuteceUser user )
     {
         // a user signing in gets a new session id: a session id known before the login is no longer valid. The same user registered again
-        // (user data refreshed by an authentication module, external authentication) keeps it
-        if ( ( user != null ) && ( request.getSession( false ) != null ) )
+        // (user data refreshed by an authentication module, external authentication, simultaneous requests) keeps it
+        ReentrantLock lock = SessionLock.of( request );
+        lock.lock( );
+        try
         {
-            LuteceUser previous = getRegisteredUser( request );
-
-            if ( ( previous == null ) || !StringUtils.equals( previous.getName( ), user.getName( ) ) )
+            if ( user != null )
             {
-                request.changeSessionId( );
-            }
-        }
+                LuteceUser previous = (LuteceUser) SessionAttributeCache.readAttributeAgain( request, ATTRIBUTE_LUTECE_USER );
 
-        SessionAttributeCache.setAttribute( request, ATTRIBUTE_LUTECE_USER, user );
+                if ( ( previous == null ) || !StringUtils.equals( previous.getName( ), user.getName( ) ) )
+                {
+                    SessionLock.renewSessionId( request );
+                }
+            }
+
+            SessionAttributeCache.setAttribute( request, ATTRIBUTE_LUTECE_USER, user );
+        }
+        finally
+        {
+            lock.unlock( );
+        }
         
         if ( user != null )
         {
