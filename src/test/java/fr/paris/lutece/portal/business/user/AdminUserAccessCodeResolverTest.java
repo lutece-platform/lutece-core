@@ -35,11 +35,13 @@ package fr.paris.lutece.portal.business.user;
 
 import java.util.List;
 
+import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.portal.business.user.authentication.ILuteceDefaultAdminUserDAO;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminAuthentication;
 import fr.paris.lutece.portal.business.user.authentication.LuteceDefaultAdminUser;
+import fr.paris.lutece.portal.service.init.LogCapture;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.util.password.IPasswordFactory;
@@ -122,7 +124,14 @@ public class AdminUserAccessCodeResolverTest extends LuteceTestCase
             assertTrue( _defaultAdminUserDAO.loadPassword( strUpper ).check( OTHER_PASSWORD ) );
 
             String strNoExactMatch = strAccessCode.toLowerCase( );
-            assertNull( AdminUserHome.findUserByLogin( strNoExactMatch ) );
+            try ( LogCapture log = new LogCapture( AdminUserAccessCodeResolver.class.getName( ) ) )
+            {
+                assertNull( AdminUserHome.findUserByLogin( strNoExactMatch ) );
+                List<String> listWarnings = log.messages( Level.WARN );
+                assertEquals( 1, listWarnings.size( ), listWarnings.toString( ) );
+                assertTrue( listWarnings.get( 0 ).startsWith( "2 administrators" ), listWarnings.get( 0 ) );
+                assertFalse( listWarnings.get( 0 ).toLowerCase( ).contains( strNoExactMatch ), "the access code is not logged" );
+            }
             assertNull( AdminUserHome.findUserByLogin( strNoExactMatch, new AdminUser( ) ) );
             assertFalse( _defaultAdminUserDAO.loadPassword( strNoExactMatch ).check( AdminUserTestUtils.PASSWORD ) );
             assertFalse( _defaultAdminUserDAO.loadPassword( strNoExactMatch ).check( OTHER_PASSWORD ) );

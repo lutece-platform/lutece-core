@@ -36,6 +36,10 @@ package fr.paris.lutece.portal.business.user;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.util.sql.DAOUtil;
 
 /**
@@ -46,6 +50,8 @@ import fr.paris.lutece.util.sql.DAOUtil;
  */
 public final class AdminUserAccessCodeResolver
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog ACCESS_CODE_WARNINGS = new RepeatedErrorLog( LOGGER );
     private static final String SQL_QUERY_SELECT_USERS_FOR_ACCESS_CODE = "SELECT id_user, access_code FROM core_admin_user WHERE access_code = ? ";
 
     /**
@@ -56,7 +62,8 @@ public final class AdminUserAccessCodeResolver
     }
 
     /**
-     * Find the identifier of the administrator of an access code
+     * Find the identifier of the administrator of an access code. When several users match it and none can be chosen, a warning gives their number,
+     * without the access code.
      *
      * @param strAccessCode
      *            the access code
@@ -84,7 +91,16 @@ public final class AdminUserAccessCodeResolver
             }
         }
 
-        return resolve( strAccessCode, listIds, listAccessCodes );
+        int nIdUser = resolve( strAccessCode, listIds, listAccessCodes );
+
+        if ( ( nIdUser == -1 ) && ( listIds.size( ) > 1 ) )
+        {
+            ACCESS_CODE_WARNINGS.warnWithoutException( "accessCodeOfSeveralUsers", listIds.size( )
+                    + " administrators have the same access code, or access codes that differ only by case: none of them is found with it."
+                    + " Give them different access codes in core_admin_user." );
+        }
+
+        return nIdUser;
     }
 
     /**
