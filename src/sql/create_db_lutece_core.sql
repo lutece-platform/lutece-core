@@ -1,4 +1,5 @@
 -- liquibase formatted sql
+-- The changeset create_db_lutece_core.sql-rev1.sql was removed: its id must never be reused in this file
 -- changeset core:create_db_lutece_core.sql
 -- preconditions onFail:MARK_RAN onError:WARN
 --
@@ -309,6 +310,7 @@ CREATE TABLE core_portal_component (
 
 --
 -- Table structure for table core_portlet
+-- id_template: FreeMarker template of the portlet, 0 = default template of its type
 --
 DROP TABLE IF EXISTS core_portlet;
 CREATE TABLE core_portlet (
@@ -326,6 +328,7 @@ CREATE TABLE core_portlet (
 	display_portlet_title int default 0 NOT NULL,
 	role varchar(50) default NULL,
         device_display_flags int default 15 NOT NULL,
+	id_template int default 0 NOT NULL,
 	PRIMARY KEY (id_portlet)
 );
 
@@ -557,14 +560,6 @@ CREATE TABLE core_admin_security_header_config_item (
   url_pattern VARCHAR(1024) NOT NULL,
   PRIMARY KEY  (id_config_item)
 );
---
--- FreeMarker template chosen for each portlet (8.0.2). Replaces the XSL styles : 0 means the default template of the portlet type.
---
--- changeset core:create_db_lutece_core.sql-rev1.sql
--- preconditions onFail:MARK_RAN onError:WARN
--- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = database() AND table_name = 'core_portlet' AND column_name = 'id_template'
-ALTER TABLE core_portlet ADD COLUMN id_template int default 0 NOT NULL;
-
 --
 -- Table structure for table core_portlet_template
 -- The FreeMarker templates available to render the portlets of a type. Managed from the back office (CORE_PORTLET_TEMPLATE_MANAGEMENT right).
