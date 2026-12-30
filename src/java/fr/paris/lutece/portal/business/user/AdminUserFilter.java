@@ -39,6 +39,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.url.UrlItem;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import java.io.Serializable;
 import java.io.UnsupportedEncodingException;
@@ -56,8 +57,7 @@ public class AdminUserFilter implements Serializable
     private static final long serialVersionUID = 4791880812924591795L;
 
     // Constants
-    private static final String CONSTANT_LEAST_ONE = "-1";
-    private static final String CONSTANT_DEFAULT_LEVEL = "noValue";
+    private static final int NO_FILTER = -1;
     private static final String CONSTANT_EQUAL = "=";
     private static final String CONSTANT_AMPERSAND = "&";
 
@@ -237,31 +237,14 @@ public class AdminUserFilter implements Serializable
         if ( strIsSearch != null )
         {
             bIsSearch = true;
-            _strAccessCode = request.getParameter( PARAMETER_SEARCH_ACCESS_CODE );
-            _strFirstName = request.getParameter( PARAMETER_SEARCH_FIRST_NAME );
-            _strLastName = request.getParameter( PARAMETER_SEARCH_LAST_NAME );
-            _strEmail = request.getParameter( PARAMETER_SEARCH_EMAIL );
+            _strAccessCode = StringUtils.defaultString( request.getParameter( PARAMETER_SEARCH_ACCESS_CODE ) );
+            _strFirstName = StringUtils.defaultString( request.getParameter( PARAMETER_SEARCH_FIRST_NAME ) );
+            _strLastName = StringUtils.defaultString( request.getParameter( PARAMETER_SEARCH_LAST_NAME ) );
+            _strEmail = StringUtils.defaultString( request.getParameter( PARAMETER_SEARCH_EMAIL ) );
 
-            String strStatus = request.getParameter( PARAMETER_SEARCH_STATUS );
-            String strUserLevel = request.getParameter( PARAMETER_SEARCH_USER_LEVEL );
-
-            if ( CONSTANT_DEFAULT_LEVEL.equals( strStatus ) || CONSTANT_LEAST_ONE.equals( strStatus ) )
-            {
-                setStatus( -1 );
-            }
-            else
-            {
-                setStatus( Integer.valueOf( strStatus ) );
-            }
-
-            if ( ( strUserLevel == null ) || CONSTANT_DEFAULT_LEVEL.equals( strUserLevel ) || CONSTANT_LEAST_ONE.equals( strUserLevel ) )
-            {
-                setUserLevel( -1 );
-            }
-            else
-            {
-                setUserLevel( Integer.valueOf( strUserLevel ) );
-            }
+            // A missing value, or one that is not a number, does not filter
+            setStatus( NumberUtils.toInt( request.getParameter( PARAMETER_SEARCH_STATUS ), NO_FILTER ) );
+            setUserLevel( NumberUtils.toInt( request.getParameter( PARAMETER_SEARCH_USER_LEVEL ), NO_FILTER ) );
         }
         else
         {
