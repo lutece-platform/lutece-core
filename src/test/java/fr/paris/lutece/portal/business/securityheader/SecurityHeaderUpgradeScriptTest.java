@@ -47,13 +47,13 @@ import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.util.sql.DAOUtil;
 
 /**
- * The warning changeset of the 8.1.0 upgrade (rev20): its precondition counts the active page Content-Security-Policy headers that lack
+ * The warning changeset of the 8.1.1 upgrade (rev3): its precondition counts the active page Content-Security-Policy headers that lack
  * the hosts of the translation menu. Played on HSQLDB with the query read from the script.
  */
 public class SecurityHeaderUpgradeScriptTest extends LuteceTestCase
 {
-    private static final Path SCRIPT = Path.of( "src/sql/upgrade/update_db_lutece_core-8.0.2-8.1.0.sql" );
-    private static final String CHANGESET = "core:update_db_lutece_core-8.0.2-8.1.0-rev20.sql";
+    private static final Path SCRIPT = Path.of( "src/sql/upgrade/update_db_lutece_core-8.1.0-8.1.1.sql" );
+    private static final String CHANGESET = "core:update_db_lutece_core-8.1.0-8.1.1-rev3.sql";
     // Default page policy of 8.1.0 (init_db_lutece_core.sql and rev10)
     private static final String CSP_810 = "default-src 'self' https://translate.googleapis.com ; script-src 'self' 'unsafe-inline' https://translate-pa.googleapis.com https://translate.googleapis.com https://translate.google.com/; style-src 'self' 'unsafe-inline' https://www.gstatic.com; img-src 'self' data: blob: https://translate.google.com/ https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com https://fonts.gstatic.com https://www.google.com ; connect-src 'self' blob: https://translate-pa.googleapis.com https://translate.googleapis.com https://translate.google.com/; object-src 'none'; font-src 'self' data:;form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests";
     // Default page policy of 8.0.0 and 8.0.1 changed by an administrator: rev10 keeps it
@@ -111,7 +111,7 @@ public class SecurityHeaderUpgradeScriptTest extends LuteceTestCase
         SecurityHeader header = new SecurityHeader( );
         header.setName( strName );
         header.setValue( strValue );
-        header.setDescription( "junit LUT rev20" );
+        header.setDescription( "junit LUT rev3" );
         header.setType( strType );
         header.setPageCategory( SecurityHeaderType.PAGE.getCode( ).equals( strType ) ? SecurityHeaderPageCategory.ALL.getCode( ) : null );
         SecurityHeaderHome.create( header );
