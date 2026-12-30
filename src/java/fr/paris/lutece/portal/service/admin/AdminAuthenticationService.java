@@ -80,6 +80,11 @@ public final class AdminAuthenticationService
     private static final String PROPERTY_LOGIN_NEXT_URL_MAX_LENGTH = "lutece.admin.loginNextUrl.maxLength";
     private static final int DEFAULT_LOGIN_NEXT_URL_MAX_LENGTH = 2048;
     private static final String ATTRIBUTE_ADMIN_LOGIN_NEXT_URL = "luteceAdminLoginNextUrl";
+    private static final String HEADER_FETCH_DESTINATION = "Sec-Fetch-Dest";
+    private static final String FETCH_DESTINATION_PAGE = "document";
+    private static final String HEADER_REQUESTED_WITH = "X-Requested-With";
+    private static final String HEADER_ACCEPT = "Accept";
+    private static final String CONTENT_TYPE_PAGE = "text/html";
 
     private static final String CONSTANT_ACTION_LOGIN_ADMINUSER = "user.loginAdminUser";
     private static final String CONSTANT_ACTION_LOGOUT_ADMINUSER = "user.logoutAdminUser";
@@ -772,15 +777,17 @@ public final class AdminAuthenticationService
 
     /**
      * Set the admin login next url: the page asked before the login, opened again after it. Only a page read by GET is kept, with its
-     * parameters encoded and without its security tokens, and within a maximum length: the fields of a form posted (POST) are never copied in
-     * an URL, and an action is never replayed without the user submitting it again.
+     * parameters encoded and within a maximum length: the fields of a form posted (POST) are never copied in an URL. Nothing is kept for a request
+     * that carries a security token, no longer valid after the login, nor for a request a page sends in the background. The address already kept then
+     * stays as it is.
      * 
      * @param request
      *            the HTTP request
      */
     public void setLoginNextUrl( HttpServletRequest request )
     {
-        if ( !"GET".equalsIgnoreCase( request.getMethod( ) ) )
+        if ( !"GET".equalsIgnoreCase( request.getMethod( ) ) || hasSecurityToken( request ) || !isPageNavigation( request )
+                || StringUtils.startsWithAny( request.getRequestURI( ), "//", "/\\" ) )
         {
             return;
         }
@@ -792,11 +799,8 @@ public final class AdminAuthenticationService
         {
             String strParamName = enumParams.nextElement( );
 
-            if ( !SecurityTokenService.PARAMETER_TOKEN.equals( strParamName ) && !SecurityTokenHandler.MARK_CSRF_TOKEN.equals( strParamName ) )
-            {
-                url.addParameter( java.net.URLEncoder.encode( strParamName, java.nio.charset.StandardCharsets.UTF_8 ),
-                        java.net.URLEncoder.encode( request.getParameter( strParamName ), java.nio.charset.StandardCharsets.UTF_8 ) );
-            }
+            url.addParameter( java.net.URLEncoder.encode( strParamName, java.nio.charset.StandardCharsets.UTF_8 ),
+                    java.net.URLEncoder.encode( request.getParameter( strParamName ), java.nio.charset.StandardCharsets.UTF_8 ) );
         }
 
         String strNextUrl = url.getUrl( );
@@ -808,6 +812,38 @@ public final class AdminAuthenticationService
 
         HttpSession session = request.getSession( true );
         session.setAttribute( ATTRIBUTE_ADMIN_LOGIN_NEXT_URL, strNextUrl );
+    }
+
+    /**
+     * Tells whether the request carries a security token. The token is no longer valid once the user has signed in: the action it protects would be refused.
+     *
+     * @param request
+     *            the request
+     * @return true if the request has a security token
+     */
+    private static boolean hasSecurityToken( HttpServletRequest request )
+    {
+        return request.getParameter( SecurityTokenService.PARAMETER_TOKEN ) != null || request.getParameter( SecurityTokenHandler.MARK_CSRF_TOKEN ) != null;
+    }
+
+    /**
+     * Tells whether the request opens a page in the browser, as opposed to the requests a page left open sends in the background (AJAX, frame).
+     *
+     * @param request
+     *            the request
+     * @return true if the request opens a page, or if nothing tells otherwise
+     */
+    private static boolean isPageNavigation( HttpServletRequest request )
+    {
+        String strDestination = request.getHeader( HEADER_FETCH_DESTINATION );
+        if ( strDestination != null )
+        {
+            return FETCH_DESTINATION_PAGE.equals( strDestination );
+        }
+
+        // Header not sent: old browser, or plain http
+        String strAccept = request.getHeader( HEADER_ACCEPT );
+        return request.getHeader( HEADER_REQUESTED_WITH ) == null && ( strAccept == null || strAccept.contains( CONTENT_TYPE_PAGE ) );
     }
 
     /**

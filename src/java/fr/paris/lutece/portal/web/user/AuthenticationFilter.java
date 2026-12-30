@@ -129,10 +129,7 @@ public class AuthenticationFilter implements Filter
             {
                 boolean bSessionExpired = isRequestedSessionExpired( req );
 
-                if ( !bSessionExpired )
-                {
-                    AdminAuthenticationService.getInstance( ).setLoginNextUrl( req );
-                }
+                AdminAuthenticationService.getInstance( ).setLoginNextUrl( req );
 
                 String strRedirectUrl = null;
 

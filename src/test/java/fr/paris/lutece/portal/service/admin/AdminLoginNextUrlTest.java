@@ -39,7 +39,7 @@ import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 
 /**
- * The page asked before the back office login is kept only when read by GET, encoded, without its security tokens
+ * The page asked before the back office login is kept only when it is a page read by GET, without a security token
  */
 public class AdminLoginNextUrlTest extends LuteceTestCase
 {
@@ -59,19 +59,80 @@ public class AdminLoginNextUrlTest extends LuteceTestCase
     }
 
     @Test
-    public void testGetKeptEncodedWithoutTokens( )
+    public void testGetKeptEncoded( )
     {
-        MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.setMethod( "GET" );
+        MockHttpServletRequest request = get( );
         request.addParameter( "id_user", "5" );
         request.addParameter( "name", "a&b=c#d" );
-        request.addParameter( "token", "t0k" );
-        request.addParameter( "_csrftoken", "t1k" );
         String strUrl = nextUrl( request );
         assertNotNull( (Object) strUrl );
         assertTrue( strUrl.contains( "id_user=5" ), strUrl );
         assertTrue( strUrl.contains( "name=a%26b%3Dc%23d" ), strUrl );
-        assertFalse( strUrl.contains( "t0k" ) || strUrl.contains( "t1k" ), strUrl );
+    }
+
+    /**
+     * The token would be refused after the login: the address is not kept
+     */
+    @Test
+    public void testAddressWithATokenNotKept( )
+    {
+        for ( String strToken : new String [ ] { "token", "_csrftoken" } )
+        {
+            MockHttpServletRequest request = get( );
+            request.addParameter( "id_user", "5" );
+            request.addParameter( strToken, "t0k" );
+            assertNull( nextUrl( request ), strToken );
+        }
+    }
+
+    /**
+     * Only the address of a page is kept, not the one of a request sent in the background, which leaves the address already kept as it is
+     */
+    @Test
+    public void testOnlyPagesKept( )
+    {
+        assertNotNull( (Object) nextUrl( get( "Sec-Fetch-Dest", "document" ) ) );
+        assertNotNull( (Object) nextUrl( get( "Accept", "text/html,application/xhtml+xml,*/*;q=0.8" ) ) );
+        assertNull( nextUrl( get( "Sec-Fetch-Dest", "empty", "Accept", "text/html" ) ) );
+        assertNull( nextUrl( get( "Sec-Fetch-Dest", "iframe" ) ) );
+        assertNull( nextUrl( get( "X-Requested-With", "XMLHttpRequest" ) ) );
+        assertNull( nextUrl( get( "Accept", "*/*" ) ) );
+
+        MockHttpServletRequest request = get( "Accept", "*/*" );
+        request.getSession( true ).setAttribute( "luteceAdminLoginNextUrl", "/first" );
+        assertEquals( "/first", nextUrl( request ) );
+
+        // same for an address with a token, as for a form posted: the page asked first is opened after the login
+        request = get( );
+        request.addParameter( "token", "t0k" );
+        request.getSession( true ).setAttribute( "luteceAdminLoginNextUrl", "/first" );
+        assertEquals( "/first", nextUrl( request ) );
+    }
+
+    /**
+     * An address read by the browser as the one of another host is not kept
+     */
+    @Test
+    public void testAddressOfAnotherHostNotKept( )
+    {
+        for ( String strStart : new String [ ] { "//", "/\\" } )
+        {
+            MockHttpServletRequest request = get( );
+            request.setRequestURI( strStart + "other.host/jsp/admin/AdminMenu.jsp" );
+            assertNull( nextUrl( request ), strStart );
+        }
+    }
+
+    private static MockHttpServletRequest get( String... headers )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.setMethod( "GET" );
+        request.setRequestURI( "/lutece/jsp/admin/user/ManageUsers.jsp" );
+        for ( int i = 0; i < headers.length; i += 2 )
+        {
+            request.addHeader( headers [i], headers [i + 1] );
+        }
+        return request;
     }
 
     @Test
