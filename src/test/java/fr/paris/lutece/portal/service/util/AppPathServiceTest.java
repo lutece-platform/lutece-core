@@ -434,6 +434,208 @@ public class AppPathServiceTest extends LuteceTestCase
         }
     }
 
+    /**
+     * With a list of hosts and no url in the configuration: a listed host gives the url, another one gives an empty url, without any slash
+     */
+    @Test
+    public void testProdUrlsWithAllowedHosts( )
+    {
+        clearUrls( );
+        System.setProperty( "lutece.security.allowedHosts", "www.example.test, admin.example.test:8443" );
+        try
+        {
+            for ( String strPath : new String [ ] { "/jsp/site/Portal.jsp", "/jsp/admin/AdminMenu.jsp" } )
+            {
+                MockHttpServletRequest request = newRequest( "WWW.example.test", strPath );
+                assertEquals( AppPathService.getBaseUrl( request ), AppPathService.getProdUrl( request ), "listed host" );
+                assertEquals( AppPathService.getBaseUrl( request ), AppPathService.getAdminProdUrl( request ), "listed host" );
+
+                for ( String strHost : new String [ ] { "other.example.test", "admin.example.test" } )
+                {
+                    MockHttpServletRequest requestOther = newRequest( strHost, strPath );
+                    assertEquals( "", AppPathService.getProdUrl( requestOther ), strHost );
+                    assertEquals( "", AppPathService.getAdminProdUrl( requestOther ), strHost );
+                }
+            }
+        }
+        finally
+        {
+            clearUrls( );
+        }
+    }
+
+    /**
+     * The url stored in session is used only when it is the one of a configured virtual host
+     */
+    @Test
+    public void testProdUrlsWithTheUrlOfTheSession( )
+    {
+        clearUrls( );
+        System.setProperty( "lutece.security.allowedHosts", "www.example.test" );
+        System.setProperty( "virtualHostKeys", "one, two" );
+        System.setProperty( "virtualHost.two.baseUrl", "https://two.example.test/site" );
+        try
+        {
+            for ( String strPath : new String [ ] { "/jsp/site/Portal.jsp", "/jsp/admin/AdminMenu.jsp" } )
+            {
+                MockHttpServletRequest request = newRequest( "www.example.test", strPath );
+                String strRequestUrl = AppPathService.getBaseUrl( request );
+                request.getSession( true ).setAttribute( AppPathService.SESSION_BASE_URL, "http://other.example.test/" );
+                assertEquals( strRequestUrl, AppPathService.getProdUrl( request ), "another url in session" );
+                assertEquals( strRequestUrl, AppPathService.getAdminProdUrl( request ), "another url in session" );
+
+                MockHttpServletRequest requestTwo = newRequest( "www.example.test", strPath );
+                requestTwo.getSession( true ).setAttribute( AppPathService.SESSION_BASE_URL, "https://two.example.test/site/" );
+                assertEquals( "https://two.example.test/site/", AppPathService.getProdUrl( requestTwo ), "virtual host chosen at the login" );
+                assertEquals( "https://two.example.test/site/", AppPathService.getAdminProdUrl( requestTwo ), "virtual host chosen at the login" );
+            }
+        }
+        finally
+        {
+            clearUrls( );
+        }
+    }
+
+    /**
+     * The url of the virtual host given by the parameter of the request is a url of the configuration
+     */
+    @Test
+    public void testProdUrlsWithTheVirtualHostOfTheRequest( )
+    {
+        clearUrls( );
+        System.setProperty( "lutece.security.allowedHosts", "www.example.test" );
+        System.setProperty( "virtualHostKey.parameterName", "vhost" );
+        System.setProperty( "virtualHostKeys", "one, two" );
+        System.setProperty( "virtualHost.two.baseUrl", "https://two.example.test/site " );
+        try
+        {
+            for ( String strPath : new String [ ] { "/jsp/site/Portal.jsp", "/jsp/admin/AdminMenu.jsp" } )
+            {
+                MockHttpServletRequest request = newRequest( "other.example.test", strPath );
+                request.addParameter( "vhost", "two" );
+                assertEquals( "https://two.example.test/site/", AppPathService.getProdUrl( request ) );
+                assertEquals( "https://two.example.test/site/", AppPathService.getAdminProdUrl( request ) );
+            }
+        }
+        finally
+        {
+            clearUrls( );
+        }
+    }
+
+    /**
+     * The urls of the configuration are used whatever the host of the request, and the one of the listed host gives its scheme
+     */
+    @Test
+    public void testProdUrlsWithAllowedHostsAndConfiguredUrls( )
+    {
+        clearUrls( );
+        System.setProperty( "lutece.security.allowedHosts", "www.example.test, admin.example.test" );
+        try
+        {
+            System.setProperty( "lutece.prod.url", "https://www.example.test/site" );
+            MockHttpServletRequest requestOther = newRequest( "other.example.test", "/jsp/admin/AdminMenu.jsp" );
+            assertEquals( "https://www.example.test/site/", AppPathService.getProdUrl( requestOther ) );
+            assertEquals( "https://www.example.test/site/", AppPathService.getAdminProdUrl( requestOther ), "the next url of the configuration" );
+            assertEquals( "https://www.example.test/site/", AppPathService.getAdminProdUrl( newRequest( "www.example.test", "/jsp/admin/AdminMenu.jsp" ) ),
+                    "the request is seen in http" );
+
+            System.clearProperty( "lutece.prod.url" );
+            System.setProperty( "lutece.admin.prod.url", "https://admin.example.test/site" );
+            assertEquals( "https://admin.example.test/site/", AppPathService.getAdminProdUrl( requestOther ) );
+            assertEquals( "", AppPathService.getProdUrl( requestOther ) );
+            assertEquals( "https://admin.example.test/site/", AppPathService.getProdUrl( newRequest( "admin.example.test", "/jsp/admin/AdminMenu.jsp" ) ),
+                    "the url of the back office for a request of the back office" );
+
+            System.clearProperty( "lutece.admin.prod.url" );
+            System.setProperty( PROPERTY_BASE_URL, "https://base.example.test/site" );
+            assertEquals( "https://base.example.test/site/", AppPathService.getProdUrl( requestOther ) );
+            assertEquals( "https://base.example.test/site/", AppPathService.getAdminProdUrl( requestOther ) );
+        }
+        finally
+        {
+            clearUrls( );
+        }
+    }
+
+    /**
+     * Without a list of hosts, the url is the one of the request or of the session, as before
+     */
+    @Test
+    public void testProdUrlsWithoutAllowedHosts( )
+    {
+        clearUrls( );
+        MockHttpServletRequest request = newRequest( "other.example.test", "/jsp/admin/AdminMenu.jsp" );
+        assertTrue( AppPathService.getProdUrl( request ).startsWith( "http://other.example.test" ) );
+        assertTrue( AppPathService.getAdminProdUrl( request ).startsWith( "http://other.example.test" ) );
+
+        MockHttpServletRequest requestSession = newRequest( "other.example.test", "/jsp/admin/AdminMenu.jsp" );
+        requestSession.getSession( true ).setAttribute( AppPathService.SESSION_BASE_URL, "http://session.example.test/" );
+        assertEquals( "http://session.example.test/", AppPathService.getProdUrl( requestSession ) );
+        assertEquals( "http://session.example.test/", AppPathService.getAdminProdUrl( requestSession ) );
+    }
+
+    /**
+     * Without request in parameter, the current one of the thread follows the same rule
+     */
+    @Test
+    public void testProdUrlsOfTheCurrentRequest( )
+    {
+        clearUrls( );
+        MockHttpServletRequest requestListed = newRequest( "www.example.test", "/jsp/admin/AdminMenu.jsp" );
+        MockHttpServletRequest requestOther = newRequest( "other.example.test", "/jsp/admin/AdminMenu.jsp" );
+        System.setProperty( "lutece.security.allowedHosts", "www.example.test" );
+        try
+        {
+            assertEquals( "/", AppPathService.getProdUrl( (HttpServletRequest) null ), "no request at all: as before" );
+            assertEquals( "", AppPathService.getAdminProdUrl( (HttpServletRequest) null ) );
+
+            LocalVariables.setLocal( null, requestListed, null );
+            assertEquals( AppPathService.getBaseUrl( requestListed ), AppPathService.getProdUrl( (HttpServletRequest) null ) );
+            assertEquals( AppPathService.getBaseUrl( requestListed ), AppPathService.getAdminProdUrl( (HttpServletRequest) null ) );
+
+            LocalVariables.setLocal( null, requestOther, null );
+            assertEquals( "", AppPathService.getProdUrl( (HttpServletRequest) null ) );
+            assertEquals( "", AppPathService.getAdminProdUrl( (HttpServletRequest) null ) );
+        }
+        finally
+        {
+            LocalVariables.setLocal( null, null, null );
+            clearUrls( );
+        }
+    }
+
+    /**
+     * An error names the properties to set, not at each call, and never the host of the request
+     */
+    @Test
+    public void testProdUrlsErrorWithoutTheHost( )
+    {
+        clearUrls( );
+        MockHttpServletRequest request = newRequest( "other.example.test", "/jsp/admin/AdminMenu.jsp" );
+        System.setProperty( "lutece.security.allowedHosts", "www.example.test" );
+        try ( ErrorLogCapture capture = new ErrorLogCapture( ) )
+        {
+            for ( int i = 0; i < 100; i++ )
+            {
+                AppPathService.getProdUrl( request );
+                AppPathService.getAdminProdUrl( request );
+            }
+
+            List<String> listFront = capture.getErrors( ).stream( ).filter( s -> s.startsWith( "The url of the front office is not known" ) ).toList( );
+            List<String> listAdmin = capture.getErrors( ).stream( ).filter( s -> s.startsWith( "The url of the back office is not known" ) ).toList( );
+            assertTrue( !listFront.isEmpty( ) && listFront.size( ) < 5, listFront.toString( ) );
+            assertTrue( !listAdmin.isEmpty( ) && listAdmin.size( ) < 5, listAdmin.toString( ) );
+            assertTrue( listFront.get( 0 ).contains( "lutece.prod.url" ) && listFront.get( 0 ).contains( "lutece.security.allowedHosts" ) );
+            assertTrue( listAdmin.get( 0 ).contains( "lutece.admin.prod.url" ) && listAdmin.get( 0 ).contains( "lutece.security.allowedHosts" ) );
+            assertTrue( capture.getErrors( ).stream( ).noneMatch( s -> s.contains( "other.example.test" ) ), "the host is not written" );
+        }
+        finally
+        {
+            clearUrls( );
+        }
+    }
+
     private static MockHttpServletRequest newRequest( String strHost, String strServletPath )
     {
         // no current request: only the one of the parameter is used
@@ -450,5 +652,9 @@ public class AppPathServiceTest extends LuteceTestCase
         System.clearProperty( "lutece.base.url" );
         System.clearProperty( "lutece.prod.url" );
         System.clearProperty( "lutece.admin.prod.url" );
+        System.clearProperty( "lutece.security.allowedHosts" );
+        System.clearProperty( "virtualHostKeys" );
+        System.clearProperty( "virtualHostKey.parameterName" );
+        System.clearProperty( "virtualHost.two.baseUrl" );
     }
 }

@@ -260,7 +260,8 @@ public class RedirectScopeManager {
         if (baseUrl != null && !baseUrl.isEmpty() && strLocation.startsWith(baseUrl)) {
             return true;
         }
-        String prodUrl = AppPathService.getProdUrl(request);
+        // the configured url only: the url of the request is compared above
+        String prodUrl = AppPathService.getProdUrl((String) null);
         return prodUrl != null && !prodUrl.isEmpty() && strLocation.startsWith(prodUrl);
     }
 

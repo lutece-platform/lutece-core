@@ -1444,7 +1444,7 @@ public class AdminUserJspBean extends AdminFeaturesPageJspBean
             try
             {
                 listMessages = _importAdminUserService.readCSVFile( fileItem, 0, false, false, bSkipFirstLine, AdminUserService.getLocale( request ),
-                        AppPathService.getBaseUrl( request ) );
+                        AppPathService.getAdminProdUrl( request ) );
             }
             finally
             {

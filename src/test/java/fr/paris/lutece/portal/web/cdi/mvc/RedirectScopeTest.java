@@ -78,6 +78,29 @@ public class RedirectScopeTest extends LuteceTestCase{
 	}
 
 	/**
+	 * The host of the current request is not one of the allowed hosts and no url is configured: a location of another host is still external
+	 */
+	@Test
+	public void testScopeParameterWithAllowedHosts( )
+	{
+	    System.setProperty( "lutece.security.allowedHosts", "www.example.test" );
+	    try
+	    {
+	        assertEquals( "//return.example.org/back", redirectTo( "//return.example.org/back" ) );
+	        assertEquals( "https://return.example.org/back", redirectTo( "https://return.example.org/back" ) );
+	        assertTrue( redirectTo( "jsp/admin/AdminMenu.jsp?a=b" ).contains( RedirectScopeManager.DEFAULT_QUERY_PARAM_NAME ) );
+
+	        System.setProperty( "lutece.prod.url", "https://www.example.test/site" );
+	        assertTrue( redirectTo( "https://www.example.test/site/jsp/site/Portal.jsp?a=b" ).contains( RedirectScopeManager.DEFAULT_QUERY_PARAM_NAME ) );
+	    }
+	    finally
+	    {
+	        System.clearProperty( "lutece.prod.url" );
+	        System.clearProperty( "lutece.security.allowedHosts" );
+	    }
+	}
+
+	/**
 	 * Runs a request that sets a value of the redirect scope then redirects to a location
 	 *
 	 * @param strLocation

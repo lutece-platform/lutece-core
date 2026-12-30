@@ -83,6 +83,8 @@ public final class AppPathService
     public static final String SESSION_BASE_URL = "base_url";
     private static final String MSG_LOG_PROPERTY_NOT_FOUND = "Property {0} not found in the properties file ";
     private static final String MSG_LOG_PROPERTY_EMPTY = "Property {0} is declared with an empty value in the properties file, which the configuration API resolves as undefined. Set a value, or remove the declaration if the setting is optional. ";
+    private static final String KEY_PROD_URL_REFUSED = "prodUrl.hostRefused";
+    private static final String KEY_ADMIN_PROD_URL_REFUSED = "adminProdUrl.hostRefused";
     private static final int PORT_NUMBER_HTTP = 80;
     private static final String PROPERTY_BASE_URL = "lutece.base.url";
     private static final String PROPERTY_ALLOWED_HOSTS = "lutece.security.allowedHosts";
@@ -493,6 +495,86 @@ public final class AppPathService
     }
 
     /**
+     * Return the url of the webapp for a link, when none of the properties read first by the caller is set: the base url of the virtual host, the base url
+     * of the virtual host chosen at the login, 'lutece.base.url', then the url of a request whose host is listed in 'lutece.security.allowedHosts'. When this
+     * list is empty, it is {@link #getBaseUrl(HttpServletRequest)}.
+     *
+     * @param request
+     *            The HttpServletRequest
+     * @param bAdmin
+     *            true for a link to the back office
+     * @return the webapp url, or null when the host of the request is not one of the list
+     */
+    private static String getLinkBaseUrl( HttpServletRequest request, boolean bAdmin )
+    {
+        if ( StringUtils.isBlank( AppPropertiesService.getProperty( PROPERTY_ALLOWED_HOSTS ) ) )
+        {
+            return getBaseUrl( request );
+        }
+
+        String strBase = StringUtils.firstNonBlank( getVirtualHostBaseUrl( request ), getSessionVirtualHostBaseUrl( request ),
+                AppPropertiesService.getProperty( PROPERTY_BASE_URL ) );
+
+        if ( ( strBase == null ) && isAllowedHostAndPort( request ) )
+        {
+            // a configured url of the same host gives the scheme and the context path, as for the links of the e-mails
+            strBase = StringUtils.firstNonBlank( getConfiguredUrlOfHost( request.getServerName( ), bAdmin ), getRequestBaseUrl( request ) );
+        }
+
+        return strBase;
+    }
+
+    /**
+     * Return the base url stored in session when it is the one of a configured virtual host: the virtual host may have been chosen at the login only
+     *
+     * @param request
+     *            The HttpServletRequest
+     * @return the base url of the virtual host, or null
+     */
+    private static String getSessionVirtualHostBaseUrl( HttpServletRequest request )
+    {
+        String strKeys = AppPropertiesService.getProperty( PROPERTY_VIRTUAL_HOST_KEYS );
+
+        if ( StringUtils.isBlank( strKeys ) )
+        {
+            return null;
+        }
+
+        String strSessionUrl = (String) SessionAttributeCache.getAttribute( request, SESSION_BASE_URL );
+
+        if ( StringUtils.isBlank( strSessionUrl ) )
+        {
+            return null;
+        }
+
+        for ( String strKey : strKeys.split( "," ) )
+        {
+            String strUrl = AppPropertiesService.getProperty( PROPERTY_VIRTUAL_HOST + strKey.trim( ) + SUFFIX_BASE_URL );
+
+            if ( StringUtils.isNotBlank( strUrl ) && addSlash( strUrl ).equals( addSlash( strSessionUrl ) ) )
+            {
+                return strUrl;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Return an url ending with a slash
+     *
+     * @param strUrl
+     *            the url
+     * @return the url without spaces around it, ending with a slash
+     */
+    private static String addSlash( String strUrl )
+    {
+        String strTrimmed = strUrl.trim( );
+
+        return strTrimmed.endsWith( SLASH ) ? strTrimmed : ( strTrimmed + SLASH );
+    }
+
+    /**
      * Return the prod url of the configuration: 'lutece.admin.prod.url' then 'lutece.prod.url' for the back office, 'lutece.prod.url' for
      * the front office
      *
@@ -571,8 +653,8 @@ public final class AppPathService
 
         if ( StringUtils.isBlank( strFront ) && !bAllowedHosts )
         {
-            LOGGER.error( "No trusted url for the links of the e-mails: the mails of lost password, lost login, account creation and unblocking"
-                    + " are not sent. Set " + PROPERTY_PROD_BASE_URL + " (and " + PROPERTY_ADMIN_PROD_BASE_URL
+            LOGGER.error( "No trusted url for the links of the e-mails: the mails of lost password, lost login, account creation, unblocking and confirmation of a subscription"
+                    + " are not sent, and the links of the notifications depend on the request. Set " + PROPERTY_PROD_BASE_URL + " (and " + PROPERTY_ADMIN_PROD_BASE_URL
                     + " if the back office has its own host) or " + PROPERTY_ALLOWED_HOSTS + "." );
             return;
         }
@@ -732,10 +814,14 @@ public final class AppPathService
     /**
      * Return the webapp prod url (or the base url if no prod url has been definied): the url of the front office. Without a prod url, a
      * request of the back office gives the url of the back office. For a link to the back office, see {@link #getAdminProdUrl(HttpServletRequest)}.
+     * <p>
+     * When 'lutece.security.allowedHosts' is set, the url of the request is used only if this property lists its host. Otherwise the url is empty, with an
+     * error in the logs: set 'lutece.prod.url'.
+     * </p>
      *
      * @param request
-     *            The HTTP request
-     * @return The prod url
+     *            The HTTP request. If null, the current request of the thread, if any
+     * @return The prod url, ending with a slash, or an empty string
      */
     public static String getProdUrl( HttpServletRequest request )
     {
@@ -743,19 +829,26 @@ public final class AppPathService
 
         if ( StringUtils.isBlank( strBaseUrl ) )
         {
-            strBaseUrl = getBaseUrl( request );
+            HttpServletRequest requestUsed = ( request != null ) ? request : LocalVariables.getRequest( );
+            strBaseUrl = ( requestUsed != null ) ? getLinkBaseUrl( requestUsed, false ) : getBaseUrl( request );
         }
 
-        if ( !strBaseUrl.endsWith( SLASH ) )
+        if ( strBaseUrl == null )
         {
-            strBaseUrl += SLASH;
+            URL_WARNINGS.errorWithoutException( KEY_PROD_URL_REFUSED, "The url of the front office is not known, the links to it have no host: "
+                    + PROPERTY_PROD_BASE_URL + " is not set, and the host of the request is not in " + PROPERTY_ALLOWED_HOSTS + ". Set "
+                    + PROPERTY_PROD_BASE_URL + ". Complete " + PROPERTY_ALLOWED_HOSTS + " only with a host of the site." );
+
+            // really empty: a slash alone would give an url of another server once a path is added
+            return StringUtils.EMPTY;
         }
 
-        return strBaseUrl;
+        return addSlash( strBaseUrl );
     }
 
     /**
-     * Return the webapp prod url. If no prod URL has been defined, then the base URL is returned
+     * Return the webapp prod url. If no prod URL has been defined, then the base URL is returned, as it is given: a caller that has a request uses
+     * {@link #getProdUrl(HttpServletRequest)}, which applies 'lutece.security.allowedHosts'.
      *
      * @param strBaseUrl
      *            The base URL
@@ -785,27 +878,34 @@ public final class AppPathService
      * <ol>
      * <li>the 'lutece.admin.prod.url' property;</li>
      * <li>the 'lutece.base.url' property, which gives the same url to both sides: a site whose back office has its own host does not set it;</li>
-     * <li>{@link #getBaseUrl(HttpServletRequest)}, when the request was received by the back office;</li>
+     * <li>the url of the request, as {@link #getBaseUrl(HttpServletRequest)}, when it was received by the back office;</li>
      * <li>the 'lutece.prod.url' property, with a warning in the logs;</li>
-     * <li>{@link #getBaseUrl(HttpServletRequest)} for a request of the front office, with a warning in the logs.</li>
+     * <li>the url of the request, as {@link #getBaseUrl(HttpServletRequest)}, for a request of the front office, with a warning in the logs.</li>
      * </ol>
-     * This method does not check the url of the request.
+     * When 'lutece.security.allowedHosts' is set, the url of the request is used only if this property lists its host. If no url is left, an error is written
+     * in the logs: set 'lutece.admin.prod.url'.
      *
      * @param request
      *            The HTTP request. If null, the current request of the thread, if any
-     * @return the url, ending with a slash, or an empty string if there is neither a property nor a request (a daemon)
+     * @return the url, ending with a slash, or an empty string if there is neither a property nor a url of a request (a daemon)
      */
     public static String getAdminProdUrl( HttpServletRequest request )
     {
         HttpServletRequest requestUsed = ( request != null ) ? request : LocalVariables.getRequest( );
-        String strBaseUrl = ( requestUsed != null ) ? getBaseUrl( requestUsed ) : null;
         boolean bAdmin = isAdminRequest( requestUsed );
+        // the request is read only when the properties that come before it are not set
+        boolean bRequestNeeded = ( requestUsed != null )
+                && StringUtils.isAllBlank( AppPropertiesService.getProperty( PROPERTY_ADMIN_PROD_BASE_URL ), AppPropertiesService.getProperty( PROPERTY_BASE_URL ),
+                        bAdmin ? null : AppPropertiesService.getProperty( PROPERTY_PROD_BASE_URL ) );
+        String strBaseUrl = bRequestNeeded ? getLinkBaseUrl( requestUsed, true ) : null;
 
-        return getAdminProdUrl( bAdmin ? strBaseUrl : null, bAdmin ? null : strBaseUrl );
+        return getAdminProdUrl( bAdmin ? strBaseUrl : null, bAdmin ? null : strBaseUrl, bRequestNeeded && ( strBaseUrl == null ) );
     }
 
     /**
-     * Return the url of the back office, as {@link #getAdminProdUrl(HttpServletRequest)}, for a caller that only has the url the back office was called with
+     * Return the url of the back office, as {@link #getAdminProdUrl(HttpServletRequest)}, for a caller that only has the url the back office was called with.
+     * This url is used as it is given: a caller that has a request uses {@link #getAdminProdUrl(HttpServletRequest)}, which applies
+     * 'lutece.security.allowedHosts'.
      *
      * @param strAdminBaseUrl
      *            The base url of a request received by the back office, may be null
@@ -813,7 +913,7 @@ public final class AppPathService
      */
     public static String getAdminProdUrl( String strAdminBaseUrl )
     {
-        return getAdminProdUrl( strAdminBaseUrl, null );
+        return getAdminProdUrl( strAdminBaseUrl, null, false );
     }
 
     /**
@@ -835,9 +935,11 @@ public final class AppPathService
      *            The base url of a request of the back office, may be null
      * @param strFrontBaseUrl
      *            The base url of a request of the front office, may be null
+     * @param bHostRefused
+     *            true if there is a request whose host is not one of the allowed hosts
      * @return the url, ending with a slash, or an empty string if there is no url
      */
-    private static String getAdminProdUrl( String strAdminBaseUrl, String strFrontBaseUrl )
+    private static String getAdminProdUrl( String strAdminBaseUrl, String strFrontBaseUrl, boolean bHostRefused )
     {
         String strUrl = StringUtils.firstNonBlank( AppPropertiesService.getProperty( PROPERTY_ADMIN_PROD_BASE_URL ),
                 AppPropertiesService.getProperty( PROPERTY_BASE_URL ), strAdminBaseUrl );
@@ -846,6 +948,16 @@ public final class AppPathService
         {
             String strProdUrl = AppPropertiesService.getProperty( PROPERTY_PROD_BASE_URL );
             strUrl = StringUtils.firstNonBlank( strProdUrl, strFrontBaseUrl );
+
+            if ( ( strUrl == null ) && bHostRefused )
+            {
+                URL_WARNINGS.errorWithoutException( KEY_ADMIN_PROD_URL_REFUSED, "The url of the back office is not known, the links to it have no host: "
+                        + PROPERTY_ADMIN_PROD_BASE_URL + " is not set, and the host of the request is not in " + PROPERTY_ALLOWED_HOSTS + ". Set "
+                        + PROPERTY_ADMIN_PROD_BASE_URL + ". Complete " + PROPERTY_ALLOWED_HOSTS + " only with a host of the site." );
+
+                return StringUtils.EMPTY;
+            }
+
             String strUsed = "have no host, unless the caller has another url";
 
             if ( StringUtils.isNotBlank( strProdUrl ) )
@@ -866,9 +978,7 @@ public final class AppPathService
             return StringUtils.EMPTY;
         }
 
-        strUrl = strUrl.trim( );
-
-        return strUrl.endsWith( SLASH ) ? strUrl : ( strUrl + SLASH );
+        return addSlash( strUrl );
     }
 
     /**
