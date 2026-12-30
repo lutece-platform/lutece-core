@@ -33,6 +33,10 @@
  */
 package fr.paris.lutece.portal.service.admin;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.ReentrantLock;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import java.security.SecureRandom;
@@ -204,6 +208,37 @@ public class ConcurrentExternalLoginTest extends LuteceTestCase
             assertTrue( session.isStored( ) );
             assertNull( AdminAuthenticationService.getInstance( ).getRegisteredUser( session.request( ) ) );
         }
+    }
+
+    /**
+     * A request that is refused does not wait for the sign-in of another one: without external user, and with a user that has no account
+     */
+    @Test
+    public void testRefusalWithoutWaiting( ) throws Exception
+    {
+        external( request -> request.getHeader( HEADER_USER ) );
+        MockHttpServletRequest withoutUser = new SharedSession( ).request( );
+        MockHttpServletRequest unknownUser = new SharedSession( ).request( );
+        unknownUser.addHeader( HEADER_USER, "unknown" );
+
+        assertRefusedWhileLocked( UserNotSignedException.class, withoutUser );
+        assertRefusedWhileLocked( AccessDeniedException.class, unknownUser );
+    }
+
+    /**
+     * The external user changed for one that has no account: refused, and the session has no user any more
+     */
+    @Test
+    public void testExternalUserChangedForARefusedOne( ) throws Exception
+    {
+        external( request -> request.getHeader( HEADER_USER ) );
+        SharedSession session = new SharedSession( );
+        AdminAuthenticationService.getInstance( ).registerUser( session.request( ), _user );
+        MockHttpServletRequest request = session.request( );
+        request.addHeader( HEADER_USER, "unknown" );
+
+        assertThrows( AccessDeniedException.class, ( ) -> remoteUserId( request ) );
+        assertNull( AdminAuthenticationService.getInstance( ).getRegisteredUser( session.request( ) ) );
     }
 
     /**
@@ -391,5 +426,35 @@ public class ConcurrentExternalLoginTest extends LuteceTestCase
     private static AdminUser user( String strAccessCode )
     {
         return strAccessCode != null ? new LuteceDefaultAdminUser( strAccessCode, new LuteceDefaultAdminAuthentication( ) ) : null;
+    }
+
+    private void assertRefusedWhileLocked( Class<? extends Exception> refusal, MockHttpServletRequest request ) throws Exception
+    {
+        ReentrantLock lock = SessionLock.of( request );
+        CountDownLatch locked = new CountDownLatch( 1 );
+        CountDownLatch refused = new CountDownLatch( 1 );
+        AtomicBoolean refusedInTime = new AtomicBoolean( );
+        Thread signIn = new Thread( ( ) -> {
+            lock.lock( );
+            try
+            {
+                locked.countDown( );
+                refusedInTime.set( refused.await( 5, TimeUnit.SECONDS ) );
+            }
+            catch( InterruptedException e )
+            {
+                Thread.currentThread( ).interrupt( );
+            }
+            finally
+            {
+                lock.unlock( );
+            }
+        } );
+        signIn.start( );
+        locked.await( );
+        assertThrows( refusal, ( ) -> remoteUserId( request ) );
+        refused.countDown( );
+        signIn.join( );
+        assertTrue( refusedInTime.get( ), "refused only once the lock is released" );
     }
 }

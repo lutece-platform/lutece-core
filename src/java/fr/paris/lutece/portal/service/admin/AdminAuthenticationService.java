@@ -165,7 +165,16 @@ public final class AdminAuthenticationService
             // the user may not be registered by Lutece yet, or may have changed in the external module
             AdminUser externalUser = _authentication.getHttpAuthenticatedUser( request );
 
-            if ( user == null || externalUser == null || !isSameUser( externalUser, user ) )
+            if ( externalUser == null )
+            {
+                if ( user == null )
+                {
+                    throw new UserNotSignedException( );
+                }
+                throw new AccessDeniedException( "User not found while retrieving from external authentication" );
+            }
+
+            if ( user == null || !isSameUser( externalUser, user ) )
             {
                 user = openExternalSession( request, externalUser );
             }
@@ -192,30 +201,34 @@ public final class AdminAuthenticationService
      * @param request
      *            The Http request
      * @param externalUser
-     *            The user given by the external authentication, null if there is none
+     *            The user given by the external authentication
      * @return the user of the session, when another request opened it
      * @throws AccessDeniedException
-     *             If the user cannot have access
+     *             If the user cannot have access. The session then has no user any more
      * @throws UserNotSignedException
-     *             If there is no user, or once the session is opened by this request
+     *             Once the session is opened by this request
      */
     private AdminUser openExternalSession( HttpServletRequest request, AdminUser externalUser ) throws UserNotSignedException, AccessDeniedException
     {
+        SessionUser sessionUser;
+        try
+        {
+            // read in the database before the lock
+            sessionUser = loadSessionUser( externalUser );
+        }
+        catch( AccessDeniedException e )
+        {
+            // the user of the session is not the one who signs in
+            unregisterUser( request );
+            throw e;
+        }
+
         AdminUser previous;
         ReentrantLock lock = SessionLock.of( request );
         lock.lock( );
         try
         {
             previous = (AdminUser) SessionAttributeCache.readAttributeAgain( request, ATTRIBUTE_ADMIN_USER );
-
-            if ( externalUser == null )
-            {
-                if ( previous == null )
-                {
-                    throw new UserNotSignedException( );
-                }
-                throw new AccessDeniedException( "User not found while retrieving from external authentication" );
-            }
 
             if ( previous != null )
             {
@@ -227,7 +240,7 @@ public final class AdminAuthenticationService
             }
 
             SessionLock.renewSessionId( request );
-            registerUser( request, externalUser );
+            registerSessionUser( request, sessionUser );
         }
         finally
         {
@@ -261,12 +274,11 @@ public final class AdminAuthenticationService
     {
         AdminUser user = _authentication.login( strAccessCode, strPassword, request );
 
-        ReentrantLock lock = SessionLock.of( request );
-        lock.lock( );
+        SessionUser sessionUser;
         try
         {
-            SessionLock.renewSessionId( request );
-            registerUser( request, user );
+            // read in the database before the lock
+            sessionUser = loadSessionUser( user );
         }
         catch( UserNotSignedException | AccessDeniedException e )
         {
@@ -275,6 +287,14 @@ public final class AdminAuthenticationService
             LoginException refusal = new LoginException( );
             refusal.initCause( e );
             throw refusal;
+        }
+
+        ReentrantLock lock = SessionLock.of( request );
+        lock.lock( );
+        try
+        {
+            SessionLock.renewSessionId( request );
+            registerSessionUser( request, sessionUser );
         }
         finally
         {
@@ -447,14 +467,54 @@ public final class AdminAuthenticationService
      */
     public <T extends AdminUser> void registerUser( HttpServletRequest request,  T user ) throws AccessDeniedException, UserNotSignedException
     {
-        SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_USER, bindUser( user ) );
+        registerSessionUser( request, loadSessionUser( user ) );
+    }
+
+    /**
+     * Reads all that the session of a user keeps. Not to be called under the lock of the session ({@link SessionLock}): it reads the database.
+     *
+     * @param user
+     *            The user
+     * @return the user with its rights, roles and workgroups, and its credentials
+     * @throws AccessDeniedException
+     *             If the user cannot have access
+     * @throws UserNotSignedException
+     *             If the user is not signed
+     */
+    private SessionUser loadSessionUser( AdminUser user ) throws AccessDeniedException, UserNotSignedException
+    {
+        AdminUser bindUser = bindUser( user );
         // password, status and level at the login, compared on each request (getRemoteUser) with the rights, roles and workgroups loaded
-        AdminUserCredentialsService.Credentials credentials = ( user != null ) ? AdminUserCredentialsService.instance( ).getCredentials( user.getUserId( ) )
-                : null;
-        if ( credentials != null )
+        return new SessionUser( bindUser, AdminUserCredentialsService.instance( ).getCredentials( bindUser.getUserId( ) ) );
+    }
+
+    /**
+     * Writes a user in the session, without any read in the database
+     *
+     * @param request
+     *            The Http request
+     * @param sessionUser
+     *            The user and its credentials
+     */
+    private void registerSessionUser( HttpServletRequest request, SessionUser sessionUser )
+    {
+        SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_USER, sessionUser.user( ) );
+        if ( sessionUser.credentials( ) != null )
         {
-            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, credentials.account( ) );
+            SessionAttributeCache.setAttribute( request, ATTRIBUTE_ADMIN_CREDENTIALS, sessionUser.credentials( ).account( ) );
         }
+    }
+
+    /**
+     * What the session of a user keeps
+     *
+     * @param user
+     *            The user, with its rights, roles and workgroups
+     * @param credentials
+     *            The credentials of the user, null if the account does not exist any more
+     */
+    private record SessionUser( AdminUser user, AdminUserCredentialsService.Credentials credentials )
+    {
     }
     
     
