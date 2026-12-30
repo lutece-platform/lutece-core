@@ -406,7 +406,7 @@
       this._onDocKeydown = (e) => {
         if (this.isOpen && e.key === 'Escape') {
           e.preventDefault();
-          this.close();
+          this.close(this.dialog.contains(document.activeElement));
         }
       };
       document.addEventListener('keydown', this._onDocKeydown);
@@ -786,7 +786,8 @@
       if (!this._onViewportChange) {
         this._onViewportChange = (e) => {
           if (e && e.target && this.dialog.contains(e.target)) return; // ignore inner scroll
-          this.close();
+          // The user may already be in another field: the focus goes back to the date only when it was in the dialog
+          this.close(this.dialog.contains(document.activeElement));
         };
       }
       window.addEventListener('scroll', this._onViewportChange, true);
